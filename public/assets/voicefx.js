@@ -661,12 +661,14 @@ const MOOD_GRAPHS = {
 // Plays an AudioBuffer with a mood. Returns { rate, lead, duration, total, stop() }.
 // The voice starts `lead` seconds in (after the intro); words light up at
 // buffer time = (seconds since start − lead) × rate. `onended` fires after the outro (`tail`).
-export function playVoice(ac, buffer, mood, { dest = ac.destination, onended } = {}) {
+// offset: start this many seconds into the recording (going on after a pause: no intro again)
+export function playVoice(ac, buffer, mood, { dest = ac.destination, onended, offset = 0 } = {}) {
   const key = moodOf(mood);
   const m = MOODS[key];
-  const rate = m.rate || 1, lead = m.lead || 0, tail = m.tail || 0;
+  offset = Math.max(0, Math.min(Number(offset) || 0, buffer.duration - 0.05));
+  const rate = m.rate || 1, lead = offset ? 0 : m.lead || 0, tail = m.tail || 0;
   const t0 = ac.currentTime + 0.03;
-  const duration = buffer.duration / rate;
+  const duration = (buffer.duration - offset) / rate;
   const src = ac.createBufferSource();
   src.buffer = buffer;
   src.playbackRate.value = rate;
@@ -686,7 +688,7 @@ export function playVoice(ac, buffer, mood, { dest = ac.destination, onended } =
     setTimeout(() => { try { out.disconnect(); } catch {} }, 2000);
   };
   src.onended = () => { tailTimer = setTimeout(() => { cleanup(); onended?.(); }, tail * 1000); };
-  src.start(t0 + lead);
+  src.start(t0 + lead, offset);
   return {
     rate, lead, tail, duration, total: lead + duration + tail,
     stop() {

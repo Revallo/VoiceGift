@@ -294,16 +294,12 @@ function refreshTypoStudio() {
   const box = $('#seenCaption');
   box.textContent = '';
   box.classList.toggle('long', cur.trim().split(/\s+/).length > 40); // a long text scrolls in its own box
-  seenWords = cur.trim().split(/\s+/).filter(Boolean).map((word) => {
+  seenWords = cur.trim().split(/\s+/).filter(Boolean).map((word, i) => {
     const clean = word.replace(/^[.,!?""''()]+|[.,!?""''()]+$/g, '').toLowerCase();
     const tp = suspectMap.get(clean) && hasPhrase(cur, suspectMap.get(clean).wrong) ? suspectMap.get(clean) : null;
-    const edit = () => {
-      stopOwn();
-      const textarea = $('#captionText'), at = textarea.value.toLowerCase().indexOf((tp?.wrong || word).toLowerCase());
-      textarea.focus();
-      if (at >= 0) textarea.setSelectionRange(at, at + (tp?.wrong || word).length);
-    };
-    const span = h('span', tp ? { class: 'suspect', role: 'button', tabindex: '0', title: 'Listen and check this word', onclick: edit, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); edit(); } } } : {}, word);
+    const edit = () => editAt(i, tp?.wrong);
+    // every word can be tapped: playback pauses there and the box opens with that word picked (2026-11-30)
+    const span = h('span', { class: tp ? 'suspect' : 'tap', role: 'button', tabindex: '0', title: 'Fix this word', onclick: edit, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); edit(); } } }, word);
     box.append(span, ' ');
     return span;
   });
@@ -374,24 +370,64 @@ function paintSeen(k) {
   if (k === -1) box.scrollTop = 0;
 }
 
-function stopOwn() {
-  if (!playing) return;
+// Pausing keeps the words as they were (the word reached stays marked, a long text stays scrolled there); tapping a
+// word opens the box with it picked, and play goes on from where it stopped (asked 2026-11-30).
+let paused = null; // { at: seconds into the recording } while paused
+function haltAudio() {
+  if (!playing) return null;
+  const at = playing.pos();
   playing.stop();
   playing.endShow?.();
   playing = null;
   cancelAnimationFrame(raf);
-  paintSeen(-1);
   seenScene?.setActive(count, false);
+  return at;
+}
+function showPlayButton(resume) {
   $('#playOwn').innerHTML = icon.play(16);
-  $('#playOwn').setAttribute('aria-label', 'Listen and check your words');
+  $('#playOwn').setAttribute('aria-label', resume ? 'Go on listening' : 'Listen and check your words');
+}
+function stopOwn() {
+  haltAudio();
+  paused = null;
+  paintSeen(-1);
+  showPlayButton(false);
   $('#captionEditor').hidden = false;
   $('#seenCaption').hidden = true;
   $('#editHint').textContent = 'Tap the words above to fix anything the AI misheard.';
 }
+function pauseOwn() {
+  const at = haltAudio();
+  if (at == null) return;
+  paused = { at };
+  showPlayButton(true);
+  $('#editHint').textContent = 'Paused · tap a word to fix it, or play to go on.';
+}
+function editAt(i, phrase) {
+  const at = haltAudio();
+  if (at != null) paused = { at };
+  showPlayButton(Boolean(paused));
+  $('#captionEditor').hidden = false;
+  $('#seenCaption').hidden = true;
+  $('#editHint').textContent = paused ? 'Fix the words, then play to go on from where you stopped.' : 'Tap the words above to fix anything the AI misheard.';
+  const ta = $('#captionText');
+  const words = [...ta.value.matchAll(/\S+/g)];
+  let from = words[i]?.index ?? -1, len = words[i]?.[0].length || 0;
+  if (phrase) { const p = ta.value.toLowerCase().indexOf(phrase.toLowerCase()); if (p >= 0) { from = p; len = phrase.length; } }
+  ta.focus();
+  if (from >= 0) {
+    ta.setSelectionRange(from, from + len);
+    // a long text scrolls inside the box: bring the picked word into view
+    const line = parseFloat(getComputedStyle(ta).lineHeight) || 24;
+    ta.scrollTop = Math.max(0, (ta.value.slice(0, from).length / Math.max(1, ta.value.length)) * ta.scrollHeight - line * 2);
+  }
+}
 
 // Must be called inside a tap (iOS creates the AudioContext only then).
-async function playOwn() {
-  stopOwn();
+async function playOwn(resume = false) {
+  const from = resume && paused ? paused.at : 0;
+  haltAudio();
+  paused = null;
   const AC = window.AudioContext || window.webkitAudioContext;
   ac ||= new AC();
   ac.resume().catch(() => {});
@@ -401,19 +437,20 @@ async function playOwn() {
     if (recorded.wav !== wav) return; // recorded again meanwhile
   }
   const startAt = ac.currentTime;
-  const me = playVoice(ac, buffer, mood, { onended: () => { if (playing === me) stopOwn(); } });
+  const me = playVoice(ac, buffer, mood, { offset: from, onended: () => { if (playing === me) stopOwn(); } });
+  me.pos = () => from + Math.max(0, ac.currentTime - startAt - me.lead) * me.rate; // seconds into the recording
   playing = me;
   me.endShow = moodShow(seenScene?.wrap, mood, me);
   $('#playOwn').innerHTML = icon.pause(16);
-  $('#playOwn').setAttribute('aria-label', 'Stop listening and edit your words');
+  $('#playOwn').setAttribute('aria-label', 'Pause');
   $('#captionEditor').hidden = true;
   $('#seenCaption').hidden = false;
-  $('#editHint').textContent = 'Listening to your preview · stop playback to edit the words.';
+  $('#editHint').textContent = 'Listening · tap a word to fix it.';
   seenScene?.setActive(count, true);
   const paint = () => {
     if (playing !== me) return;
     const n = seenWords.length;
-    const pos = ((ac.currentTime - startAt - me.lead) * me.rate) / buffer.duration;
+    const pos = ac.currentTime - startAt - me.lead < 0 ? -1 : me.pos() / buffer.duration;
     paintSeen(pos < 0 ? -2 : Math.min(n - 1, Math.floor(pos * n)));
     raf = requestAnimationFrame(paint);
   };
@@ -424,7 +461,8 @@ function setupPlayer() {
   stopOwn();
   buffer = null;
   $('#playOwn').innerHTML = icon.play(16);
-  $('#playOwn').onclick = () => (playing ? stopOwn() : playOwn());
+  paused = null;
+  $('#playOwn').onclick = () => (playing ? pauseOwn() : playOwn(true));
 }
 
 // ---------- the twist: a mood for the voice, and their own item (candle: stick, flame colour, flame shape; flower; lantern; dish) ----------

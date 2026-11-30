@@ -280,16 +280,20 @@ function refreshTypoStudio() {
   const cur = $('#captionText').value;
   const typos = sent.asrTypos || [];
   $('#resetAsrBtn').hidden = cur.trim() === sent.asrText.trim();
-  // the box grows with the words, so nothing scrolls inside it
+  // the box grows with the words up to about half the screen; a longer text (up to 90 s) scrolls inside it,
+  // so the play button stays in view while fixing words
   const ta = $('#captionText');
+  const cap = Math.min(Math.round(innerHeight * 0.45), 380);
   ta.style.height = 'auto';
-  ta.style.height = `${ta.scrollHeight + 2}px`;
+  ta.style.height = `${Math.min(ta.scrollHeight + 2, cap)}px`;
+  ta.style.overflowY = ta.scrollHeight + 2 > cap ? 'auto' : 'hidden';
 
   // The recipient's view: the words as they will light up. Words the ASR probably got wrong are marked; tap to fix.
   const suspectMap = new Map();
   for (const tp of typos) for (const w of tp.wrong.toLowerCase().split(/\s+/)) suspectMap.set(w, tp);
   const box = $('#seenCaption');
   box.textContent = '';
+  box.classList.toggle('long', cur.trim().split(/\s+/).length > 40); // a long text scrolls in its own box
   seenWords = cur.trim().split(/\s+/).filter(Boolean).map((word) => {
     const clean = word.replace(/^[.,!?""''()]+|[.,!?""''()]+$/g, '').toLowerCase();
     const tp = suspectMap.get(clean) && hasPhrase(cur, suspectMap.get(clean).wrong) ? suspectMap.get(clean) : null;
@@ -361,6 +365,13 @@ function paintSeen(k) {
   // k = -1: all shown (not playing); -2: the intro is playing, no word yet
   seenWords.forEach((w, i) => w.classList.toggle('done', k === -1 || (k >= 0 && i < k)));
   seenWords.forEach((w, i) => w.classList.toggle('now', i === k));
+  // a long text: keep the word being said in view inside the box
+  const box = $('#seenCaption'), w = seenWords[k];
+  if (k >= 0 && w && k !== paintSeen.k && box.scrollHeight > box.clientHeight + 4) {
+    box.scrollTo({ top: Math.max(0, w.offsetTop - box.clientHeight / 3), behavior: 'smooth' });
+  }
+  paintSeen.k = k;
+  if (k === -1) box.scrollTop = 0;
 }
 
 function stopOwn() {

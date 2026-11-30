@@ -89,7 +89,7 @@ export default route({
   async PATCH(req, res) {
     const body = await jsonBody(req);
     const { msg, path } = await authorized(body);
-    const text = cleanText(body.text, 400);
+    const text = cleanText(body.text, 2000);
     if (!text) throw new HttpError(400, 'The caption is empty.');
     msg.finalText = text;
     msg.edited = text !== (msg.asrText || '').trim();

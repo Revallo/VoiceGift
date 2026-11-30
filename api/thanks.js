@@ -73,7 +73,7 @@ export default route({
   async PATCH(req, res) {
     const body = await jsonBody(req);
     const { voice, path } = await ownVoice(req, body);
-    const text = cleanText(body.text, 300);
+    const text = cleanText(body.text, 2000);
     if (!text) throw new HttpError(400, 'The caption is empty.');
     voice.finalText = text;
     voice.edited = text !== (voice.asrText || '').trim();

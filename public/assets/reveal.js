@@ -912,7 +912,7 @@ function openThanks(thankBtn) {
 
   function checkStep() {
     const target = st.targets[st.i];
-    const text = h('textarea', { class: 'input', maxlength: '300', 'aria-label': 'Your words', id: 'thanksWords' }, st.take.asrText || '');
+    const text = h('textarea', { class: 'input', maxlength: '2000', 'aria-label': 'Your words', id: 'thanksWords' }, st.take.asrText || '');
     const play = h('button', { type: 'button', class: 'seen-play', 'aria-label': 'Play', html: icon.play(16) });
     play.onclick = () => {
       if (st.audio && !st.audio.paused) { st.audio.pause(); return; }

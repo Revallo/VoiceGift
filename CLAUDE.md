@@ -193,7 +193,8 @@ accounts: `users/<id>/user.json` (+ `gifts`/`thanks` slug lists), `users/<id>/th
 
 ## ASR
 `lib/asr.js` is the only seam (+ `lib/twm-asr.js`). **Company ASR (TWM overseas, added 2026-11-20):** set `TWM_ASR_USER` +
-`TWM_ASR_PASSWORD` (optional `TWM_ASR_URL`, default `https://asrapi.bronci.ai/gateway`; `TWM_ASR_MODEL`). It logs in, streams
+`TWM_ASR_PASSWORD` (optional `TWM_ASR_URL`, default `https://asrapi.bronci.ai/gateway`; `TWM_ASR_MODEL`; `TWM_ASR_LANG`, default `id`, sent as `lang` + `targetLang`: without them TWM
+recognises Traditional Chinese, per Kenneth Chou 2026-11-30). It logs in, streams
 the WAV over the WebSocket (`type=file`, `saveResult=1`) and keeps the task id as `asrTaskId`; when the speaker saves their caption,
 `syncCorrection()` PUTs it to `/api/v1/subtitle/tasks/:id/subtitle-json` as `type: "edited"` (result in `asrSync`). The same text is sent once;
 failures are listed on `/admin/asr`. Safety (`twm-asr.js`): HTTPS + `wss://` only, timeouts, a failed login waits 60 s (TWM locks

@@ -185,6 +185,25 @@ const zigzagEllipse = (cx, cy, rx, ry, n) => {
   for (let k = 0; k <= n * 2; k++) { const a = Math.PI * k / n, r = k % 2 ? 0.94 : 1; d += `${k ? 'L' : 'M'}${f1(cx + Math.cos(a) * rx * r)} ${f1(cy + Math.sin(a) * ry * r)}`; }
   return d + 'Z';
 };
+// The country's motif as an SVG <pattern> (2026-12-01), bold and in real colours: for the tumpeng's cloth (with its
+// ground colour, `ground`) and the gift box's paper (without, so the paper colour shows through). Static markup.
+const flower5 = (x, y, r, petal, heart, ring = '') => Array.from({ length: 5 }, (_, k) => { const a = -Math.PI / 2 + k * 2 * Math.PI / 5; return `<circle cx="${f1(x + Math.cos(a) * r * 0.7)}" cy="${f1(y + Math.sin(a) * r * 0.7)}" r="${f1(r * 0.52)}" fill="${petal}"${ring ? ` stroke="${ring}" stroke-width=".6"` : ''}/>`; }).join('') + `<circle cx="${x}" cy="${y}" r="${f1(r * 0.36)}" fill="${heart}"/>`;
+export const MOTIF_GROUND = { id: '#F3E2C0', th: '#5B2A86', ph: '#F3D9A4', vn: '#B01E28' };
+export function motifPattern(local, pid, ground = false) {
+  const g = ground ? `<rect width="28" height="28" fill="${MOTIF_GROUND[local]}"/>` : '';
+  const tiles = {
+    // batik kawung in sogan brown with white melati
+    id: () => `${g}<ellipse cx="14" cy="7" rx="3.4" ry="5.6" fill="#7A4A21"/><ellipse cx="14" cy="21" rx="3.4" ry="5.6" fill="#7A4A21"/><ellipse cx="7" cy="14" rx="5.6" ry="3.4" fill="#7A4A21"/><ellipse cx="21" cy="14" rx="5.6" ry="3.4" fill="#7A4A21"/><circle cx="14" cy="14" r="1.8" fill="#D9A93A"/>${flower5(0, 0, 4.4, '#FFFFFF', '#F2C94C', '#CFC6A8')}${flower5(28, 0, 4.4, '#FFFFFF', '#F2C94C', '#CFC6A8')}${flower5(0, 28, 4.4, '#FFFFFF', '#F2C94C', '#CFC6A8')}${flower5(28, 28, 4.4, '#FFFFFF', '#F2C94C', '#CFC6A8')}`,
+    // purple orchids on a gold lattice
+    th: () => `${g}<path d="M0 0L28 28M28 0L0 28" stroke="#E2B43A" stroke-width="1.4"/>${flower5(14, 14, 6, '#C77DFF', '#F4D35E', '#7B2FA8')}<circle cx="0" cy="14" r="1.6" fill="#F3D36B"/><circle cx="28" cy="14" r="1.6" fill="#F3D36B"/>`,
+    // a banig weave with white sampaguita
+    ph: () => `${g}<rect x="0" y="0" width="7" height="7" fill="#E8577A"/><rect x="14" y="0" width="7" height="7" fill="#3FA37A"/><rect x="7" y="7" width="7" height="7" fill="#F2B33D"/><rect x="21" y="7" width="7" height="7" fill="#6F4CC7"/><rect x="0" y="14" width="7" height="7" fill="#3FA37A"/><rect x="14" y="14" width="7" height="7" fill="#E8577A"/><rect x="7" y="21" width="7" height="7" fill="#6F4CC7"/><rect x="21" y="21" width="7" height="7" fill="#F2B33D"/>${flower5(14, 14, 5, '#FFFFFF', '#F7D774', '#D8CFB0')}`,
+    // yellow mai blossoms with red hearts and gold dots
+    vn: () => `${g}${flower5(9, 9, 6.4, '#FFC61A', '#D7261E', '#C98A00')}${flower5(22, 21, 4.6, '#FFD84D', '#D7261E', '#C98A00')}<circle cx="22" cy="6" r="1.6" fill="#F3D36B"/><circle cx="5" cy="23" r="1.6" fill="#F3D36B"/>`
+  };
+  return tiles[local] ? `<pattern id="${pid}" width="28" height="28" patternUnits="userSpaceOnUse">${tiles[local]()}</pattern>` : '';
+}
+
 const svg = (W, H, inner) => `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="position:absolute;left:0;top:0;overflow:visible" aria-hidden="true">${inner}</svg>`;
 
 // Under the cake, in place of the white plate: what the cake stands on. dy moves it up for the sheet cake's board.
@@ -192,9 +211,27 @@ export function cakeMatSvg(local, dy = 0) {
   const cy = 273 + dy, rx = 172, ry = 26;
   const rim = (fill, stroke) => `<ellipse cx="195" cy="${cy + 3}" rx="${rx}" ry="${ry}" fill="rgba(60,30,20,.18)"/><ellipse cx="195" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}"${stroke ? ` stroke="${stroke}" stroke-width="3"` : ''}/>`;
   const mats = {
-    // a banana leaf with a cut edge, as under a tumpeng
-    id: () => `<ellipse cx="195" cy="${cy + 3}" rx="${rx + 6}" ry="${ry + 2}" fill="rgba(60,30,20,.16)"/><path d="${zigzagEllipse(195, cy, rx + 8, ry + 2, 46)}" fill="#3E8C38"/><ellipse cx="195" cy="${cy}" rx="${rx - 8}" ry="${ry - 4}" fill="#5DAA4A"/>`
-      + Array.from({ length: 15 }, (_, k) => { const a = Math.PI * (k + 0.5) / 15; return `<path d="M${f1(195 + Math.cos(a) * 110)} ${f1(cy + Math.sin(a) * 13)}L${f1(195 + Math.cos(a) * (rx - 8))} ${f1(cy + Math.sin(a) * (ry - 4))}" stroke="#3E8C38" stroke-width="1.4"/>`; }).join(''),
+    // Indonesia (made bolder 2026-12-01): two arches of janur kuning (young coconut leaf) rising behind the cake,
+    // a batik kawung cloth, and the cake on a round woven bamboo tampah
+    id: () => {
+      const id = `kawung${++ids}`, weave = `tampah${++ids}`;
+      const janur = (s) => {
+        const X = (x) => f1(195 + s * (x - 195));
+        let fringe = '';
+        for (let k = 0; k < 9; k++) { const t = k / 8, x = 30 + t * 62, y = 232 - Math.sin(t * Math.PI * 0.62) * 182; fringe += `<path d="M${X(x)} ${f1(y)}l${f1(s * -6)} 16l${f1(s * 8)} -4Z" fill="${k % 2 ? '#F1D766' : '#D9B83A'}"/>`; }
+        return `<path d="M${X(34)} ${cy - 8}C${X(18)} ${cy - 110} ${X(34)} 66 ${X(88)} 50C${X(110)} 44 ${X(124)} 54 ${X(118)} 70" fill="none" stroke="#B8962A" stroke-width="15" stroke-linecap="round"/>`
+          + `<path d="M${X(34)} ${cy - 8}C${X(18)} ${cy - 110} ${X(34)} 66 ${X(88)} 50C${X(110)} 44 ${X(124)} 54 ${X(118)} 70" fill="none" stroke="#EBCB4E" stroke-width="10" stroke-linecap="round"/>`
+          + `<path d="M${X(34)} ${cy - 8}C${X(18)} ${cy - 110} ${X(34)} 66 ${X(88)} 50C${X(110)} 44 ${X(124)} 54 ${X(118)} 70" fill="none" stroke="#FFF0A0" stroke-width="2" stroke-dasharray="6 5"/>`
+          + fringe + `<path d="M${X(118)} 70l${f1(s * -4)} 24l${f1(s * 8)} -2l${f1(s * 2)} 20" fill="none" stroke="#D9B83A" stroke-width="4" stroke-linecap="round"/>`;
+      };
+      return `<defs><pattern id="${id}" width="26" height="26" patternUnits="userSpaceOnUse"><rect width="26" height="26" fill="#F3E2C0"/>`
+        + `<ellipse cx="13" cy="6.5" rx="3.4" ry="5.4" fill="#7A4A21"/><ellipse cx="13" cy="19.5" rx="3.4" ry="5.4" fill="#7A4A21"/><ellipse cx="6.5" cy="13" rx="5.4" ry="3.4" fill="#7A4A21"/><ellipse cx="19.5" cy="13" rx="5.4" ry="3.4" fill="#7A4A21"/><circle cx="13" cy="13" r="1.6" fill="#C9961C"/></pattern>`
+        + `<pattern id="${weave}" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#D8B276"/><rect width="5" height="10" fill="#C9A060"/><rect y="0" width="10" height="2" fill="#E6C690" opacity=".7"/></pattern></defs>`
+        + janur(1) + janur(-1)
+        + `<ellipse cx="195" cy="${cy + 6}" rx="${rx + 14}" ry="${ry + 10}" fill="rgba(60,30,20,.16)"/>`
+        + `<path d="${zigzagEllipse(195, cy + 3, rx + 14, ry + 9, 60)}" fill="#7A4A21"/><ellipse cx="195" cy="${cy + 3}" rx="${rx + 9}" ry="${ry + 7}" fill="url(#${id})"/>`
+        + `<ellipse cx="195" cy="${cy + 2}" rx="${rx - 18}" ry="${ry - 2}" fill="#8A5E2C"/><ellipse cx="195" cy="${cy}" rx="${rx - 22}" ry="${ry - 5}" fill="url(#${weave})" stroke="#A67B3E" stroke-width="5"/>`;
+    },
     // a silk cloth with a gold border
     th: () => rim('#5B2A86') + `<ellipse cx="195" cy="${cy}" rx="${rx - 7}" ry="${ry - 3.5}" fill="none" stroke="#E2B43A" stroke-width="2.4"/>`
       + Array.from({ length: 36 }, (_, k) => { const a = Math.PI * 2 * k / 36; return `<circle cx="${f1(195 + Math.cos(a) * (rx - 14))}" cy="${f1(cy + Math.sin(a) * (ry - 7))}" r="1.7" fill="#F3D36B"/>`; }).join(''),

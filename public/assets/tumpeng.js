@@ -1,6 +1,7 @@
 // Tumpeng (an Indonesian birthday): a cone of rice on a bamboo tray lined with banana leaf.
 // Drawn in a fixed 390×360 stage; every voice is a side dish around the cone, picked by the friend
 // (satay, ketupat, lontong, fried chicken…). The finale: the recipient cuts the top of the tumpeng.
+import { motifPattern, MOTIF_GROUND } from './local.js';
 import { DISH_TYPES } from './item-options.js';
 import { div, seeded, createStage, createStickers, createTopper, itemStates, nameText } from './stage.js';
 
@@ -131,7 +132,15 @@ export function createTumpeng(host, opts = {}) {
   body.append(tip);
   const placeTopper = createTopper(tip, { x: CX, base: 0, size: 28 });
 
-  let flavor = FLAVORS.turmeric, shape = SHAPES.classic, tray = ACCENTS.bamboo, pattern = 'plain', topper = 'none', age = 0;
+  let flavor = FLAVORS.turmeric, shape = SHAPES.classic, tray = ACCENTS.bamboo, pattern = 'plain', topper = 'none', age = 0, local = opts.local;
+  // the country (gift.cake.local, 2026-12-01): the tray stands on a cloth in that country's motif
+  const cloth = () => {
+    const defs = motifPattern(local, `${id}m`, true);
+    if (!defs) return '';
+    let edge = '';
+    for (let k = 0; k <= 72; k++) { const a = (k / 72) * Math.PI * 2, r = k % 2 ? 1 : 0.965; edge += `${k ? 'L' : 'M'}${(CX + 214 * r * Math.cos(a)).toFixed(1)} ${(CY + 14 + 90 * r * Math.sin(a)).toFixed(1)}`; }
+    return `<defs>${defs}</defs><path d="${edge}Z" fill="${MOTIF_GROUND[local]}" stroke="${OL}" stroke-width="2.4"/><ellipse cx="${CX}" cy="${CY + 14}" rx="204" ry="84" fill="url(#${id}m)"/><ellipse cx="${CX}" cy="${CY + 14}" rx="198" ry="80" fill="none" stroke="#E2B43A" stroke-width="2" stroke-dasharray="5 4"/>`;
+  };
 
   // The cone: convex sides, a soft round tip, the base an arc of an ellipse.
   const conePath = (hw, tipY) => {
@@ -223,7 +232,7 @@ export function createTumpeng(host, opts = {}) {
       <clipPath id="${id}t"><rect x="0" y="0" width="${W}" height="${cut + 1}"/></clipPath>
       <clipPath id="${id}b"><rect x="0" y="${cut}" width="${W}" height="${H}"/></clipPath>
     </defs>
-    <ellipse cx="${CX}" cy="${CY + 16}" rx="186" ry="58" fill="#000" opacity=".1"/>
+    ${cloth()}<ellipse cx="${CX}" cy="${CY + 16}" rx="186" ry="58" fill="#000" opacity=".1"/>
     <ellipse cx="${CX}" cy="${CY + 7}" rx="184" ry="64" fill="${tray.rim}" stroke="${OL}" stroke-width="3"/>
     <ellipse cx="${CX}" cy="${CY}" rx="182" ry="64" fill="${tray.color}"/>${weave}
     <path d="${leaf}Z" fill="url(#${id}l)" stroke="${OL}" stroke-width="2.4" stroke-linejoin="round"/>${veins}
@@ -256,6 +265,7 @@ export function createTumpeng(host, opts = {}) {
     setFlavor(f) { flavor = FLAVORS[f] || FLAVORS.turmeric; draw(); },
     setShape(k) { shape = SHAPES[k] || SHAPES.classic; stage.dataset.shape = SHAPES[k] ? k : 'classic'; draw(); },
     setAccent(k) { tray = ACCENTS[k] || ACCENTS.bamboo; draw(); },
+    setLocal(k) { local = k; draw(); },
     setPattern(k) { pattern = PATTERNS[k] ? k : 'plain'; draw(); },
     setTopper(k, a) { topper = k; age = a || 0; drawTopper(); },
     setName(text) { sign.textContent = text || ''; signFont.setSize(26); },

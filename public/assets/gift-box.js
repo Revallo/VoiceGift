@@ -2,6 +2,7 @@
 // Drawn in a fixed 390×340 stage, same API as the other scenes. The finale: the big box opens (finaleStart),
 // then every little present pops its lid (finaleOut); reveal.js adds the confetti.
 // No words are drawn here: the text on the box is gift.cake.name, picked from the occasion (themes.js).
+import { motifPattern } from './local.js';
 import { colorFor } from './common.js';
 import { div, createStage, createDrawing, createStickers, createTopper, itemStates, nameText } from './stage.js';
 
@@ -108,7 +109,7 @@ export function createGiftBox(host, opts = {}) {
   body.append(words);
   const placeTopper = createTopper(body, { x: CX, base: 120, size: 30 });
 
-  let flavor = FLAVORS.red, shape = SHAPES.classic, ribbon = null, pattern = 'plain', topper = 'none', age = 0;
+  let flavor = FLAVORS.red, shape = SHAPES.classic, ribbon = null, pattern = 'plain', topper = 'none', age = 0, local = opts.local; // local: the paper's country motif (2026-12-01)
   const id = `gb${Math.random().toString(36).slice(2, 7)}`;
 
   // The big box: base, lid (its own group, so it can fly off), ribbon, bow.
@@ -117,14 +118,16 @@ export function createGiftBox(host, opts = {}) {
     const x = CX - w / 2, top = FLOOR - h, lw = w + 16, lx = CX - lw / 2, ly = top - lid + 6;
     const rib = ribbon || '#F6C445';
     const round = r > 40; // the hatbox: an oval top and bottom
-    const print = pattern !== 'plain' ? `<rect x="${x}" y="${top}" width="${w}" height="${h}" fill="url(#${id}p)"/>` : '';
+    const motif = motifPattern(local, `${id}m`);
+    const print = (pattern !== 'plain' ? `<rect x="${x}" y="${top}" width="${w}" height="${h}" fill="url(#${id}p)"/>` : '')
+      + (motif ? `<rect x="${x}" y="${top}" width="${w}" height="${h}" fill="url(#${id}m)"/>` : '');
     const base = round
       ? `<path d="M${x} ${top}V${FLOOR - 12}A${w / 2} 14 0 0 0 ${x + w} ${FLOOR - 12}V${top}Z"/>`
       : `<rect x="${x}" y="${top}" width="${w}" height="${h}" rx="6"/>`;
     const lidShape = round
       ? `<ellipse cx="${CX}" cy="${ly + lid / 2}" rx="${lw / 2}" ry="${lid / 2 + 6}"/>`
       : `<rect x="${lx}" y="${ly}" width="${lw}" height="${lid}" rx="6"/>`;
-    art.innerHTML = `<defs>${printDefs(id, pattern, flavor)}<clipPath id="${id}b">${base}</clipPath></defs>
+    art.innerHTML = `<defs>${printDefs(id, pattern, flavor)}${motif}<clipPath id="${id}b">${base}</clipPath><clipPath id="${id}k">${lidShape}</clipPath></defs>
       <ellipse cx="${CX}" cy="${FLOOR + 4}" rx="${w / 2 + 26}" ry="10" fill="rgba(60,35,20,.16)"/>
       <g class="gb-light"><path d="M${CX - w / 2 + 14} ${top} L${CX - w} 0 H${CX + w} L${CX + w / 2 - 14} ${top}Z" fill="url(#${id}l)" opacity=".9"/></g>
       <g clip-path="url(#${id}b)"><rect x="${x}" y="${top}" width="${w}" height="${h}" fill="${flavor.paper}"/>${print}
@@ -133,7 +136,7 @@ export function createGiftBox(host, opts = {}) {
       <g fill="none" stroke="${OL}" stroke-width="4">${base}</g>
       <path d="M${CX - 9} ${top}V${FLOOR - (round ? 2 : 0)}M${CX + 9} ${top}V${FLOOR - (round ? 2 : 0)}" stroke="${OL}" stroke-width="2"/>
       <g class="gb-lid">
-        <g fill="${flavor.paper}" stroke="${OL}" stroke-width="4">${lidShape}</g>
+        <g fill="${flavor.paper}" stroke="${OL}" stroke-width="4">${lidShape}</g>${motif ? `<g clip-path="url(#${id}k)"><rect x="${lx}" y="${ly - 20}" width="${lw}" height="${lid + 40}" fill="url(#${id}m)"/></g><g fill="none" stroke="${OL}" stroke-width="4">${lidShape}</g>` : ''}
         <rect x="${CX - 9}" y="${ly + 1}" width="18" height="${lid - 2}" fill="${rib}" stroke="${OL}" stroke-width="2"/>
         <g fill="${rib}" stroke="${OL}" stroke-width="3" stroke-linejoin="round">
           <path d="M${CX} ${ly + 2}C${CX - 18} ${ly - 30} ${CX - 52} ${ly - 22} ${CX - 40} ${ly - 4}C${CX - 32} ${ly + 6} ${CX - 12} ${ly + 4} ${CX} ${ly + 2}Z"/>
@@ -172,6 +175,7 @@ export function createGiftBox(host, opts = {}) {
     setShape(k) { shape = SHAPES[k] || SHAPES.classic; stage.dataset.shape = SHAPES[k] ? k : 'classic'; draw(); },
     setAccent(k) { ribbon = ACCENTS[k]?.color || null; draw(); },
     setPattern(k) { pattern = PATTERNS[k] ? k : 'plain'; draw(); },
+    setLocal(k) { local = k; draw(); },
     setTopper(k, a) { topper = k; age = a || 0; drawTopper(); },
     setName(text) { words.textContent = text || ''; wordsFont.setSize((text || '').length > 16 ? 20 : 26); },
     setFont: wordsFont.setFont,

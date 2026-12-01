@@ -390,7 +390,10 @@ function setFamily(k) {
   if (k === state.family || state.locked) return;
   state.family = k;
   state.shape = styleFor(k);
+  // a new gift starts Customize from its first tool, with the tool tabs scrolled back to the start (asked 2026-12-01)
+  tool = 'style';
   retheme();
+  $('#toolTabs').scrollLeft = 0;
 }
 // A new style: the Style strip, the peeks, or swiping the big gift in Customize.
 function setShape(k) {

@@ -96,6 +96,9 @@ const CASES = {
   // added 2026-11-28: "Other" with a typed title on the new gift box, and Christmas on a cake
   other: { occasion: 'custom', customTitle: 'Get well soon', gift: 'giftbox', style: 'round', recipient: 'Raka', swatch: 2, friends: [['Dewi', 'Cepat sembuh ya Raka, kita kangen main bareng.'], ['Pak Ari', 'Semoga lekas pulih, semangat terus!']] },
   christmas: { occasion: 'christmas', gift: 'cake', style: 'classic', recipient: 'Maria', swatch: 3, friends: [['Yosef', 'Selamat Natal Maria, damai selalu.'], ['Lina', 'Merry Christmas, sehat terus ya!']] },
+  // added 2026-12-01: Teachers' Day on a bouquet, New Year on lanterns (Valentine's uses the same words machinery)
+  teacher: { occasion: 'teacher', gift: 'bouquet', style: 'classic', recipient: 'Bu Sari', swatch: 2, friends: [['Rafi', 'Terima kasih, Bu Sari, sudah sabar mengajar kami.'], ['Tika', 'Selamat Hari Guru, Bu!']] },
+  newyear: { occasion: 'newyear', gift: 'lanterns', style: 'classic', recipient: 'Dimas', swatch: 2, friends: [['Budi', 'Selamat tahun baru, Dimas, sukses terus!'], ['Ayu', 'Happy New Year, semoga makin bahagia!']] },
   wedding: { occasion: 'wedding', gift: 'lanterns', style: 'heart', recipient: 'Rina & Bayu', swatch: 6, extraGuests: 24, friends: [['Ibu Wati', 'Rina, anak Ibu, selamat menempuh hidup baru.'], ['Pak Joko', 'Selamat ya Bayu dan Rina, langgeng terus.']] }
 };
 

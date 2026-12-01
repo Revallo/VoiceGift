@@ -196,6 +196,64 @@ export const OCCASIONS = {
     waRecipient: (name) => `Merry Christmas, ${name}! 🎄 Your loved ones made you a voice gift. Turn your sound on.`
   },
 
+  // added 2026-12-01: Teachers' Day (25 Nov, a class for its teacher), Valentine's Day, New Year
+  teacher: {
+    key: 'teacher', label: 'Teachers’ Day', bg: '#F5F8FC', emoji: '🍎', suggest: ['bouquet', 'giftbox', 'cake'], sample: 'Terima kasih, Bu, sudah sabar mengajar kami!',
+    who: { one: 'student', many: 'students' },
+    callName: fullName, people: (n) => count(n, 'person', 'people'),
+    recipientLabel: 'Teacher’s name', recipientPlaceholder: 'e.g. Bu Sari',
+    decorate: { nameLabel: 'Words', nameMax: 24, name: () => 'Thank you, teacher',
+      stickers: ['🍎', '📚', '✏️', '🌟', '💐', '🎓', '🤍', '✨', '📝', '🏫', '🙏', '⭐'] },
+    inviteTitle: (name) => `Thank ${name} on Teachers’ Day`,
+    eyebrow: (name) => `For ${name} · Teachers’ Day`,
+    greeting: (name) => `Happy Teachers’ Day, ${name}!`,
+    reveal: { eyebrow: 'From the students you taught', salutation: 'Thank you,', dedication: (n) => `${count(n, 'voice', 'voices')} · from your students`,
+      readyNote: (n) => `${count(n, 'student has', 'students have')} something to tell you.`, soundHint: QUIET,
+      letterLabel: 'A thank-you, in their own words', keepTitle: 'A little thanks to come back to.', keepSub: KEPT },
+    keepSub: (n) => `${count(n, 'student is', 'students are')} grateful for you.`,
+    thanksText: 'Thank you, all of you. Hearing your voices made my day.',
+    waFriends: (name) => `Record a Teachers’ Day thank-you for ${name}! It’s a surprise, don’t tell them.`,
+    waRecipient: (name) => `Happy Teachers’ Day, ${name}! 🍎 Your students made you a voice gift. Turn your sound on.`
+  },
+
+  valentine: {
+    key: 'valentine', label: 'Valentine’s', bg: '#FCF6F8', emoji: '💘', suggest: ['bouquet', 'cake', 'giftbox'], sample: 'Happy Valentine, makasih udah selalu ada buat aku!',
+    who: { one: 'friend', many: 'friends' },
+    callName: firstName, people: (n) => count(n, 'person', 'people'),
+    recipientLabel: 'Their name', recipientPlaceholder: 'e.g. Nadia',
+    decorate: { nameLabel: 'Words', nameMax: 24, name: () => 'Happy Valentine’s',
+      stickers: ['💘', '❤️', '🌹', '💌', '🍫', '💕', '✨', '🧸', '💐', '🤍', '💋', '🎀'] },
+    inviteTitle: (name) => `Send ${name} some Valentine’s love`,
+    eyebrow: (name) => `For ${name} · Valentine’s Day`,
+    greeting: (name) => `Happy Valentine’s Day, ${name}!`,
+    reveal: { eyebrow: 'With love, from the people who love you', salutation: 'With love,', dedication: (n) => `${count(n, 'voice', 'voices')} · full of love`,
+      readyNote: (n) => `${count(n, 'person has', 'people have')} something to tell you.`, soundHint: QUIET,
+      letterLabel: 'A little love, in their own words', keepTitle: 'A little love to come back to.', keepSub: KEPT },
+    keepSub: (n) => `${count(n, 'person loves', 'people love')} you.`,
+    thanksText: 'Thank you for the love. Hearing your voice made my day.',
+    waFriends: (name) => `Record a Valentine’s message for ${name}! It’s a surprise, don’t tell them.`,
+    waRecipient: (name) => `Happy Valentine’s Day, ${name}! 💘 Your loved ones made you a voice gift. Turn your sound on.`
+  },
+
+  newyear: {
+    key: 'newyear', label: 'New Year', bg: '#F7F6FC', emoji: '🎆', suggest: ['lanterns', 'cake', 'giftbox'], sample: 'Selamat tahun baru! Semoga tahun ini lebih baik buat kamu.',
+    who: { one: 'friend', many: 'friends' },
+    callName: firstName, people: (n) => count(n, 'person', 'people'),
+    recipientLabel: 'Their name', recipientPlaceholder: 'e.g. Dimas',
+    decorate: { nameLabel: 'Words', nameMax: 24, name: () => 'Happy New Year',
+      stickers: ['🎆', '🎇', '🥂', '✨', '🎉', '🕛', '🎊', '⭐', '🌟', '🍾', '💫', '🎈'] },
+    inviteTitle: (name) => `Wish ${name} a happy New Year`,
+    eyebrow: (name) => `For ${name} · New Year`,
+    greeting: (name) => `Happy New Year, ${name}!`,
+    reveal: { eyebrow: 'A new year, cheered on together', salutation: 'Happy New Year,', dedication: (n) => `${count(n, 'voice', 'voices')} · for the year ahead`,
+      readyNote: (n) => `${count(n, 'person has', 'people have')} something to tell you.`, soundHint: QUIET,
+      letterLabel: 'A New Year wish, in their own words', keepTitle: 'A good start to come back to.', keepSub: KEPT },
+    keepSub: (n) => `${count(n, 'person wishes', 'people wish')} you a great year.`,
+    thanksText: 'Thank you for your New Year wishes. Hearing your voice made my day.',
+    waFriends: (name) => `Record a New Year wish for ${name}! It’s a surprise, don’t tell them.`,
+    waRecipient: (name) => `Happy New Year, ${name}! 🎆 Your friends made you a voice gift. Turn your sound on.`
+  },
+
   business: {
     key: 'business', label: 'New business', bg: '#FAF9F4', emoji: '🏪', suggest: ['bouquet', 'giftbox', 'cake'], sample: 'Semoga laris manis!',
     who: { one: 'friend', many: 'friends' },
@@ -240,7 +298,7 @@ export function customOccasion(title) {
 }
 OCCASIONS.custom = customOccasion('');
 // the icon on each occasion's chip (icons.js)
-const OCC_ICONS = { birthday: 'cake', graduation: 'cap', wedding: 'ring', anniversary: 'heart', lebaran: 'ketupat', imlek: 'envelope', thanks: 'smile', justbecause: 'sparkle', christmas: 'star', business: 'gift', custom: 'pen' };
+const OCC_ICONS = { birthday: 'cake', graduation: 'cap', wedding: 'ring', anniversary: 'heart', lebaran: 'ketupat', imlek: 'envelope', thanks: 'smile', justbecause: 'sparkle', christmas: 'star', teacher: 'bell', valentine: 'heart', newyear: 'cal', business: 'gift', custom: 'pen' };
 for (const [k, o] of Object.entries(OCCASIONS)) o.icon = OCC_ICONS[k];
 export const OCCASION_KEYS = Object.keys(OCCASIONS);
 export const THEMES = OCCASIONS; // older name, still imported in places

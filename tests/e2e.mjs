@@ -33,6 +33,15 @@ async function page(ctxOpts = phone, expected) { // expected: a regex for consol
   p.on('dialog', (d) => d.accept());
   return p;
 }
+// Slide a swipe button's knob all the way across (the slide-only Create gift).
+async function slide(p, sel) {
+  const b = await (await p.$(sel)).boundingBox();
+  const k = await (await p.$(`${sel} .knob`)).boundingBox();
+  await p.mouse.move(k.x + k.width / 2, k.y + k.height / 2);
+  await p.mouse.down();
+  for (let i = 1; i <= 10; i++) await p.mouse.move(k.x + k.width / 2 + ((b.width - k.width) * i) / 10, k.y + k.height / 2);
+  await p.mouse.up();
+}
 const shot = async (p, name, full = false) => {
   const o = await p.evaluate(() => ({ doc: document.documentElement.scrollWidth - document.documentElement.clientWidth, app: (() => { const a = document.querySelector('.app'); if (!a) return 0; a.scrollLeft = 50; const s = a.scrollLeft; a.scrollLeft = 0; return s; })(), sx: window.scrollX }));
   if (o.doc > 1 || o.app > 1 || o.sx) errors.push(`overflow on ${name}: ${JSON.stringify(o)}`);
@@ -205,7 +214,11 @@ async function runGift(occasion, c) {
   await p.waitForSelector('[data-screen="who"]:not([hidden])');
   await p.waitForTimeout(500);
   if ((await p.getAttribute('#kinds .on', 'data-v')) !== c.gift) errors.push(`${occasion}: after Customize the carousel lost the gift`);
+  // Create gift is slide-only (2026-12-01): a tap must do nothing, then slide the knob across
   await p.click('#createBtn');
+  await p.waitForTimeout(600);
+  if (/\/m\//.test(p.url())) errors.push(`${occasion}: tapping Create gift created it (it should need a slide)`);
+  await slide(p, '#createBtn');
   // "Create" opens the gift's one page: the gift, invite friends, who recorded, send it
   await p.waitForURL(/\/m\/.+\?k=/);
   await p.waitForSelector('[data-screen="main"]:not([hidden])');

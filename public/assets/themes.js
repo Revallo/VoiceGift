@@ -140,7 +140,7 @@ export const OCCASIONS = {
   },
 
   thanks: {
-    key: 'thanks', label: 'Thank you', bg: '#FBF9F2', emoji: '💛', suggest: ['bouquet', 'cake', 'lanterns'], sample: 'Makasih banyak ya, kamu baik banget.',
+    key: 'thanks', retired: true, label: 'Thank you', bg: '#FBF9F2', emoji: '💛', suggest: ['bouquet', 'cake', 'lanterns'], sample: 'Makasih banyak ya, kamu baik banget.',
     who: { one: 'friend', many: 'friends' },
     callName: firstName, people: (n) => count(n, 'person', 'people'),
     recipientLabel: 'Their name', recipientPlaceholder: 'e.g. Pak Andi',
@@ -159,7 +159,7 @@ export const OCCASIONS = {
   },
 
   justbecause: {
-    key: 'justbecause', label: 'Just because', bg: '#F9F7FB', emoji: '💌', suggest: ['bouquet', 'cake', 'lanterns'], sample: 'Cuma mau bilang, kamu berarti banget buat aku.',
+    key: 'justbecause', retired: true, label: 'Just because', bg: '#F9F7FB', emoji: '💌', suggest: ['bouquet', 'cake', 'lanterns'], sample: 'Cuma mau bilang, kamu berarti banget buat aku.',
     who: { one: 'friend', many: 'friends' },
     callName: firstName, people: (n) => count(n, 'person', 'people'),
     recipientLabel: 'Their name', recipientPlaceholder: 'e.g. Dimas',
@@ -255,7 +255,7 @@ export const OCCASIONS = {
   },
 
   business: {
-    key: 'business', label: 'New business', bg: '#FAF9F4', emoji: '🏪', suggest: ['bouquet', 'giftbox', 'cake'], sample: 'Semoga laris manis!',
+    key: 'business', retired: true, label: 'New business', bg: '#FAF9F4', emoji: '🏪', suggest: ['bouquet', 'giftbox', 'cake'], sample: 'Semoga laris manis!',
     who: { one: 'friend', many: 'friends' },
     callName: firstName, people: (n) => count(n, 'person', 'people'),
     recipientLabel: 'Their name', recipientPlaceholder: 'e.g. Dimas',
@@ -431,7 +431,7 @@ const GIFTS = {
   river: (w) => ({
     scene: 'krathong', theme: 'river', bg: '#F6F8FB', item: 'light', items: 'lights', itemsOn: 'afloat',
     pickLabel: 'The flowers on your floating light',
-    decorate: { shapeLabel: 'Float', shapes: FLOATS, swatchLabel: 'Night', swatches: NIGHTS, swatch: NIGHT_SWATCH, flavor: 'moonlit', accentLabel: 'Far bank', accents: BANKS, patternLabel: 'Sky', patterns: SKIES, topperLabel: 'Mark', toppers: SKY_MARKS, draw: false,
+    decorate: { shapeLabel: 'Float', shapes: FLOATS, swatchLabel: 'Night', swatches: NIGHTS, swatch: NIGHT_SWATCH, flavor: 'moonlit', accentLabel: null, accents: BANKS, noBackdrop: true, noLocal: true, patternLabel: 'Sky', patterns: SKIES, topperLabel: 'Mark', toppers: SKY_MARKS, draw: false,
       stickers: ['🌕', '🌸', '🌼', '🌊', '🐟', '🌙'] },
     countLine: (n) => (n ? `${count(n, `${w.one} has`, `${w.many} have`)} floated a light` : 'Be the first to float a light'),
     doneTitle: 'Your light is on the river',

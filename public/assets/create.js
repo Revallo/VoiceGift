@@ -64,7 +64,7 @@ window.addEventListener('popstate', (e) => {
 $$('[data-back]').forEach((b) => b.addEventListener('click', () => history.back()));
 
 // ---------- the first screen ----------
-swipeButton($('#createBtn'));
+swipeButton($('#createBtn'), { slideOnly: true });
 const sampleName = () => t.recipientPlaceholder.replace(/^e\.g\.\s*/, '');
 const recipientOr = () => $('#recipient').value.trim() || sampleName();
 const candlesFor = (family) => (family === 'cake' ? 6 : 8);
@@ -133,7 +133,9 @@ const forLocal = (list) => Object.entries(list).filter(([, v]) => !v.local || v.
 
 // The occasions: a row of tiles. Picking one changes the words, stickers and colours, never the design.
 // Until a gift is picked, it also brings its usual gift (wedding → lanterns, Imlek → angpao tree).
-$('#occasions').replaceChildren(...Object.values(OCCASIONS).map((o) => {
+// `retired` occasions (Thank you, Just because, New business, 2026-12-01) only show when editing a gift that has one.
+const occasionTiles = () => Object.values(OCCASIONS).filter((o) => !o.retired || o.key === state.occasion);
+$('#occasions').replaceChildren(...occasionTiles().map((o) => {
   const b = h('button', { type: 'button', class: 'occ', role: 'radio', 'data-v': o.key, onclick: () => { if (o.key !== state.occasion) setOccasion(o.key); } });
   b.innerHTML = `<i>${icon[o.icon](28)}</i><span></span>`;
   b.lastChild.textContent = o.label;
@@ -480,7 +482,7 @@ function renderTools() {
   const tools = [
     ['style', d.shapeLabel],
     ['color', d.swatchLabel],
-    ['accent', d.accentLabel],
+    d.accentLabel && ['accent', d.accentLabel],
     // a money or snack bouquet has no petals to pick
     !(t.family === 'bouquet' && isTreat(state.shape)) && ['pattern', d.patternLabel],
     ['topper', d.topperLabel],
@@ -489,8 +491,8 @@ function renderTools() {
     ['stickers', 'Stickers'],
     d.draw && ['draw', 'Draw'],
     ['music', 'Music'],
-    ['backdrop', 'Backdrop'],
-    ['local', 'Local']
+    !d.noBackdrop && ['backdrop', 'Backdrop'],
+    !d.noLocal && ['local', 'Local']
   ].filter(Boolean);
   if (!tools.some(([k]) => k === tool)) tool = 'style';
   $('#toolTabs').replaceChildren(...tools.map(([k, label]) => h('button', {

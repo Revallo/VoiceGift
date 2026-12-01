@@ -47,7 +47,6 @@ export const TOPPERS = {
   star: { label: 'Star', emoji: '⭐' },
   heart: { label: 'Heart', emoji: '💖' },
   flower: { label: 'Flower', emoji: '🌸' },
-  tree: { label: 'Tree', emoji: '🎄' },
   age: { label: 'Age', age: true }
 };
 

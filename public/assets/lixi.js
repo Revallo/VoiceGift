@@ -40,8 +40,7 @@ export const TOPPERS = {
   none: { label: 'None' },
   sparkle: { label: 'Sparkles', emoji: '✨' },
   star: { label: 'Star', emoji: '🌟' },
-  lantern: { label: 'Lantern', emoji: '🏮' },
-  fireworks: { label: 'Fireworks', emoji: '🎆' }
+  lantern: { label: 'Lantern', emoji: '🏮' }
 };
 
 // One drawing per envelope design, in a 40×58 box (static markup, never user text).

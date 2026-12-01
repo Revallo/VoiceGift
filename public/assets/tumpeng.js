@@ -34,15 +34,15 @@ export const PATTERNS = {
   plain: { label: 'Plain' },
   egg: { label: 'Egg ribbons' },
   cucumber: { label: 'Cucumber' },
-  chili: { label: 'Chili strips' },
-  serundeng: { label: 'Serundeng' }
+  carrot: { label: 'Carrot flowers' }
 };
 export const TOPPERS = {
   none: { label: 'None' },
   chili: { label: 'Chili flower', emoji: '🌶️' },
   flower: { label: 'Flower', emoji: '🌺' },
   star: { label: 'Star', emoji: '⭐' },
-  candle: { label: 'Candle', emoji: '🕯️' },
+  chick: { label: 'Chick', emoji: '🐥' },
+  egg: { label: 'Fried egg', emoji: '🍳' },
   age: { label: 'Age', age: true }
 };
 
@@ -150,16 +150,18 @@ export function createTumpeng(host, opts = {}) {
         out += `<path d="M${CX - w - 2} ${y - 6}Q${CX} ${y + 10} ${CX + w + 2} ${y - 6}" fill="none" stroke="#E9A23A" stroke-width="7.5" stroke-linecap="round"/>`;
         out += `<path d="M${CX - w - 2} ${y - 6}Q${CX} ${y + 10} ${CX + w + 2} ${y - 6}" fill="none" stroke="#FAD66A" stroke-width="4.5" stroke-linecap="round"/>`;
       }
-    } else if (pattern === 'chili') {
-      for (const f of [0.3, 0.52, 0.74, 0.94]) {
-        const y = tipY + h * f, w = halfAt(y) * 0.92;
-        out += `<path d="M${CX - w} ${y - 4}Q${CX} ${y + 8} ${CX + w} ${y - 4}" fill="none" stroke="#D63B2A" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="9 7"/>`;
-      }
-    } else if (pattern === 'serundeng') {
-      const rnd = seeded(41);
-      for (let k = 0; k < 70; k++) {
-        const y = tipY + h * (0.15 + 0.85 * Math.sqrt(rnd())), w = halfAt(y) * 0.9;
-        out += `<circle cx="${(CX + (rnd() * 2 - 1) * w).toFixed(1)}" cy="${y.toFixed(1)}" r="${(1 + rnd() * 1.1).toFixed(1)}" fill="${rnd() < 0.5 ? '#7A4A1E' : '#A8692E'}"/>`;
+    } else if (pattern === 'carrot') { // little carrot slices cut as flowers, in rows down the cone
+      const flower = (x, y, r) => {
+        let petals = '';
+        for (let p = 0; p < 5; p++) {
+          const a = (p / 5) * Math.PI * 2 - Math.PI / 2;
+          petals += `<circle cx="${(x + Math.cos(a) * r * 0.62).toFixed(1)}" cy="${(y + Math.sin(a) * r * 0.62).toFixed(1)}" r="${(r * 0.52).toFixed(1)}"/>`;
+        }
+        return `<g fill="#F07A1E" stroke="#B8520A" stroke-width="0.9">${petals}</g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r * 0.36).toFixed(1)}" fill="#FFC15A"/>`;
+      };
+      for (const [f, n] of [[0.3, 2], [0.52, 3], [0.74, 4], [0.94, 5]]) {
+        const y = tipY + h * f, w = halfAt(y) * 0.78;
+        for (let k = 0; k < n; k++) out += flower(CX + (n === 1 ? 0 : -w + (2 * w * k) / (n - 1)), y + 2, 6.5);
       }
     }
     return out;

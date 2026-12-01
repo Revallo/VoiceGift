@@ -469,8 +469,8 @@ export function createCake(host, opts = {}) {
     for (const d of parts.plate || []) d.style.visibility = matEl.childElementCount ? 'hidden' : '';
   };
   const name = curvedName();
-  // The topper (age numbers or a sugar figure) is pushed into the cream: frosting rises around its foot,
-  // and it stands among the candles, so nearer candles stay in front of it.
+  // The topper (age numbers or a sugar figure) stands on a little stick pushed into the middle of the cake, up
+  // above the candles, so it never hides one (asked 2026-12-01). Nearer candles stay in front of the stick.
   const AGE_BASE = 100;
   const ageEl = div('age-numbers', { left: `${CX}px`, top: `${AGE_BASE}px` });
   let lipColor = '#FFFFFF';
@@ -494,11 +494,12 @@ export function createCake(host, opts = {}) {
         f.append(g);
       }
       inner.append(f);
-      ageEl.append(div('seat-shadow', { width: `${w + 14}px` }), inner);
+      ageEl.classList.add('on-stick');
+      ageEl.append(div('topper-pick'), inner);
       return seatAge();
     } else if (age) {
       const digits = [...age];
-      const fs = digits.length > 2 ? 62 : 82;
+      const fs = digits.length > 2 ? 40 : 52;
       w = digits.length * fs * 0.58;
       for (const ch of digits) {
         const d = div('age-digit', { fontSize: `${fs}px` });
@@ -508,7 +509,8 @@ export function createCake(host, opts = {}) {
         inner.append(d);
       }
     }
-    if (w) ageEl.append(div('seat-back', { width: `${w + 16}px` }), inner, div('age-lip', { width: `${w * 0.92}px`, background: lipColor }));
+    ageEl.classList.toggle('on-stick', Boolean(w));
+    if (w) ageEl.append(div('topper-pick'), inner);
     seatAge();
   }
 

@@ -65,8 +65,10 @@ export function miniFlower(style) {
 // The greenery around the flowers (gift.cake.greens).
 export const GREENS = {
   leaf: { label: 'Leaves' },
-  eucalyptus: { label: 'Eucalyptus' },
   fern: { label: 'Fern' },
+  ruscus: { label: 'Ruscus' },
+  olive: { label: 'Olive' },
+  ivy: { label: 'Ivy' },
   none: { label: 'None' }
 };
 
@@ -80,11 +82,27 @@ function leafPath(l, w) { // a pointed leaf; the right half a shade darker, a li
 function sprig(kind, l) {
   let out = '';
   const at = (x, y, rot, inner) => `<g transform="translate(${r1(x)} ${r1(y)}) rotate(${rot})">${inner}</g>`;
-  if (kind === 'eucalyptus') {
-    out += `<path d="M0 0Q4 ${r1(-l / 2)} 0 ${-l}" stroke="#7F9A8C" stroke-width="2" fill="none"/>`;
-    for (let k = 0, y = -8; y > -l + 2; k++, y -= 9) {
-      const r = 8.5 - (k * 4.5) / (l / 9);
-      out += `<ellipse cx="${k % 2 ? 6 : -6}" cy="${y}" rx="${r1(r)}" ry="${r1(r * 0.86)}" fill="${k % 2 ? '#9DB8A8' : '#86A595'}" stroke="#6E8C7C" stroke-width="1"/>`;
+  if (kind === 'ruscus') { // glossy pointed leaves, one each side in turn, all the way up
+    out += `<path d="M0 0L0 ${-l}" stroke="#2F6B3A" stroke-width="1.8"/>`;
+    for (let k = 0, y = -7; y > -l + 4; k++, y -= 8) {
+      const len = 9 + 7 * ((l + y) / l);
+      out += at(0, y, k % 2 ? 38 : -38, `<path d="M0 0C${r1(len * 0.3)} ${r1(-len * 0.3)} ${r1(len * 0.24)} ${r1(-len * 0.8)} 0 ${r1(-len)}C${r1(-len * 0.24)} ${r1(-len * 0.8)} ${r1(-len * 0.3)} ${r1(-len * 0.3)} 0 0Z" fill="${k % 2 ? '#2E7D45' : '#3C9356'}"/>`);
+    }
+    return out + at(0, -l, 0, `<path d="M0 0C3 -3 2.4 -8 0 -10C-2.4 -8 -3 -3 0 0Z" fill="#3C9356"/>`);
+  }
+  if (kind === 'olive') { // a thin grey-brown twig with narrow silvery leaves in pairs
+    out += `<path d="M0 0Q-2 ${r1(-l / 2)} 0 ${-l}" stroke="#8A7A62" stroke-width="1.6" fill="none"/>`;
+    for (let y = -8; y > -l + 4; y -= 9) {
+      const len = 10 + 6 * ((l + y) / l);
+      for (const side of [-1, 1]) out += at(0, y, side * 48, `<ellipse cx="0" cy="${r1(-len / 2)}" rx="2" ry="${r1(len / 2)}" fill="${side < 0 ? '#A9BBA2' : '#8FA58A'}"/>`);
+    }
+    return out + at(0, -l, 0, '<ellipse cx="0" cy="-5" rx="2" ry="5.5" fill="#A9BBA2"/>');
+  }
+  if (kind === 'ivy') { // a wavy vine with small heart-shaped leaves
+    out += `<path d="M0 0C5 ${r1(-l * 0.25)} -5 ${r1(-l * 0.5)} 0 ${r1(-l * 0.75)}S0 ${r1(-l * 0.95)} 0 ${-l}" stroke="#3E6B34" stroke-width="1.6" fill="none"/>`;
+    for (let k = 0, y = -8; y > -l + 2; k++, y -= 10) {
+      const s = 0.55 + 0.45 * ((l + y) / l);
+      out += at(k % 2 ? 4 : -4, y, k % 2 ? 30 : -30, `<path transform="scale(${r1(s)})" d="M0 0C-9 -3 -11 -11 -6 -14C-3 -16 0 -14 0 -11C0 -14 3 -16 6 -14C11 -11 9 -3 0 0Z" fill="${k % 2 ? '#3F7A3A' : '#4E8E45'}"/><path transform="scale(${r1(s)})" d="M0 -1L0 -11" stroke="#BFDDB0" stroke-opacity=".5" stroke-width="1"/>`);
     }
     return out;
   }
@@ -174,15 +192,24 @@ function bow(P, x, y) {
   P({ left: `${x - 10}px`, top: `${y}px`, width: '20px', height: '20px', borderRadius: '50%', background: '#D9A93A' });
 }
 
-// The country's motif, printed lightly on the wrapping paper (gift.cake.local): the same patterns as the local
-// lanterns and backdrops, scaled up for paper. Faint, so the name on the wrap stays easy to read.
+// The country's motif, printed boldly on the front wrap only, where the name and the ribbon are (gift.cake.local;
+// asked 2026-12-01: real colours and flowers, not a faint print, and not on the paper behind the flowers).
 const kawung = (c, s) => { const a = (s * 0.13).toFixed(1), b = (s * 0.22).toFixed(1); return ['50% 25%', '50% 75%', '25% 50%', '75% 50%'].map((at, i) => `radial-gradient(ellipse ${i < 2 ? `${a}px ${b}px` : `${b}px ${a}px`} at ${at}, ${c} 94%, transparent) 0 0 / ${s}px ${s}px`).join(', ') + `, radial-gradient(circle at 50% 50%, ${c} 0 ${(s * 0.05).toFixed(1)}px, transparent ${(s * 0.07).toFixed(1)}px) 0 0 / ${s}px ${s}px`; };
 const blossoms = (petal, heart, s) => ['50% 30%', '31% 46%', '69% 46%', '38% 68%', '62% 68%'].map((at) => `radial-gradient(circle at ${at}, ${petal} 0 2.6px, transparent 3.1px) 0 0 / ${s}px ${s}px`).join(', ') + `, radial-gradient(circle at 50% 50%, ${heart} 0 1.8px, transparent 2.3px) 0 0 / ${s}px ${s}px`;
+const flowerAt = (x, y, petal, heart, r, s) => ['0 -1', '0.95 -0.31', '0.59 0.81', '-0.59 0.81', '-0.95 -0.31'].map((v) => {
+  const [dx, dy] = v.split(' ').map(Number);
+  return `radial-gradient(circle at ${(x + dx * r * 0.9).toFixed(1)}px ${(y + dy * r * 0.9).toFixed(1)}px, ${petal} 0 ${(r * 0.62).toFixed(1)}px, transparent ${(r * 0.62 + 0.6).toFixed(1)}px) 0 0 / ${s}px ${s}px`;
+}).join(', ') + `, radial-gradient(circle at ${x}px ${y}px, ${heart} 0 ${(r * 0.42).toFixed(1)}px, transparent ${(r * 0.42 + 0.6).toFixed(1)}px) 0 0 / ${s}px ${s}px`;
+const leafAt = (x, y, c, s) => `radial-gradient(ellipse 3px 7px at ${x}px ${y}px, ${c} 94%, transparent) 0 0 / ${s}px ${s}px`;
 export const WRAP_MOTIFS = {
-  id: kawung('rgba(92, 56, 26, 0.45)', 44),
-  th: 'radial-gradient(circle, rgba(201, 150, 28, 0.7) 0 2px, transparent 2.5px) 0 0 / 16px 16px, repeating-linear-gradient(45deg, rgba(201, 150, 28, 0.5) 0 1.2px, transparent 1.2px 11.3px), repeating-linear-gradient(-45deg, rgba(201, 150, 28, 0.5) 0 1.2px, transparent 1.2px 11.3px)',
-  ph: 'repeating-linear-gradient(45deg, rgba(232, 87, 122, 0.32) 0 6px, transparent 6px 12px), repeating-linear-gradient(-45deg, rgba(63, 163, 122, 0.26) 0 6px, transparent 6px 12px)',
-  vn: blossoms('rgba(240, 176, 20, 0.8)', 'rgba(214, 90, 20, 0.75)', 30)
+  // Indonesia: batik kawung in sogan brown and gold, with white melati (jasmine) between
+  id: [flowerAt(22, 22, '#FFFFFF', '#F2C94C', 6, 44), kawung('#7A4A21', 44), 'repeating-linear-gradient(90deg, transparent 0 43px, rgba(201, 150, 28, 0.6) 43px 44px) 0 0 / 44px 44px', 'repeating-linear-gradient(0deg, transparent 0 43px, rgba(201, 150, 28, 0.6) 43px 44px) 0 0 / 44px 44px'].join(', '),
+  // Thailand: purple orchids on a gold lattice
+  th: [flowerAt(18, 18, '#8E3FB8', '#F4D35E', 7, 36), leafAt(30, 30, '#3F8F4E', 36), 'radial-gradient(circle, #C9961C 0 2px, transparent 2.5px) 0 0 / 18px 18px', 'repeating-linear-gradient(45deg, #C9961C 0 1.4px, transparent 1.4px 12.7px)', 'repeating-linear-gradient(-45deg, #C9961C 0 1.4px, transparent 1.4px 12.7px)'].join(', '),
+  // the Philippines: white sampaguita on a colourful banig weave
+  ph: [flowerAt(16, 16, '#FFFFFF', '#F7D774', 6, 32), leafAt(27, 26, '#2F8A55', 32), 'repeating-linear-gradient(45deg, #E8577A 0 5px, transparent 5px 10px, #F2B33D 10px 15px, transparent 15px 20px)', 'repeating-linear-gradient(-45deg, rgba(63, 163, 122, 0.85) 0 5px, transparent 5px 10px, rgba(111, 76, 199, 0.75) 10px 15px, transparent 15px 20px)'].join(', '),
+  // Vietnam: yellow mai blossoms with red hearts on red-and-gold
+  vn: [flowerAt(15, 15, '#FFC61A', '#D7261E', 7, 34), flowerAt(32, 30, '#FFD84D', '#D7261E', 4.5, 34), leafAt(28, 10, '#3F8F4E', 34), 'repeating-linear-gradient(0deg, rgba(215, 38, 30, 0.85) 0 2px, transparent 2px 17px)'].join(', ')
 };
 
 // Builds a shape: B() = behind the flowers, F() = in front. Second argument = the wrap colour it takes.
@@ -207,9 +234,13 @@ function buildShape(shape, B, F) {
   if (shape === 'tied') {
     // the stems start just below the lowest flowers, so they never cover one
     F({ ...full, clipPath: poly([[146, 184], [244, 184], [214, 292], [210, 362], [180, 362], [176, 292]]), background: 'repeating-linear-gradient(96deg, #4F8455 0 7px, #3F6E46 7px 10px)' });
+    // a paper collar wrapped around the stems: it takes the wrap colour (asked 2026-12-01)
+    F({ ...full, clipPath: poly([[128, 196], [195, 212], [182, 302], [162, 300]]) }, 'front');
+    F({ ...full, clipPath: poly([[195, 212], [262, 196], [228, 300], [208, 302]]) }, 'front2');
+    F({ ...full, clipPath: poly([[176, 206], [214, 206], [208, 302], [182, 302]]) }, 'back');
     F({ left: '166px', top: '262px', width: '58px', height: '26px', borderRadius: '8px' }, 'bow');
     bow(F, 195, 262);
-    F({ left: '232px', top: '284px', width: '140px', height: '52px', borderRadius: '10px', transform: 'rotate(-7deg)', boxShadow: '0 4px 10px rgba(0,0,0,0.25)' }, 'front');
+    F({ left: '232px', top: '284px', width: '140px', height: '52px', borderRadius: '10px', transform: 'rotate(-7deg)', boxShadow: '0 4px 10px rgba(0,0,0,0.25)' }, 'back2');
     return { top: 300, left: 232, width: 140, size: 18, rotate: -7 };
   }
   // classic: overlapping tissue and a softly curved paper wrap, rather than a rigid cone.
@@ -308,7 +339,7 @@ export function createBouquet(host, opts = {}) {
       // the country's motif is printed on the paper that faces you (and, softer, on the paper behind)
       const motif = WRAP_MOTIFS[local];
       stage.dataset.wrapmotif = motif ? local : '';
-      for (const role of ['back', 'back2', 'front', 'front2']) paint(role, motif && role !== 'back2' ? `${motif}, ${c[role]}` : c[role]);
+      for (const role of ['back', 'back2', 'front', 'front2']) paint(role, motif && role.startsWith('front') ? `${motif}, ${c[role]}` : c[role]);
       paint('bow', ribbon);
       (parts.handle || []).forEach((d) => (d.style.borderColor = c.back));
       paint('weave', `repeating-linear-gradient(0deg, rgba(0,0,0,0.12) 0 2px, transparent 2px 16px), repeating-linear-gradient(90deg, ${c.front} 0 14px, ${c.front2} 14px 22px)`);

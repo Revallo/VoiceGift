@@ -131,7 +131,7 @@ export function createLixi(host, opts = {}) {
 
   function potSvg() {
     const c = pot.color, l = pot.light;
-    if (shape === 'vase') return `<path d="M${CX - 22} ${POT}Q${CX - 44} ${POT + 34} ${CX - 30} ${POT + 58}H${CX + 30}Q${CX + 44} ${POT + 34} ${CX + 22} ${POT}Z" fill="${c}"/><ellipse cx="${CX}" cy="${POT}" rx="23" ry="5" fill="${l}" opacity=".9"/><path d="M${CX - 34} ${POT + 30}H${CX + 34}" stroke="${l}" stroke-width="2.4" opacity=".75"/><path d="M${CX - 20} ${POT + 42}q10-8 20 0t20 0" stroke="${l}" stroke-width="1.6" fill="none" opacity=".7"/>`;
+    if (shape === 'vase') return `<path d="M${CX - 22} ${POT}Q${CX - 44} ${POT + 34} ${CX - 30} ${POT + 58}H${CX + 30}Q${CX + 44} ${POT + 34} ${CX + 22} ${POT}Z" fill="${c}"/><ellipse cx="${CX}" cy="${POT}" rx="23" ry="5" fill="${l}"/><ellipse cx="${CX}" cy="${POT + 0.5}" rx="19" ry="3.6" fill="#3A2416"/><path d="M${CX - 34} ${POT + 30}H${CX + 34}" stroke="${l}" stroke-width="2.4" opacity=".75"/><path d="M${CX - 20} ${POT + 42}q10-8 20 0t20 0" stroke="${l}" stroke-width="1.6" fill="none" opacity=".7"/>`;
     if (shape === 'bonsai') return `<path d="M${CX - 92} ${POT + 22}H${CX + 92}L${CX + 80} ${POT + 46}H${CX - 80}Z" fill="${c}"/><rect x="${CX - 96}" y="${POT + 16}" width="192" height="8" rx="3" fill="${l}" opacity=".85"/><rect x="${CX - 74}" y="${POT + 46}" width="14" height="8" rx="2" fill="${c}"/><rect x="${CX + 60}" y="${POT + 46}" width="14" height="8" rx="2" fill="${c}"/><ellipse cx="${CX}" cy="${POT + 18}" rx="60" ry="6" fill="#5B3A1E"/>`;
     if (shape === 'basket') {
       let weave = '';
@@ -143,6 +143,9 @@ export function createLixi(host, opts = {}) {
       + `<path d="M${CX - 40} ${POT + 16}q10-8 20 0t20 0t20 0t20 0" stroke="${l}" stroke-width="1.8" fill="none" opacity=".8"/>${blossomSvg(CX, POT + 33, 6, l, c)}<path d="M${CX - 54} ${POT + 33}h28M${CX + 26} ${POT + 33}h28" stroke="${l}" stroke-width="1.2" opacity=".6"/>`;
   }
   const blossomSvg = (cx, cy, r, petal, heart) => flower(cx, cy, r, petal, heart);
+  // the trunk again, cut off at the vase's mouth, so it goes down into the vase; then the front of the lip over it
+  const vaseFront = (trunk) => `<clipPath id="${id}v"><rect x="0" y="0" width="${W}" height="${POT + 1.5}"/></clipPath><g clip-path="url(#${id}v)">${trunk}</g>`
+    + `<path d="M${CX - 23} ${POT}A23 5 0 0 0 ${CX + 23} ${POT}" fill="none" stroke="${pot.light}" stroke-width="2.2"/>`;
 
   function draw() {
     const rows = branchRows(total);
@@ -168,7 +171,16 @@ export function createLixi(host, opts = {}) {
           if (flavor.fruit) blooms += `<ellipse cx="${(x + 3).toFixed(1)}" cy="${(yb - 3).toFixed(1)}" rx="5" ry="2.4" fill="#3F7D2E" transform="rotate(-30 ${(x + 3).toFixed(1)} ${(yb - 3).toFixed(1)})"/><circle cx="${x.toFixed(1)}" cy="${yb.toFixed(1)}" r="${(3 + rnd() * 1.4).toFixed(1)}" fill="${petal}"/>`;
           else blooms += blossomSvg(+x.toFixed(1), +yb.toFixed(1), +(2.6 + rnd() * 1.6).toFixed(1), petal, flavor.heart);
         }
-        if (pattern === 'lights') for (let k = 1; k < 10; k++) { const x = CX + side * hw * (k / 10); extras += `<circle class="lx-fairy" cx="${x.toFixed(1)}" cy="${(branchY(y, x, hw) + 3).toFixed(1)}" r="1.8"/>`; }
+        if (pattern === 'lights') {
+          let wire = `M${CX} ${(branchY(y, CX, hw) + 6).toFixed(1)}`;
+          for (let k = 1; k <= 12; k++) { const x = CX + side * hw * (k / 12); wire += `L${x.toFixed(1)} ${(branchY(y, x, hw) + 6 + Math.sin(k * 1.3) * 2).toFixed(1)}`; }
+          extras += `<path d="${wire}" fill="none" stroke="#3B3A36" stroke-width="0.9" opacity=".8"/>`;
+          const bulbs = ['#FFF3B0', '#FF8FB1', '#8FD3FF', '#B6F09C'];
+          for (let k = 1; k < 9; k++) {
+            const x = CX + side * hw * (k / 9), yb = branchY(y, x, hw) + 7 + Math.sin(k * 1.3) * 2, c = bulbs[(k + r) % bulbs.length];
+            extras += `<g class="lx-fairy" style="animation-delay:${(-(k * 0.37 + r * 0.2)).toFixed(2)}s"><circle cx="${x.toFixed(1)}" cy="${yb.toFixed(1)}" r="5.5" fill="${c}" opacity=".35"/><circle cx="${x.toFixed(1)}" cy="${yb.toFixed(1)}" r="2.6" fill="${c}" stroke="#5B4A2A" stroke-width=".5"/></g>`;
+          }
+        }
         if (pattern === 'lanterns') { const x = CX + side * (hw - 6), yb = branchY(y, x, hw); extras += `<path d="M${x} ${yb}v6" stroke="#E8B53A" stroke-width=".8"/><ellipse cx="${x}" cy="${yb + 12}" rx="5.5" ry="6.5" fill="#D8302A"/><rect x="${x - 3}" y="${yb + 4.6}" width="6" height="1.8" fill="#E8B53A"/><rect x="${x - 3}" y="${yb + 17.6}" width="6" height="1.8" fill="#E8B53A"/>`; }
         if (pattern === 'crackers') {
           const x = CX + side * (hw - 18), yb = branchY(y, x, hw);
@@ -180,7 +192,7 @@ export function createLixi(host, opts = {}) {
     svg.innerHTML = `<defs><radialGradient id="${id}g" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFE7A0" stop-opacity=".22"/><stop offset="1" stop-color="#FFE7A0" stop-opacity="0"/></radialGradient></defs>
       <ellipse cx="${CX}" cy="128" rx="190" ry="150" fill="url(#${id}g)"/>
       <ellipse cx="${CX}" cy="${POT + 60}" rx="${shape === 'bonsai' ? 104 : 66}" ry="9" fill="#000" opacity=".3"/>
-      ${trunk}${branches}${blooms}${extras}<g class="lx-pot">${potSvg()}</g>`;
+      ${trunk}${branches}${blooms}<g class="lx-pot">${potSvg()}</g>${shape === 'vase' ? vaseFront(trunk) : ''}${extras}`;
     placeTopper(TOPPERS[topper]?.emoji ? TOPPERS[topper] : null, '');
     const el = body.querySelector('.topper');
     if (el) el.style.top = `${Math.max(32, rows[0] - 2)}px`;

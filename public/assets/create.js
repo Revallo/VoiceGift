@@ -254,7 +254,8 @@ function buildDecorate() {
   const host = $('#decorCake');
   host.textContent = '';
   scene = createScene(host, { occasion: state.occasion, recipient: $('#recipient').value.trim(), cake: decor(name.value) });
-  scene.setCandles(0, { spots: 12 });
+  // lit items, not empty dashed spots, so the lanterns / river lights / envelopes show how they will look (asked 2026-12-01)
+  scene.setCandles(candlesFor(state.family));
   scene.lightAll();
   if (d.draw && scene.drawArea) {
     const a = scene.drawArea;

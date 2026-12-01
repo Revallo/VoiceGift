@@ -59,9 +59,9 @@ Older designed screens: `design/screens/*.jpg` (the journey still holds; the loo
   (the words: greeting, inscription, sample wish, stickers first, page wash, recipient naming). A gift never writes occasion words itself.
   Added 2026-11-28: Christmas, New business, and **Other** (`custom`): the organizer types the occasion (`gift.customTitle`, ≤ 60
   characters, required for `custom`; an edit without it keeps the old one); `customOccasion(title)` builds its words, the title is the
-  greeting and, when ≤ 30 characters, the text on the gift.
+  greeting and, when ≤ 30 characters, the text on the gift. `theme()`/`applyTheme()` take the title as 4th argument; `giftTheme(gift)` passes it.
   Added 2026-12-01: **Teachers' Day** (`teacher`, 25 Nov: a class records for its teacher; `who` = student/students, full name "Bu Sari"),
-  **Valentine's** (`valentine`) and **New Year** (`newyear`). `theme()`/`applyTheme()` take the title as 4th argument; `giftTheme(gift)` passes it.
+  **Valentine's** (`valentine`) and **New Year** (`newyear`).
   Each occasion has a `sample` wish in Indonesian, shown on the friend's record page ("e.g. …"). `gift.cake.shape` is the gift's **style**, a key
   of its scene's `SHAPES` (cake shapes, tumpeng cones, bouquet wraps incl. money/snack, lantern shapes incl. ketupat/hoian/capiz/xi,
   angpao pots, river floats).

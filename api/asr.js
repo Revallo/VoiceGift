@@ -22,11 +22,13 @@ export default route({
     // our side: every real (non-demo) caption, and whether its correction reached TWM
     const stats = { voices: 0, captioned: 0, edited: 0, twm: 0, synced: 0, failed: 0, waiting: 0 };
     const failed = [];
+    const empty = []; // voices the ASR gave no words for, newest first
     for (const slug of await listAllGiftSlugs()) {
       const thanks = await loadThanksVoices(slug).catch(() => []);
       for (const m of [...await loadMessages(slug), ...thanks]) {
         if (m.demo) continue;
         stats.voices++;
+        if (!m.asrText && m.asrError) empty.push({ slug, id: m.id, kind: m.kind || 'message', at: m.createdAt, provider: m.asrProvider, error: m.asrError });
         if (!m.finalText) continue;
         stats.captioned++;
         if (m.edited) stats.edited++;
@@ -44,7 +46,8 @@ export default route({
       provider: asrProvider,
       twm: twm ? { host: new URL(twmBase()).host, model: process.env.TWM_ASR_MODEL || '', health, tasks } : null,
       stats,
-      failed
+      failed,
+      empty: empty.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 10)
     });
   },
 

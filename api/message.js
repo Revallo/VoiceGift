@@ -51,7 +51,7 @@ export default route({
       });
     } catch (e) {
       console.error(e);
-      asr = { text: '', words: [], typos: [] }; // never lose the recording because ASR failed
+      asr = { text: '', words: [], typos: [], error: String(e.message || e).slice(0, 200) }; // never lose the recording because ASR failed
     }
 
     const msg = await createMessage(gift.slug, {
@@ -66,6 +66,7 @@ export default route({
       asrWords: asr.words,
       asrTypos: asr.typos || [],
       asrTaskId: asr.taskId ?? null, // the task on the ASR side (TWM), where the correction is written back
+      asrError: asr.text ? undefined : asr.error || 'no words', // why the speaker got an empty box (shown on /admin/asr)
       finalText: null,
       edited: false,
       corrections: [],

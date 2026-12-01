@@ -53,6 +53,11 @@ function render(d) {
     stat('voices', s.voices), stat('captions checked', s.captioned), stat('fixed by the speaker', s.edited),
     stat('recognised by TWM', s.twm), stat('correction saved on TWM', s.synced), stat('not saved yet', s.failed + s.waiting))));
 
+  if (d.empty?.length) {
+    parts.push(box('Voices with no words from ASR', h('div', { class: 'rows' }, d.empty.map((x) => h('div', { class: 'rowx small' },
+      h('div', {}, dot(false), `${x.kind} ${x.id} · ${x.provider || ''}`, h('div', { class: 'muted' }, `${when(x.at)} · ${x.error}`)))))));
+  }
+
   if (d.failed.length) {
     parts.push(box('Corrections that did not reach TWM', h('div', { class: 'rows' }, d.failed.map((f) => {
       const btn = h('button', { class: 'btn sm', type: 'button' }, 'Retry');

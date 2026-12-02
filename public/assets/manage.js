@@ -27,7 +27,9 @@ async function load() {
   const sentMsgs = messages.filter((m) => m.sent);
   document.title = `For ${gift.recipient} · Voice Gift`;
   $('#title').textContent = `For ${gift.recipient}`;
-  $('#occasionPill').textContent = gift.occasion === 'custom' && gift.customTitle ? gift.customTitle : t.label;
+  const typed = gift.occasion === 'custom' && gift.customTitle;
+  $('#occasionPill').textContent = typed ? gift.customTitle : t.label;
+  $('#occasionPill').style.textTransform = typed ? 'none' : ''; // what the organizer typed keeps its case
   $('#editDesignLink').href = `/new?edit=${encodeURIComponent(slug)}&k=${encodeURIComponent(key)}`;
 
   // the gift: one item per voice so far

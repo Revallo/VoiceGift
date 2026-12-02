@@ -94,7 +94,7 @@ h1, .h1, .display, .calm-title, .pick-title h1, .t-display {
   color: var(--paper);
 }
 h1.small-h1 { font-size: 26px; }
-h2, .sheet-title, .step-title, .top-title, .sec-bar h2, .sec-bar .sec-title, .t-title {
+h2, .sheet-title, .step-title, .top-title, .t-title {
   font-family: var(--display);
   font-stretch: 125%;
   font-weight: 900;
@@ -258,8 +258,8 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .pill-field .input:focus { box-shadow: none; }
 
 /* ---------- Surfaces: ink-2 tiles, no borders, no shadows ---------- */
-.card, .panel, .stat-card, .hero-card, .settings-group, .gift-item, .thanks-card, .choice, .twist, .check, .linkbox,
-.recipient-pill, .list .item, .bento-card, .inapp-hint, .diff-line, .pin-row, .nav-list, .nav-row {
+.card, .panel, .stat-card, .settings-group, .gift-item, .thanks-card, .choice, .twist, .check, .linkbox,
+.recipient-pill, .list .item, .inapp-hint, .diff-line, .pin-row, .nav-list, .nav-row {
   border: 0 !important;
   box-shadow: none;
 }
@@ -587,7 +587,6 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .stat-tile b { font-family: var(--display); font-weight: 900; font-size: 38px; line-height: 1; letter-spacing: -0.02em; color: var(--amber); font-variant-numeric: tabular-nums; }
 .stat-tile span { font-weight: 700; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mute); margin-top: auto; }
 .stat-tile i { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--ink-3); color: var(--paper); }
-.sec-title { margin: 6px 0 2px; }
 .list:has(> .gift-item), #gifts { display: flex; flex-direction: column; gap: 10px; }
 .gift-item {
   display: flex; flex-direction: row; align-items: center; gap: 14px; padding: 10px 12px 10px 10px; border-radius: 18px; background: var(--ink-2);
@@ -603,10 +602,6 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .gift-item-open span { color: var(--mute); font-size: 13px; font-weight: 500; }
 .gift-item-del { flex: 0 0 40px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--ink-3); color: var(--mute); }
 .gift-item-del:hover { color: var(--danger); background: rgba(255, 90, 80, 0.14); }
-.empty-gifts {
-  display: flex; align-items: center; gap: 12px; padding: 18px; border-radius: var(--r-tile); background: var(--ink-2); color: var(--paper);
-  font-weight: 700; font-size: 14px; text-decoration: none;
-}
 .nav-row.danger { color: var(--danger); }
 .nav-row.danger .nav-ico { background: rgba(255, 90, 80, 0.14); color: var(--danger); --ico-fill: transparent; }
 .nav-row.danger b { color: var(--danger); }
@@ -618,9 +613,6 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .calm-page { gap: 18px; padding-top: 0; }
 .calm-title { font-size: clamp(30px, 9vw, 38px); }
 .signed-in { margin: -2px 0 0 20px; font-size: 12.5px; color: var(--mute); }
-.say-ideas { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0 !important; background: none; }
-.idea { display: inline-flex; align-items: center; height: 38px; padding: 0 14px; border-radius: 999px; background: var(--ink-2); color: var(--paper); box-shadow: inset 0 0 0 1.5px var(--ring); font-weight: 600; font-size: 13px; }
-.say-lang { margin: -6px 0 0; text-align: center; font-weight: 700; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange); }
 .say-sample { margin: 2px 0 0; text-align: center; font-size: 13.5px; color: var(--soft); text-wrap: pretty; }
 .say-sample q { color: var(--paper); font-weight: 600; }
 .private-note { display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 500; color: var(--mute); --ico-fill: transparent; }
@@ -636,8 +628,6 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .mic-big.waiting { opacity: 0.4; }
 
 /* Recording */
-.rec-pill { gap: 8px; }
-.rec-pill b { font-weight: 700; }
 .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--orange); }
 @keyframes vg-recdot { 50% { opacity: 0.3; } }
 .timer { font-family: var(--display); font-stretch: 110%; font-weight: 900; font-size: 84px; letter-spacing: -0.03em; color: var(--paper); text-align: center; }

@@ -160,7 +160,7 @@ Older designed screens: `design/screens/*.jpg` (the journey still holds; the loo
   written. One by one = a list of the friends (search when many): tap one to record for them, send any time; the
   others get the written note. Voices go through ASR and the recipient corrects the words (`api/thanks.js`, stored in `gifts/<slug>/thanks/`,
   exported with `kind: "thanks"`: training data too). Each friend who recorded gets a note (`users/<id>/thanks/<slug>.json`)
-  that **pops up once** on home; then it waits in the Dashboard and is **deleted 7 days after it was opened** (`listThanks`).
+  that **pops up once** on home; then it waits on home under Thank-you notes (`#thanksArchive`) and is **deleted 7 days after it was opened** (`listThanks`).
   Only that friend can play the voice in it, and only until it expires. Friends who recorded before accounts were required have no `userId` and get none.
 - Sessions: a random token in an HttpOnly, SameSite=Lax cookie (`vg_session`, 30 days); storage keeps only its sha256.
 - Moving between pages (2026-11-26): `me()` remembers the account for the tab (sessionStorage `vg-me`) so a page draws at once;

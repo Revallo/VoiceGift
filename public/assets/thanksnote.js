@@ -1,5 +1,5 @@
 // A thank-you note a friend received (users/<id>/thanks/<slug>.json): the recipient's words, and their voice
-// when they recorded one (words light up while it plays). Used by the home page pop-up and the Dashboard archive.
+// when they recorded one (words light up while it plays). Used by the home page pop-up and the Thank-you notes list on home.
 import { h, api, icon, fmtAgo } from './common.js';
 import { theme } from './themes.js';
 

@@ -104,10 +104,24 @@ else {
   if (r.bg !== INK) errors.push(`/g/: body background ${r.bg}`);
   if (r.montserrat) errors.push('/g/: Montserrat loaded');
   await shot('friend-lanterns');
+  const lit = await p.evaluate(() => document.querySelectorAll('#topGift .lit').length);
+  if (lit) errors.push(`/g/: the top gift shows ${lit} lit item(s) before anyone recorded`);
   await p.goto(`${BASE}/m/${gift.slug}?k=${gift.manageKey}`);
   await p.waitForSelector('.stage-wrap');
   await p.waitForTimeout(800);
   await shot('manage-lanterns');
+  // A typed occasion (custom) keeps its case in the pill
+  const cres = await fetch(`${BASE}/api/gifts`, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie },
+    body: JSON.stringify({ recipient: 'Bu Sari', organizer: 'Lia', occasion: 'custom', customTitle: 'Class 6B', verifyPin: '1234', cake: { family: 'cake', shape: 'classic' } }) });
+  const cg = await cres.json();
+  if (!cg.slug) errors.push(`custom gift: ${cres.status} ${JSON.stringify(cg)}`);
+  else {
+    await p.goto(`${BASE}/m/${cg.slug}?k=${cg.manageKey}`);
+    await p.waitForSelector('.stage-wrap');
+    await p.waitForTimeout(500);
+    const pill = await p.evaluate(() => { const e = document.querySelector('#occasionPill'); return { tt: getComputedStyle(e).textTransform, txt: e.textContent }; });
+    if (pill.tt !== 'none' || pill.txt !== 'Class 6B') errors.push(`/m/ custom pill ${JSON.stringify(pill)}`);
+  }
 }
 
 // ---------- Task 2: home is one scrolling page, Profile via the avatar, no bottom nav ----------
@@ -304,6 +318,7 @@ await p.waitForSelector('[data-screen="me"]:not([hidden])');
   {
     const r = await f.evaluate(() => ({ ro: document.querySelector('#captionText').hasAttribute('readonly') }));
     if (!r.ro) errors.push('/g/ done: the words can still be edited');
+    if (await shown('#diffLine')) errors.push('/g/ done: #diffLine is still shown');
     if (await shown('#againBtn')) errors.push('/g/ done: Record again is still shown');
     if (await shown('#sendBtn')) errors.push('/g/ done: Send is still shown');
     if (await shown('#twist')) errors.push('/g/ done: the twist is still shown');

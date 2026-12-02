@@ -73,6 +73,7 @@ function showBlock(name, { scroll = true } = {}) {
     $('#twist').hidden = true;
     $('#sendRow').hidden = true;
     $('#resetAsrBtn').hidden = true;
+    $('#diffLine').hidden = true; // the done card repeats the message
     block('caption').classList.add('sent');
   }
   if (scroll) block(name).scrollIntoView({ behavior: smooth(), block: 'start' });
@@ -147,8 +148,8 @@ function topGift() {
   const host = $('#topGift');
   host.textContent = '';
   const s = createScene(host, gift);
-  s.setCandles(Math.max(1, count), { spots: Math.max(1, count) });
-  s.lightAll();
+  s.setCandles(count, { spots: Math.max(1, count) }); // nobody yet: the gift stands unlit
+  if (count) s.lightAll();
 }
 
 // ---------- invite → record ----------

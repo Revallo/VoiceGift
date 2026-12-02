@@ -26,9 +26,10 @@ export async function renderGifts(listEl) {
 
 // Thank-yous received, each gone 7 days after it was opened. No notes: the section hides.
 // Returns the notes, so home's pop-up (the unread ones) needs no second request.
-export async function renderThanks(listEl, sectionEl) {
+export async function renderThanks(listEl, sectionEl, { hideUnread = false } = {}) {
   const { thanks = [] } = await api('/api/account?thanks=1').catch(() => ({}));
-  listEl.replaceChildren(...thanks.map((n) => noteCard(n)));
-  sectionEl.hidden = !thanks.length;
+  const shown = hideUnread ? thanks.filter((n) => n.read) : thanks;
+  listEl.replaceChildren(...shown.map((n) => noteCard(n)));
+  sectionEl.hidden = !shown.length;
   return thanks;
 }

@@ -86,7 +86,7 @@ const W = 390, H = 360;
 const CX = 195, CY = 262; // the middle of the tray
 const BASE = CY - 6; // where the cone stands
 const MAX = 40;
-const OL = '#5B3A29'; // the brown sticker outline (soft.css --ol)
+const OL = '#5B3A29'; // the brown sticker outline (gifts.css --ol)
 let uid = 0;
 
 // Where the dishes go: around the tray (but never hidden behind the cone), then a second row in front.

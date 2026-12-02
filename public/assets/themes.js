@@ -596,10 +596,12 @@ export function createScene(host, gift, opts = {}) {
   return (SCENES[t.scene] || createCake)(host, o);
 }
 
-// Colours the page (background wash, theme-color) for a gift.
+// Marks the page with a gift's theme (body[data-theme]) and sets theme-color. Since the orange & black look
+// (2026-12-02) every occasion shares one dark page, so theme-color is always the ink.
+const INK = '#0B0A09';
 export function applyTheme(occasion, shape, family, title) {
   const t = theme(occasion, shape, family, title);
   document.body.dataset.theme = t.theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.bg);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', INK);
   return t;
 }

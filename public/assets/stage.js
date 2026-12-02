@@ -112,7 +112,7 @@ export function createStage(host, W, H, cls = '') {
     return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k };
   };
   // No backdrop picked: the gift stands on the page itself, nothing behind it. A picked backdrop is painted on the
-  // stage inside a wooden picture frame (soft.css, asked 2026-12-01: no more blurry edges).
+  // stage inside a wooden picture frame (gifts.css, asked 2026-12-01: no more blurry edges).
   const setBackdrop = (key) => {
     const bg = BACKDROPS[key]?.bg || '';
     stage.style.background = bg;

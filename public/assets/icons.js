@@ -1,8 +1,8 @@
-// The app's icons (2026-11-26, "Soft" look): chunky, rounded, two-tone. Each icon is an outline in
-// currentColor over a soft pastel fill (--ico-fill, the occasion's --wash by default), so they read as
-// cute stickers rather than thin system glyphs. Every function returns trusted static SVG markup.
+// The app's icons (2026-11-26): chunky, rounded, two-tone. Each icon is an outline in currentColor over a
+// fill (--ico-fill; on the orange & black look a dark tint, --wash, by default), so they read as cute stickers
+// rather than thin system glyphs. Every function returns trusted static SVG markup.
 
-const FILL = 'style="fill:var(--ico-fill, var(--wash, #FFE3D3))"';
+const FILL = 'style="fill:var(--ico-fill, var(--wash, #24201C))"';
 
 // outline: the stroked paths; fill: the soft shapes drawn underneath (no stroke).
 function ic(size, outline, fill = '', sw = 2.2) {
@@ -93,3 +93,18 @@ export const icon = {
   flame: (s = 20) => ic(s, '<path d="M12 3c3.5 3.4 5 6.2 5 9a5 5 0 0 1-10 0c0-1.6.6-3 1.7-4.3.2 1.5.9 2.4 1.8 2.7C10.3 8 10.8 5.5 12 3z"/>', '<path d="M12 3c3.5 3.4 5 6.2 5 9a5 5 0 0 1-10 0c0-1.6.6-3 1.7-4.3.2 1.5.9 2.4 1.8 2.7C10.3 8 10.8 5.5 12 3z"/>'),
   bowl: (s = 20) => ic(s, '<path d="M3.5 11.5h17a8.5 8.5 0 0 1-17 0z"/><path d="M9 20h6M8.5 8c0-1.5 1-2 1-3.5M12.5 8c0-1.5 1-2 1-3.5"/>', '<path d="M3.5 11.5h17a8.5 8.5 0 0 1-17 0z"/>')
 };
+
+// The signature shape (orange & black look, 2026-12-02): an orange→amber circle with sound-wave spikes on the left
+// and right, two thin rings and a soft glow. Goes first inside a .burst wrapper (look.css); the gift sits on top.
+// Each call gets its own gradient ids, so several bursts can share a page.
+let burstN = 0;
+export function burst() {
+  const n = ++burstN, g = `vg-burst-g${n}`, l = `vg-burst-l${n}`;
+  return `<svg class="burst-art" viewBox="0 0 330 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+<defs><linearGradient id="${g}" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#FF3D1F"/><stop offset=".55" stop-color="#FF6A1F"/><stop offset="1" stop-color="#FFB020"/></linearGradient>
+<radialGradient id="${l}"><stop offset="0" stop-color="#FF6A1F" stop-opacity=".25"/><stop offset="1" stop-color="#FF6A1F" stop-opacity="0"/></radialGradient></defs>
+<circle cx="165" cy="150" r="160" fill="url(#${l})"/>
+<g fill="none" stroke="#2A2520" stroke-width="1"><circle cx="165" cy="150" r="140"/><circle cx="165" cy="150" r="158"/></g>
+<path fill="url(#${g})" d="M165 40A110 110 0 0 1 275 150A110 110 0 0 1 165 260A110 110 0 0 1 55 150A110 110 0 0 1 165 40Z M55 150L22 70L48 118Z M55 150L30 230L50 185Z M58 120L40 50L62 100Z M58 180L42 250L62 200Z M275 150L308 70L282 118Z M275 150L300 230L280 185Z M272 120L290 50L268 100Z M272 180L288 250L268 200Z"/>
+</svg>`;
+}

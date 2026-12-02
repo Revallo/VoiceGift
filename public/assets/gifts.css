@@ -1,0 +1,192 @@
+/* ==========================================================================================================
+   The gifts (moved out of soft.css, 2026-12-02): every rule that draws a gift or its scene, whatever the page looks
+   like. Loaded after app.css and before look.css on every page. The page look (colours, type, buttons) is look.css.
+   On the orange & black look the plain stage is night: stars, light strings, paper-coloured names, and every gift
+   stands in a soft orange glow so dark outlines and dark cakes still read on black.
+   ========================================================================================================== */
+
+/* ---------- The gift on every page: a soft rounded window, no frame ---------- */
+/* The gift stands on the page: no card, no colour, no shadow behind it. Only a backdrop the friend
+   picked (Night, Sunset…, stage.js setBackdrop) makes it a rounded scene. */
+.stage-wrap { border: 0; border-radius: 0; background: none; box-shadow: none; }
+.stage-wrap:not(.with-backdrop) .glow { display: none; } /* its big soft light would show the old box's edges */
+/* A picked backdrop and the river's own night sit in a wooden frame (see the end of this file, 2026-12-01). */
+/* Every gift stands in a soft orange glow (2026-12-02, replacing "no colour behind a gift"): a warm light on the black
+   page, no card, no edge (closest-side fades out exactly at the stage's sides). A picked backdrop needs none (and the
+   river paints its own night over the whole stage, so its glow never shows). */
+.stage-wrap:not(.with-backdrop) {
+  background: radial-gradient(closest-side, rgba(255, 90, 31, 0.38), rgba(255, 90, 31, 0.12) 55%, transparent 100%);
+}
+/* The reveal's dark room: the gift's own area goes dark too (its orange light stays behind it), so no bright box shows */
+.stage-wrap.cine, .reveal-page #cake .stage-wrap.cine {
+  border-radius: 0; /* square, so the dark around it and the dark on it meet without a seam */
+  box-shadow: 0 0 0 100vmax rgba(4, 3, 8, 0.55);
+  background: radial-gradient(closest-side, rgba(255, 90, 31, 0.32), rgba(255, 90, 31, 0.1) 55%, transparent), rgba(4, 3, 8, 0.55);
+  transition: box-shadow 1s ease, background 1s ease;
+}
+
+/* The country on the gift: the cake's mat and garland, what hangs over a wedding */
+.cake-local svg, .local-drape svg { display: block; }
+.local-drape { position: absolute; left: 0; top: 0; right: 0; height: 80px; pointer-events: none; z-index: 0; }
+
+/* ==================== New kinds ==================== */
+/* Ketupat (wedding, a Ramadan feel): a diamond of woven young palm leaf instead of a paper lantern.
+   The weave is fixed; the friend's colour is the glow when it lights up. */
+.stage.lanterns[data-shape="ketupat"] .l-body {
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background:
+    repeating-linear-gradient(45deg, rgba(60, 92, 28, 0.38) 0 1.2px, transparent 1.2px 7px),
+    repeating-linear-gradient(-45deg, rgba(60, 92, 28, 0.38) 0 1.2px, transparent 1.2px 7px),
+    linear-gradient(135deg, #B9D877, #86B54B 55%, #6E9A3A);
+}
+.stage.lanterns[data-shape="ketupat"] .lantern.lit .l-body {
+  background:
+    radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--c) 55%, #FFFFFF) 0%, transparent 60%),
+    repeating-linear-gradient(45deg, rgba(60, 92, 28, 0.32) 0 1.2px, transparent 1.2px 7px),
+    repeating-linear-gradient(-45deg, rgba(60, 92, 28, 0.32) 0 1.2px, transparent 1.2px 7px),
+    linear-gradient(135deg, #D2EB95, #9BC95C 55%, #7FAE45);
+  box-shadow: none;
+}
+.stage.lanterns[data-shape="ketupat"] .l-body::before, .stage.lanterns[data-shape="ketupat"] .l-body::after { display: none; }
+.stage.lanterns[data-shape="ketupat"] .lantern.lit { filter: drop-shadow(0 0 8px var(--c)) drop-shadow(0 0 18px color-mix(in srgb, var(--c) 45%, transparent)); }
+/* the two leaf ends hanging below */
+.stage.lanterns[data-shape="ketupat"] .l-tassel { width: 4px; height: 16px; margin-left: -4px; border-radius: 0 0 4px 4px; background: #7FAE45; transform: rotate(14deg); transform-origin: 50% 0; box-shadow: 5px 1px 0 #6E9A3A; }
+.stage.lanterns[data-shape="ketupat"] .l-initial { color: #2F4A14; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55); }
+
+/* ==================== The cute look (2026-11-27): flat colours and a warm brown outline, like a sticker ==================== */
+:root {
+  --ol: #5B3A29; --olw: 3.4px;
+  --olf: drop-shadow(2.3px 0 0 var(--ol)) drop-shadow(-2.3px 0 0 var(--ol)) drop-shadow(0 2.3px 0 var(--ol)) drop-shadow(0 -2.3px 0 var(--ol));
+  /* a thinner outline for the small things (dishes, envelopes, floating lights) */
+  --olt: drop-shadow(1.4px 0 0 var(--ol)) drop-shadow(-1.4px 0 0 var(--ol)) drop-shadow(0 1.4px 0 var(--ol)) drop-shadow(0 -1.4px 0 var(--ol));
+}
+/* a piece cut out with clip-path is outlined by the wrapper around it (a filter runs before the cut) */
+.ol-wrap { position: absolute; inset: 0; filter: var(--olf); pointer-events: none; }
+.ol-wrap > .p { pointer-events: auto; }
+
+/* Cake: every piece outlined, shading gone. Drips are outlined on their sides and bottom only, below the cream's
+   edge, so the cream flows into them. */
+.cake-parts > .p { box-shadow: inset 0 0 0 var(--olw) var(--ol) !important; }
+.cake-parts > .p.drip {
+  box-shadow: inset 0 calc(var(--olw) * -1) 0 var(--ol) !important;
+  background-image: linear-gradient(90deg, var(--ol) 0 var(--olw), transparent var(--olw) calc(100% - var(--olw)), var(--ol) calc(100% - var(--olw))) !important;
+  background-size: 100% calc(100% - 9px) !important; background-position: 0 100% !important; background-repeat: no-repeat !important;
+}
+.cake-parts > .p.bead { box-shadow: inset 0 0 0 1.6px var(--ol) !important; }
+.cake-parts > .p.hl { box-shadow: none !important; }
+.cake-face { z-index: 0; }
+
+/* Candles: an outlined stick and a flat two-tone flame with a brown edge */
+.stage .candle .c-body { box-shadow: inset 0 0 0 1.8px var(--ol); border-radius: 3px; }
+.stage .candle .c-flamewrap .c-flame {
+  background: radial-gradient(ellipse at 50% 74%, #FFF3B8 0 30%, var(--f3) 31% 100%);
+  box-shadow: inset 0 0 0 1.8px var(--ol), 0 0 14px 5px var(--fg-glow);
+}
+.stage .candle .c-flamewrap:is(.fs-heart, .fs-star) .c-flame { box-shadow: none; }
+
+/* Bouquet: the wrap, ribbon and bow outlined; flat petals with an outline around each bloom; outlined leaves */
+.b-parts > .p:not(.b-name):not(.hl) { box-shadow: inset 0 0 0 var(--olw) var(--ol) !important; }
+.b-parts > .ol-wrap > .p { box-shadow: none !important; }
+.stage .flower .f-bloom { filter: saturate(0.3) brightness(0.62) var(--olf); }
+.stage .flower.lit .f-bloom, .stage .flower.spot .f-bloom { filter: var(--olf); }
+.stage .flower.active .f-bloom { filter: var(--olf) drop-shadow(0 0 10px var(--c)); }
+.stage .flower .f-petal { background: var(--c); box-shadow: none; }
+.stage .flower .f-core { background: #FFD966; box-shadow: inset 0 0 0 1.6px var(--ol); }
+.stage.bouquet svg :is(path, ellipse)[fill^="#"] { stroke: var(--ol); stroke-width: 1.6px; stroke-linejoin: round; paint-order: stroke; }
+
+/* Lanterns: a flat paper body with brown ribs and outline, wooden caps; lit = a warm light inside */
+.stage .lantern .l-line { background: var(--ol); opacity: 0.75; }
+.stage .lantern .l-body {
+  background: repeating-linear-gradient(90deg, transparent 0 8px, color-mix(in srgb, var(--ol) 45%, transparent) 8px 9.6px), var(--c);
+  box-shadow: inset 0 0 0 var(--olw) var(--ol);
+  filter: saturate(0.55) brightness(0.8);
+}
+.stage .lantern.lit .l-body {
+  filter: none;
+  background: radial-gradient(ellipse at 50% 56%, rgba(255, 246, 210, 0.75) 0 14%, rgba(255, 246, 210, 0) 52%), repeating-linear-gradient(90deg, transparent 0 8px, color-mix(in srgb, var(--ol) 40%, transparent) 8px 9.6px), var(--c);
+  box-shadow: inset 0 0 0 var(--olw) var(--ol), 0 0 16px 3px color-mix(in srgb, var(--c) 55%, transparent), 0 0 40px 10px color-mix(in srgb, var(--c) 18%, transparent);
+}
+.stage .lantern .l-body::before, .stage .lantern .l-body::after { height: 7px; background: #B98654; box-shadow: inset 0 0 0 1.6px var(--ol); border-radius: 3px; }
+.stage .lantern .l-body::before { top: -5px; }
+.stage .lantern .l-body::after { bottom: -5px; }
+.stage .lantern .l-tassel { background: var(--ol); }
+.stage .lantern.lit .l-tassel { background: var(--c); box-shadow: 0 0 0 1.2px var(--ol); }
+.stage .lantern.spot .l-body { box-shadow: none; }
+/* sky / star / heart / ketupat are cut out with clip-path: the layer around the body draws their outline */
+.lantern .l-ol { position: absolute; inset: 0; pointer-events: none; }
+.stage.lanterns:is([data-shape="sky"], [data-shape="star"], [data-shape="heart"], [data-shape="ketupat"]) .lantern:not(.spot) .l-ol { filter: var(--olf); }
+.stage.lanterns[data-shape="xi"] .lantern.lit .l-body { box-shadow: inset 0 0 0 var(--olw) var(--ol), 0 0 16px 3px rgba(255, 80, 60, 0.5); }
+
+/* Tumpeng: every dish a little sticker */
+.dish .d-food, .mini-dish .d-food { filter: var(--olt); }
+.dish.active .d-food { filter: var(--olt) drop-shadow(0 0 8px color-mix(in srgb, var(--c, #F2C12E) 80%, transparent)); }
+.stage-wrap:not(.with-backdrop) .dish .d-leaf { background: radial-gradient(closest-side, rgba(20, 50, 16, 0.3), rgba(20, 50, 16, 0)); }
+
+/* Angpao tree: an outlined pot and envelopes */
+.lx-pot :is(path, rect, ellipse)[fill^="#"] { stroke: var(--ol); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
+.envelope .e-svg, .mini-envelope .e-svg { filter: var(--olt); }
+.envelope.lit .e-svg { filter: var(--olt) drop-shadow(0 0 7px color-mix(in srgb, var(--c, #D42A2A) 55%, transparent)); }
+
+/* River lights: outlined floats */
+.k-svg { filter: var(--olt); }
+
+/* On the plain page (no backdrop picked) the stage is night (2026-12-02, the black page): the stars show, the words
+   and names are paper-coloured, the strings light. (On the old light page they were brown, with no stars.) */
+.stage-wrap:not(.with-backdrop) .l-words { color: #F4EFE8 !important; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55); }
+.stage-wrap:not(.with-backdrop) .l-names { color: rgba(244, 239, 232, 0.62) !important; }
+.stage-wrap:not(.with-backdrop) .stage.lanterns svg { --string: rgba(255, 235, 200, 0.5); }
+.stage-wrap:not(.with-backdrop) :is(.lx-name, .tp-name) { color: #F4EFE8; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); }
+.stage-wrap:not(.with-backdrop) .stage .lantern.lit .l-body { box-shadow: inset 0 0 0 var(--olw) var(--ol), 0 0 12px 2px color-mix(in srgb, var(--c) 45%, transparent); }
+.stage-wrap:not(.with-backdrop) .present.spot { border-color: rgba(244, 239, 232, 0.28); }
+
+/* ==================== The gift box (gift-box.js, 2026-11-28) ==================== */
+/* A big wrapped box; every voice is a little present around it. Unlit = a faint shape; lit = its colour and a glow. */
+.stage.giftbox .gb-name { font-size: 26px; pointer-events: none; }
+.stage.giftbox .gb-lid { transform-box: view-box; transform-origin: 195px var(--lid-y, 160px); transition: transform 0.9s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.stage.giftbox .gb-light { opacity: 0; transform-box: view-box; transform-origin: 195px 300px; transform: scaleY(0.2); transition: opacity 0.6s ease 0.25s, transform 0.9s ease 0.25s; }
+.stage.giftbox.opened .gb-lid { transform: translate(58px, -118px) rotate(26deg); }
+.stage.giftbox.opened .gb-light { opacity: 1; transform: none; }
+.stage.giftbox .topper { transition: transform 0.9s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.stage.giftbox.opened .topper { transform: translate(58px, -118px) rotate(26deg); }
+.present { position: absolute; padding: 0; margin: 0; border: 0; background: transparent; cursor: default; -webkit-tap-highlight-color: transparent; }
+.present .p-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; opacity: 0.28; filter: grayscale(0.7); transform: scale(0.82);
+  transition: opacity 0.35s ease, filter 0.35s ease, transform 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.present.lit .p-art { opacity: 1; filter: drop-shadow(0 0 7px color-mix(in srgb, var(--c) 60%, transparent)); transform: none; animation: vg-present-bob 3.2s ease-in-out var(--bob-at, 0s) infinite; }
+.present.spot { border: 1.5px dashed rgba(91, 58, 41, 0.3); border-radius: 8px; transform: scale(0.7); }
+.stage.interactive .present.lit { cursor: pointer; }
+.present.active .p-art { transform: translateY(-6px) scale(1.18); filter: drop-shadow(0 0 10px var(--c)); animation: none; }
+.present.speaking .p-art { scale: calc(1 + var(--lvl, 0) * 0.2); }
+.present.mine::before { content: ''; position: absolute; inset: -6px; border: 2px solid var(--emerald-light); border-radius: 50%; }
+.present .p-lid { transform-box: view-box; transform-origin: 20px 14px; }
+.present.out .p-lid { animation: vg-present-pop 0.8s cubic-bezier(0.3, 1.5, 0.5, 1) var(--hop-at, 0s) both; }
+.present.out .p-art { animation: vg-dish-hop 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) var(--hop-at, 0s) 1 both; }
+.stage-wrap.mood-dangdut .present.lit, .stage-wrap:is(.mood-odong, .mood-lukthung, .mood-morlam, .mood-lion, .mood-keroncong, .mood-rondalla) .present.lit { animation: vg-beat 0.46s ease-in-out infinite; }
+.stage-wrap.mood-helium .present.speaking { translate: 0 -16px; transition: translate 0.6s cubic-bezier(0.2, 1.4, 0.4, 1); }
+@keyframes vg-present-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes vg-present-pop { 0% { transform: none; } 60% { transform: translate(4px, -14px) rotate(18deg); } 100% { transform: translate(3px, -10px) rotate(14deg); } }
+@media (prefers-reduced-motion: reduce) { .present.lit .p-art { animation: none; } }
+
+/* The cake topper on a stick (2026-12-01): raised above the candles, the stick pushed into the middle of the cake */
+.age-numbers.on-stick .seat-inner { -webkit-mask-image: none; mask-image: none; margin-bottom: 58px; }
+.age-numbers.on-stick .seat-figure { font-size: 46px; transform: none; margin-bottom: 0; }
+.topper-pick { position: absolute; left: 50%; bottom: -3px; width: 4px; height: 64px; margin-left: -2px; border-radius: 2px;
+  background: linear-gradient(90deg, #F3E6CF, #D9BF95 60%, #B99A6C); box-shadow: 0 0 0 1px rgba(91, 58, 41, 0.35); }
+.topper-pick::after { content: ''; position: absolute; left: 50%; bottom: -2px; width: 12px; height: 5px; margin-left: -6px; border-radius: 50%; background: radial-gradient(closest-side, rgba(70, 30, 20, 0.3), transparent); }
+
+/* A picked backdrop sits in a wooden picture frame (2026-12-01; it used to fade out at the edges) */
+.stage-wrap:is(.with-backdrop, :has(> .stage.krathongs)) { position: relative; border-radius: 14px; overflow: hidden; }
+.stage-wrap:is(.with-backdrop, :has(> .stage.krathongs))::after {
+  content: ''; position: absolute; inset: 0; z-index: 3; border-radius: 14px; pointer-events: none;
+  border: 12px solid transparent;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 2px, transparent 2px 9px, rgba(0, 0, 0, 0.06) 9px 11px, transparent 11px 17px) border-box,
+    linear-gradient(135deg, #B07A45, #8A5730 45%, #A26C3C 70%, #7A4A26) border-box;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0) border-box; -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0) border-box;
+  box-shadow: inset 0 0 0 1.5px #5A3518;
+}
+.stage-wrap:is(.with-backdrop, :has(> .stage.krathongs))::before {
+  content: ''; position: absolute; inset: 11px; z-index: 3; border-radius: 6px; pointer-events: none;
+  box-shadow: 0 0 0 1.5px #5A3518, inset 0 3px 10px rgba(0, 0, 0, 0.35);
+}

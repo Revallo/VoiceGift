@@ -53,7 +53,7 @@ export const TOPPERS = {
 
 const W = 390, H = 340, CX = 195, FLOOR = 306;
 const MAX = 40;
-const OL = '#5B3A29'; // the brown sticker outline (soft.css --ol)
+const OL = '#5B3A29'; // the brown sticker outline (gifts.css --ol)
 
 // Where the little presents go: an arc over the big box, then little piles on the floor at both sides.
 export function presentSpots(n) {

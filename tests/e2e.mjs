@@ -452,8 +452,7 @@ async function accountFlow(occasion, recipientLink) {
   await a.fill('#openLink', recipientLink);
   await a.click('#openForm button[type="submit"]');
   await a.waitForURL(/\/r\/.+\?k=/); // pasting the link opens the gift's PIN page
-  await a.goto(`${BASE}/`);
-  await a.click('.bottom-nav a[href="/gifts"]'); // the nav's Gifts icon
+  await a.goto(`${BASE}/#gifts`); // home's Your gifts (the bottom nav is gone)
   await a.waitForSelector(`#gifts a[href^="/m/${slug}?k="]`);
   await a.waitForTimeout(400);
   await shot(a, 'account-02-me', true);

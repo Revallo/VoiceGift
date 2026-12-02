@@ -27,7 +27,7 @@ addEventListener('error', (e) => {
 addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-reloaded'), 4000));
 </script>
 <script type="speculationrules">
-{"prerender": [{"where": {"href_matches": ["/", "/new", "/new?*", "/account", "/gifts"]}, "eagerness": "moderate"}],
+{"prerender": [{"where": {"href_matches": ["/", "/new", "/new?*", "/account"]}, "eagerness": "moderate"}],
  "prefetch": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/api/*"}}]}, "eagerness": "moderate"}]}
 </script>
 </head>
@@ -36,23 +36,54 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
   <section data-screen="loading"><div class="loading"><div class="spinner"></div></div></section>
 
   <section data-screen="home" hidden>
-    <header class="top-bar">
-      <span class="brand-pill"><i id="homeLogo"></i>Voice Gift</span>
+    <header class="top-bar home-bar">
+      <a class="home-brand" href="/" aria-label="Voice Gift">VOICE<span>●</span>GIFT</a>
+      <a class="icon-btn ava-btn" href="/account" id="homeAva" aria-label="Profile"></a>
     </header>
 
-    <div class="home-title">
-      <h1 id="hello">Hi</h1>
-      <p class="lead">A gift made of your friends’ voices.</p>
+    <!-- the hero: a live gift on the burst, the promise, the two things to do -->
+    <div class="home-hero">
+      <div class="burst" id="heroBurst"><div class="mini" id="heroGift"></div></div>
+      <h1>Your friends’ voices, one gift</h1>
+      <p class="lead">Everyone records in secret. It opens at once.</p>
+      <div class="home-actions">
+        <a class="btn" href="/new" id="makeGift"><span>Make a gift</span></a>
+        <button type="button" class="btn ghost" id="openToggle" aria-haspopup="dialog"><i id="openIco"></i><span>Open a gift</span></button>
+      </div>
     </div>
 
     <!-- quick starts (TEMPLATES in themes.js), drawn live; slide them, tap one to start with that gift and occasion.
          Everything stays changeable on /new: any gift goes with any occasion. -->
-    <div class="gift-carousel" id="giftCarousel"></div>
+    <section class="home-sec" aria-labelledby="quickTitle">
+      <p class="eyebrow">Quick start</p>
+      <h2 id="quickTitle">Pick a gift</h2>
+      <div class="gift-carousel" id="giftCarousel"></div>
+    </section>
 
-    <div class="home-actions">
-      <a class="btn" href="/new" id="makeGift"><span>Make a gift</span></a>
-      <button type="button" class="btn ghost" id="openToggle" aria-haspopup="dialog"><i id="openIco"></i><span>Open a gift</span></button>
-    </div>
+    <!-- the gifts you made (/gifts and old /account#gifts links land here, as /#gifts) -->
+    <section class="home-sec" id="giftsSec" aria-labelledby="giftsTitle">
+      <div class="sec-head">
+        <div><p class="eyebrow">Your gifts</p><h2 id="giftsTitle">Collecting voices</h2></div>
+        <a class="icon-btn make-btn" href="/new" aria-label="Make a gift" id="giftsNew"></a>
+      </div>
+      <div class="list" id="gifts"></div>
+    </section>
+
+    <!-- thank-yous you got: they pop up once (showThanks), then wait here for 7 days -->
+    <section class="home-sec" id="thanksSec" aria-labelledby="thanksTitle" hidden>
+      <p class="eyebrow">Thank-you</p>
+      <h2 id="thanksTitle">For you</h2>
+      <div class="stack" id="thanksArchive"></div>
+    </section>
+
+    <footer class="site-foot">
+      <nav class="foot-links" aria-label="Account">
+        <a href="/account">Profile</a>
+        <button type="button" id="footLogout">Log out</button>
+      </nav>
+      <div class="word" aria-hidden="true">VOICE GIFT</div>
+    </footer>
+
     <form class="stack open-form" id="openForm" novalidate hidden>
       <input class="input" id="openLink" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste your gift link" aria-label="Your gift link">
       <p class="small err" id="openError" hidden></p>
@@ -61,34 +92,53 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
   </section>
 </main>
 <script type="module">
-import { $, $$, h, api, icon, showScreen, initials, openSheet, closeSheet, bottomNav } from '/assets/common.js';
+import { $, h, api, icon, showScreen, initials, openSheet, closeSheet, toast } from '/assets/common.js';
 import { noteCard, markRead, stopNoteVoice } from '/assets/thanksnote.js';
-$('#homeLogo').innerHTML = icon.mic(16); // static icon markup
-import { me } from '/assets/auth.js';
+import { me, logOut } from '/assets/auth.js';
+import { renderGifts, renderThanks } from '/assets/mine.js';
 import { theme, createScene, firstName, TEMPLATES } from '/assets/themes.js';
+import { burst } from '/assets/icons.js';
 
 const user = await me();
 if (!user) location.replace('/login');
 else {
-  $('#openIco').innerHTML = icon.gift(20);
-  $('#hello').textContent = `Hi, ${firstName(user.name)}`;
-  $('#app').append(bottomNav('home'));
+  const name = firstName(user.name);
+  $('#openIco').innerHTML = icon.gift(20); // static icon markup
+  $('#giftsNew').innerHTML = icon.plus(20);
+  $('#homeAva').textContent = initials(user.name || user.email || '?');
   showScreen('home');
-  drawGifts(firstName(user.name));
+  heroGift(name);
+  drawGifts(name);
   peekCarousel($('#giftCarousel'), $('#giftCarousel').children[0]);
-  showThanks();
+  // One request at a time: the first read of a new account fills in its lists in user.json, and two at once could clash.
+  renderThanks($('#thanksArchive'), $('#thanksSec'))
+    .then(() => renderGifts($('#gifts')))
+    .then(() => { if (location.hash === '#gifts') $('#giftsSec').scrollIntoView({ block: 'start' }); }) // /gifts and old links land here
+    .then(showThanks);
+}
+
+// A quick start drawn live and lit, made out to this person.
+function scene(host, tp, name, lit) {
+  const d = theme(tp.occasion, tp.style, tp.gift).decorate;
+  const s = createScene(host, { occasion: tp.occasion, recipient: name, cake: { family: tp.gift, shape: tp.style, name: d.name(name), accent: d.accent, pattern: d.pattern, topper: d.topper, backdrop: d.backdrop } });
+  s.setCandles(lit);
+  s.lightAll();
+  return s;
+}
+
+// The hero: the first quick start standing on the burst.
+function heroGift(name) {
+  $('#heroBurst').insertAdjacentHTML('afterbegin', burst()); // static SVG markup
+  const tp = TEMPLATES[0];
+  scene($('#heroGift'), tp, name, tp.gift === 'cake' ? 6 : 10);
 }
 
 function drawGifts(name) {
   $('#giftCarousel').replaceChildren(...TEMPLATES.map((tp) => {
-    const t = theme(tp.occasion, tp.style, tp.gift);
     const q = new URLSearchParams({ occasion: tp.occasion, gift: tp.gift, ...(tp.style ? { style: tp.style } : {}) });
     const mini = h('div', { class: 'mini' });
     const a = h('a', { class: 'home-gift', href: `/new?${q}`, 'aria-label': `Make a ${tp.label.toLowerCase()}` }, mini, h('span', {}, tp.label));
-    const d = t.decorate;
-    const scene = createScene(mini, { occasion: tp.occasion, recipient: name, cake: { family: tp.gift, shape: tp.style, name: d.name(name), accent: d.accent, pattern: d.pattern, topper: d.topper, backdrop: d.backdrop } });
-    scene.setCandles(tp.gift === 'cake' ? 6 : 10);
-    scene.lightAll();
+    scene(mini, tp, name, tp.gift === 'cake' ? 6 : 10);
     return a;
   }));
 }
@@ -115,6 +165,11 @@ $('#openToggle').addEventListener('click', () => {
   setTimeout(() => $('#openLink').focus(), 60);
 });
 
+$('#footLogout').addEventListener('click', async () => {
+  try { await logOut(); } catch (e) { return toast(e.message); }
+  location.replace('/login');
+});
+
 $('#openForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const m = /\/r\/([a-z0-9-]{3,40})\/?\?(?:.*&)?k=([\w-]+)/.exec($('#openLink').value.trim());
@@ -126,7 +181,7 @@ $('#openForm').addEventListener('submit', (e) => {
   location.href = `/r/${m[1]}?k=${m[2]}`;
 });
 
-// A new thank-you pops up once, here. After it's closed it waits in the Dashboard for 7 days, then it's gone.
+// A new thank-you pops up once, here. After it's closed it waits under Thank-you on this page for 7 days, then it's gone.
 async function showThanks() {
   const { thanks = [] } = await api('/api/account?thanks=1').catch(() => ({}));
   const fresh = thanks.filter((n) => !n.read).reverse(); // oldest first
@@ -137,7 +192,7 @@ async function showThanks() {
       ...['💛', '✨', '🎉', '💌', '✨', '🎊', '💛', '✨'].map((e, i) => h('i', { style: `--a: ${i * 45}deg; animation-delay: ${i * 0.03}s` }, e)));
     const ok = h('button', { type: 'button', class: 'btn', onclick: closeSheet }, fresh.length ? 'Next' : 'Close');
     openSheet({
-      title: '', content: [burst, noteCard(n, { big: true }), h('p', { class: 'small muted center', style: { margin: '0' } }, 'Saved in your Dashboard for 7 days.'), ok],
+      title: '', content: [burst, noteCard(n, { big: true }), h('p', { class: 'small muted center', style: { margin: '0' } }, 'Saved below for 7 days.'), ok],
       onClose: () => { stopNoteVoice(); markRead(n.slug); setTimeout(next, 350); }
     });
   };

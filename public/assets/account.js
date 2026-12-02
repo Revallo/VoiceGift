@@ -1,8 +1,7 @@
-// /signup and /login: "Continue with Google". /account: layered mobile-app profile & settings (bottom sheets).
-import { $, $$, h, api, icon, showScreen, toast, openSheet, closeSheet, bottomNav } from './common.js';
-import { me, logOut, loginBox, giftItem, remember } from './auth.js';
+// /signup and /login: "Continue with Google". /account: the profile & settings (bottom sheets), reached from home's avatar.
+import { $, $$, h, api, icon, showScreen, toast, openSheet, closeSheet } from './common.js';
+import { me, logOut, loginBox, remember } from './auth.js';
 import { applyTheme, OCCASIONS, GIFT_INFO, normalize } from './themes.js';
-import { noteCard } from './thanksnote.js';
 
 $$('[data-logo]').forEach((el) => (el.innerHTML = icon.gift(14)));
 $$('[data-icon]').forEach((el) => (el.innerHTML = icon[el.dataset.icon]()));
@@ -213,49 +212,24 @@ $('#rowEditProfile')?.addEventListener('click', openEditProfileSheet);
 $('#rowAsrPrefs')?.addEventListener('click', openAsrPrefsSheet);
 $('#rowAsrCorpus')?.addEventListener('click', openAsrCorpusSheet);
 
-// /account = Profile, /gifts = Your gifts: one page file, two screens, each its own address in the nav.
+// /account = Profile: who you are and your numbers. Your gifts and thank-yous live on home (/#gifts).
 function showAccount(user) {
-  const gifts = location.pathname === '/gifts';
   const hash = location.hash;
-  document.title = `${gifts ? 'Your gifts' : 'Your profile'} · Voice Gift`;
+  document.title = 'Your profile · Voice Gift';
   populateUserUI(user);
-  if (!$('.bottom-nav')) $('#app').append(bottomNav(gifts ? 'gifts' : 'me'));
-  showScreen(gifts ? 'gifts' : 'me');
-  if (gifts) loadThanks();
-  return loadGifts().then(() => {
-    if (hash === '#settings') openEditProfileSheet();
-    else if (hash === '#ASR') openAsrPrefsSheet();
-  });
+  showScreen('me');
+  if (hash === '#settings') openEditProfileSheet();
+  else if (hash === '#ASR') openAsrPrefsSheet();
+  return loadCounts();
 }
 
-async function loadGifts() {
-  const list = $('#gifts');
-  list.replaceChildren(h('div', { class: 'item small muted' }, 'Loading…'));
+async function loadCounts() {
   try {
     const { gifts = [], stats = {} } = await api('/api/account?gifts=1');
     latestStats = stats;
     $('#acctHeroVal').textContent = stats.totalRecordings ?? 0;
     $('#acctGiftCount').textContent = gifts.length;
-    if ($('#rowCorpusVal')) {
-      $('#rowCorpusVal').textContent = `${stats.totalRecordings ?? 0} voices · .jsonl`;
-    }
-    list.replaceChildren(...(gifts.length
-      ? gifts.map((g) => giftItem(g, () => { toast('Gift deleted'); loadGifts(); }))
-      : [h('div', { class: 'gifts-empty' },
-          h('span', { class: 'gifts-empty-ico', html: icon.gift(40) }),
-          h('b', null, 'No gifts yet'),
-          h('p', null, 'Make one, then invite friends to record.'),
-          h('a', { class: 'btn', href: '/new' }, 'Make a gift'))]));
-  } catch (e) {
-    list.replaceChildren(h('div', { class: 'item small muted' }, e.message));
-  }
-}
-
-// Thank-yous received: the ones already opened on home, each gone 7 days after that.
-async function loadThanks() {
-  const { thanks = [] } = await api('/api/account?thanks=1').catch(() => ({}));
-  $('#thanksArchive').replaceChildren(...thanks.map((n) => noteCard(n)));
-  $('#thanksSec').hidden = !thanks.length;
+  } catch {}
 }
 
 $('#logout').addEventListener('click', async () => {
@@ -265,13 +239,12 @@ $('#logout').addEventListener('click', async () => {
     return toast(e.message);
   }
   toast('Logged out');
-  $('.bottom-nav')?.remove();
   showAuth('login');
 });
 
-if (location.pathname === '/account' && location.hash === '#gifts') history.replaceState(null, '', '/gifts'); // old links
-me().then(async (user) => {
-  const page = ['/account', '/gifts'].includes(location.pathname);
+if (location.pathname === '/account' && location.hash === '#gifts') location.replace('/#gifts'); // old links: your gifts are on home
+else me().then(async (user) => {
+  const page = location.pathname === '/account';
   if (!user) {
     if (page) history.replaceState(null, '', `/login?next=${location.pathname}`);
     return showAuth(location.pathname === '/signup' ? 'signup' : 'login');

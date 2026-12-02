@@ -110,6 +110,64 @@ else {
   await shot('manage-lanterns');
 }
 
+// ---------- Task 2: home is one scrolling page, Profile via the avatar, no bottom nav ----------
+await p.goto(`${BASE}/`);
+await p.waitForSelector('[data-screen="home"]:not([hidden])');
+await visibleH1();
+{
+  const r = await p.evaluate(() => {
+    const vis = (el) => !!el && el.getClientRects().length > 0;
+    const bar = document.querySelector('[data-screen="home"] .top-bar');
+    return {
+      nav: !!document.querySelector('.bottom-nav'),
+      gifts: !!document.querySelector('#gifts'),
+      word: vis(document.querySelector('.site-foot .word')),
+      avatar: vis(bar?.querySelector('a[href="/account"]')),
+      sticky: bar ? getComputedStyle(bar).position : null,
+      burst: vis(document.querySelector('[data-screen="home"] .burst .stage-wrap'))
+    };
+  });
+  if (r.nav) errors.push('home: a .bottom-nav is still there');
+  if (!r.gifts) errors.push('home: no #gifts list');
+  if (!r.word) errors.push('home: no .site-foot .word wordmark');
+  if (!r.avatar) errors.push('home: the top bar has no avatar link to /account');
+  if (r.sticky !== 'sticky') errors.push(`home: the top bar is ${r.sticky}, not sticky`);
+  if (!r.burst) errors.push('home: the hero has no live gift on the burst');
+}
+await p.evaluate(() => document.querySelector('.site-foot')?.scrollIntoView({ block: 'end' }));
+await p.waitForTimeout(300);
+await shot('home-foot');
+
+// the old /gifts address lands on home's "Your gifts", scrolled to it
+await p.goto(`${BASE}/gifts`);
+await p.waitForSelector('[data-screen="home"]:not([hidden])', { timeout: 8000 }).catch(() => {});
+await p.waitForTimeout(900);
+{
+  const u = new URL(p.url());
+  if (u.pathname !== '/' || u.hash !== '#gifts') errors.push(`/gifts went to ${u.pathname}${u.hash}, not /#gifts`);
+  // scrolled so the section is near the top, or as far as the page goes (a short page) with the section in view
+  const r = await p.evaluate(() => {
+    const sc = document.scrollingElement;
+    return { top: document.querySelector('#gifts')?.closest('section')?.getBoundingClientRect().top ?? NaN, y: sc.scrollTop, max: sc.scrollHeight - sc.clientHeight };
+  });
+  if (!(r.top >= -1 && (r.top < 844 * 0.5 || (r.y >= r.max - 1 && r.y > 0 && r.top < 844 * 0.75)))) errors.push(`/#gifts: the Your gifts section is at ${Math.round(r.top)}px (scrolled ${r.y} of ${r.max}), not scrolled to`);
+}
+await shot('home-gifts');
+
+await p.goto(`${BASE}/account#gifts`); // old links
+await p.waitForURL((u) => new URL(u).pathname === '/' && new URL(u).hash === '#gifts', { timeout: 8000 }).catch(() => errors.push(`/account#gifts stayed on ${p.url()}`));
+
+await p.goto(`${BASE}/account`);
+await p.waitForSelector('[data-screen="me"]:not([hidden])');
+{
+  const r = await p.evaluate(() => ({
+    nav: !!document.querySelector('.bottom-nav'),
+    back: [...document.querySelectorAll('[data-screen="me"] a[href="/"]')].some((a) => a.getClientRects().length)
+  }));
+  if (r.nav) errors.push('/account: a .bottom-nav is still there');
+  if (!r.back) errors.push('/account: no back link to /');
+}
+
 await browser.close();
 console.log('ERRORS', errors.length ? errors : 'none');
 process.exitCode = errors.length ? 1 : 0;

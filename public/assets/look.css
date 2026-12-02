@@ -80,7 +80,7 @@ a { color: var(--paper); text-decoration-color: rgba(255, 90, 31, 0.6); }
 .app > section { gap: 20px; }
 
 /* ---------- Type ---------- */
-h1, .h1, .display, .calm-title, .pick-title h1, .home-title h1, .t-display {
+h1, .h1, .display, .calm-title, .pick-title h1, .t-display {
   font-family: var(--display);
   font-stretch: 125%;
   font-weight: 900;
@@ -474,19 +474,51 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 /* "Other": the occasion the organizer types */
 #customTitleField[hidden] { display: none; }
 
-/* ==================== Home ==================== */
-.brand-pill {
-  display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 4px 0 0; border-radius: 999px; background: transparent;
-  box-shadow: none; font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 16px; letter-spacing: -0.01em; text-transform: uppercase; white-space: nowrap;
-  color: var(--paper);
+/* ==================== Home: one page you scroll (2026-12-02, no bottom nav) ====================
+   sticky bar (logo, avatar = Profile) → hero (a live gift on the burst, the promise, two buttons) → Quick start →
+   Your gifts → Thank-you → footer (Profile · Log out, a giant wordmark). Each section: an orange eyebrow, a title. */
+.home-bar {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between;
+  margin: -16px -16px -8px; padding: 10px 16px;
+  background: rgba(11, 10, 9, 0.9); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 }
-.brand-pill i { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--orange); color: var(--ink); --ico-fill: transparent; }
-.top-bar > .brand-pill { justify-self: start; grid-column: 1 / 3; }
-.ava-btn { background: linear-gradient(135deg, var(--amber), var(--orange)); color: var(--ink); font-weight: 700; font-size: 15px; }
+@media (min-width: 520px) { .home-bar { margin: -8px -18px -8px; padding: 8px 18px; } }
+.home-brand {
+  display: inline-block; font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 17px; letter-spacing: -0.01em;
+  color: var(--paper); text-decoration: none; white-space: nowrap;
+}
+.home-brand span { color: var(--orange); }
+.ava-btn { background: linear-gradient(135deg, var(--amber), var(--orange)); color: var(--ink); font-weight: 700; font-size: 15px; text-decoration: none; }
 .ava-btn:hover:not(:disabled) { opacity: 1; background: linear-gradient(135deg, var(--amber), var(--orange)); }
-.home-title { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
-.home-title h1 { font-size: clamp(38px, 11.5vw, 50px); margin: 0; }
-.home-title .lead { margin: 0; color: var(--soft); font-weight: 500; font-size: 15px; }
+.home-hero { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.home-hero .burst { max-width: 360px; }
+.home-hero .burst > .mini { width: 56%; pointer-events: none; }
+.home-hero h1 { position: relative; margin: -34px 0 0; max-width: 11ch; font-size: clamp(32px, 9.6vw, 40px); text-shadow: 0 4px 24px rgba(0, 0, 0, 0.5); }
+.home-hero .lead { margin: 12px auto 20px; max-width: 28ch; }
+.home-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; }
+.home-actions .btn { flex: 1 1 140px; width: auto; min-width: 0; }
+.home-actions .btn i { display: grid; place-items: center; }
+.open-form { gap: 12px; }
+.home-sec { display: flex; flex-direction: column; padding-top: 22px; border-top: 1px solid var(--ink-3); }
+.home-sec h2 { margin: 0 0 14px; font-size: 22px; line-height: 0.95; }
+.home-sec .sec-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+#giftsSec { scroll-margin-top: 64px; }
+#thanksArchive { gap: 10px; }
+.site-foot {
+  margin: auto -16px calc(-24px - env(safe-area-inset-bottom)); padding: 24px 16px 0;
+  background: var(--ink-2); border-radius: 26px 26px 0 0; overflow: hidden; container-type: inline-size;
+}
+@media (min-width: 520px) { .site-foot { margin: auto -18px -26px; padding-inline: 18px; } }
+.foot-links { display: flex; flex-wrap: wrap; gap: 4px 22px; }
+.foot-links a, .foot-links button {
+  padding: 8px 0; border: 0; background: none; color: var(--mute); font: 500 13.5px var(--body); text-decoration: none; cursor: pointer;
+}
+.foot-links a:hover, .foot-links button:hover { color: var(--paper); opacity: 1; }
+.site-foot .word {
+  margin: 18px -4px 0; font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 14.2cqi; line-height: 0.8;
+  letter-spacing: -0.03em; text-transform: uppercase; white-space: nowrap;
+  background: linear-gradient(180deg, var(--orange) 10%, #7A1A05 95%); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
 .gift-carousel {
   display: flex; align-items: center; gap: 4px; margin: -6px -16px -20px; padding: 8px calc(50% - 31%) 30px;
   overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
@@ -504,10 +536,6 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .home-gift .stage-wrap { border: 0; }
 .home-gift > span { font-weight: 700; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mute); }
 .home-gift.on > span { color: var(--paper); }
-.home-actions { display: grid; gap: 10px; }
-.home-actions .btn { width: 100%; }
-.home-actions .btn i { display: grid; place-items: center; }
-.open-form { gap: 12px; }
 
 /* ==================== Login and account ==================== */
 .auth-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; margin-top: 4vh; }
@@ -528,13 +556,11 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 }
 .me-head h1 { font-size: clamp(28px, 8.5vw, 38px); margin: 0; overflow-wrap: anywhere; }
 .me-head .lead { margin: 0; color: var(--soft); font-weight: 500; font-size: 15px; overflow-wrap: anywhere; }
-/* Your gifts: a big title with a + to make another */
-.gifts-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; }
+/* Your gifts (on home): the empty state, the + to make another */
 .gifts-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 36px 8px 8px; text-align: center; }
 .gifts-empty-ico { width: 96px; height: 96px; display: grid; place-items: center; border-radius: 50%; background: var(--ink-2); color: var(--paper); --ico-fill: rgba(255, 90, 31, 0.4); margin-bottom: 8px; }
 .gifts-empty b { font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 18px; text-transform: uppercase; }
 .gifts-empty p { margin: 0 0 14px; color: var(--soft); font-weight: 500; }
-.gifts-head h1 { font-size: clamp(34px, 10vw, 44px); margin: 0; }
 .make-btn { background: var(--orange); color: var(--ink); --ico-fill: transparent; }
 .make-btn:hover:not(:disabled) { opacity: 1; color: var(--ink); background: var(--orange-hover); }
 .stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

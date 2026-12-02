@@ -2,6 +2,13 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "node scripts/og-url.mjs",
   "outputDirectory": "public",
+  "redirects": [
+    {
+      "source": "/gifts",
+      "destination": "/#gifts",
+      "statusCode": 302
+    }
+  ],
   "rewrites": [
     {
       "source": "/start",
@@ -33,10 +40,6 @@
     },
     {
       "source": "/account",
-      "destination": "/account.html"
-    },
-    {
-      "source": "/gifts",
       "destination": "/account.html"
     },
     {

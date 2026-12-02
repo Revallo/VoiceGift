@@ -24,7 +24,7 @@ addEventListener('error', (e) => {
 addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-reloaded'), 4000));
 </script>
 <script type="speculationrules">
-{"prerender": [{"where": {"href_matches": ["/", "/new", "/new?*", "/account", "/gifts"]}, "eagerness": "moderate"}],
+{"prerender": [{"where": {"href_matches": ["/", "/new", "/new?*", "/account"]}, "eagerness": "moderate"}],
  "prefetch": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/api/*"}}]}, "eagerness": "moderate"}]}
 </script>
 </head>
@@ -45,8 +45,13 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
     </div>
   </section>
 
-  <!-- /account: who you are, your numbers, settings (each opens a sheet) -->
+  <!-- /account: who you are, your numbers, settings (each opens a sheet). Reached from the avatar on home. -->
   <section data-screen="me" hidden>
+    <header class="top-bar">
+      <a class="icon-btn" href="/" aria-label="Back" data-icon="back"></a>
+      <b class="top-title">Profile</b>
+      <span class="icon-btn ghost" aria-hidden="true"></span>
+    </header>
     <div class="me-head">
       <span class="me-ava" id="acctAvatar" aria-hidden="true"></span>
       <h1 id="hello"></h1>
@@ -67,18 +72,6 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
         <div class="nav-info"><b>Log out</b><small>This device only</small></div>
         <span class="nav-chev" data-icon="chevronRight"></span>
       </button>
-    </div>
-  </section>
-  <!-- /gifts: the gifts you made, and the thank-yous you got (kept 7 days after they popped up on home) -->
-  <section data-screen="gifts" hidden>
-    <div class="gifts-head">
-      <h1>Your gifts</h1>
-      <a class="icon-btn make-btn" href="/new" aria-label="Make a gift" data-icon="plus"></a>
-    </div>
-    <div class="list" id="gifts"></div>
-    <div class="stack" id="thanksSec" style="gap:10px" hidden>
-      <div class="sec-bar"><h2>Thank-yous</h2><span class="t-label">7 days</span></div>
-      <div class="stack" id="thanksArchive" style="gap:10px"></div>
     </div>
   </section>
 </main>

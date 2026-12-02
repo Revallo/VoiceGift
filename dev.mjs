@@ -30,7 +30,9 @@ const server = http.createServer(async (req, res) => {
     }
     const redirect = (config.redirects || []).find((r) => r.source === url.pathname);
     if (redirect) {
-      res.writeHead(307, { Location: redirect.destination + url.search });
+      const [to, hash = ''] = redirect.destination.split('#'); // the query goes before the hash
+      const code = redirect.statusCode || (redirect.permanent ? 308 : 307);
+      res.writeHead(code, { Location: to + url.search + (hash && '#' + hash) });
       return res.end();
     }
     let p = rewrite(url.pathname);

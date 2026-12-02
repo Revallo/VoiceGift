@@ -137,7 +137,7 @@ async function load() {
   first = t.callName(gift.recipient);
   document.title = `Verify PIN for ${first}`;
   if ($('#verifyOrganizer')) $('#verifyOrganizer').textContent = `From ${gift.organizer}`;
-  if ($('#verifyCountBadge')) $('#verifyCountBadge').textContent = `${pub.count || 0} secret voices`;
+  if ($('#verifyCountBadge')) $('#verifyCountBadge').textContent = `${pub.count || 0} secret voice${pub.count === 1 ? '' : 's'}`;
   if ($('#verifyHeroTitle')) $('#verifyHeroTitle').textContent = `For ${first}`;
   if ($('#verifyPinTitle')) {
     $('#verifyPinTitle').textContent = `The PIN from ${gift.organizer}`;

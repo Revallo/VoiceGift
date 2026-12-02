@@ -15,21 +15,23 @@ the data is the side effect. This is a **prototype**: keep it simple and readabl
 - Storage: **Upstash Redis** (Vercel Marketplace, free: 256 MB, 500k commands/month; env `KV_REST_API_URL` + `KV_REST_API_TOKEN`),
   since 2026-11-19 when the account's Vercel Blob Hobby quota ran out (Blob code is kept as a fallback). Locally a `.data/` folder
   with the same interface (`lib/store.js`).
-- Frontend: plain HTML + ES modules, **no build step, no framework**. Font: **Montserrat only** (500/700/800/900).
-  The look ("Soft", 2026-11-26) lives in `assets/soft.css`, loaded after `app.css` on every page: a light page with a pastel
-  wash per occasion (`--wash`/`--wash2`), black pill buttons, round icon buttons, no bordered boxes (a soft tile only where
-  something needs a surface). Type roles: display 900 caps, title 800 caps, label 700 caps, button 800 caps, body 500,
-  numbers 900 tabular. The gifts are drawn **cute, like stickers** (2026-11-27, `soft.css` "The cute look"): flat colours,
+- Frontend: plain HTML + ES modules, **no build step, no framework**. Fonts: **Archivo** (wide 125, 900, caps: display + titles) + **Inter**
+  (everything else); Montserrat is gone. The look is **orange & black** (2026-12-02, replacing "Soft"): one dark theme for every page
+  and occasion. Tokens: ink #0B0A09, ink-2 #161412, ink-3 #24201C, paper #F4EFE8, mute #A39C93, orange #FF5A1F, amber #FFB020,
+  ring #3A342E (secondary rings). `assets/look.css` (tokens, components, pages) and `assets/gifts.css` (the gift/scene rules: the orange
+  glow behind every gift on a plain stage, "no backdrop = night" rules) load after `app.css` on every page; `soft.css` is removed.
+  Primary button = orange with ink text. The per-occasion pastel washes are dropped: an occasion changes words, stickers and the gift, not the page colour.
+  The gifts stay **cute, like stickers** (2026-11-27): flat colours,
   a warm brown outline (`--ol`; pieces cut with clip-path go in an `.ol-wrap`), a face on most cakes (each shape's `face` spot, `faceSvg` in `cake.js`) and on the tumpeng (`coneFace`), thin outlines (`--olt`) on dishes, envelopes and river lights, and
   **no card behind a gift**: the stage has no colour unless a backdrop is picked; a backdrop (and the river's night) sits in a **wooden picture
-  frame** (`soft.css`, 2026-12-01, replacing the blurry fade). Garden = a flower garden with a picket fence, Blue sky = cartoon clouds + sun (SVG in `BACKDROPS`).
+  frame** (`gifts.css`, 2026-12-01). Garden = a flower garden with a picket fence, Blue sky = cartoon clouds + sun (SVG in `BACKDROPS`).
 - **Recordings: up to 90 seconds** (2026-11-28, was 15): `MAX_RECORDING_SEC` in `recorder.js` (friends and the recipient's thank-you)
   and `lib/gifts.js` (`api/message.js`, `api/thanks.js` refuse > 92 s, < 0.8 s). 90 s of WAV ≈ 2.9 MB (upload limit 4 MB in `lib/http.js`,
   Vercel 4.5 MB). Times read m:ss (`clock()`). A long caption (> 40 words) on the recipient's page scrolls in its own box, following the voice.
   Storage: audio is base64 in Redis, so one 90 s voice ≈ 3.9 MB of the free 256 MB.
   **Never capitals for captions, inputs or what people typed** (CSS `text-transform` only, strings unchanged).
-  Icons: `assets/icons.js` (chunky two-tone SVG, fill = `--ico-fill`/`--wash`), re-exported as `icon` from `common.js`; emoji
-  only as content (stickers, moods). Shared pieces in `common.js`: `topBar()`, `bottomNav()`, `openSheet()` (a sheet over a
+  Icons: `assets/icons.js` (chunky two-tone SVG, fill = `--ico-fill`, now a dark tint), re-exported as `icon` from `common.js`; emoji
+  only as content (stickers, moods). Shared pieces in `common.js`: `topBar()`, `openSheet()` (a sheet over a
   sheet closes the first one properly). The slide buttons are real sliders (`swipeButton()` in `common.js`); a tap works too.
 - Audio: the browser records **16 kHz mono 16-bit WAV** (`public/assets/recorder.js`) — playable
   everywhere and ready for ASR, so no ffmpeg/conversion anywhere.
@@ -37,21 +39,21 @@ the data is the side effect. This is a **prototype**: keep it simple and readabl
 ## Commands
 - `npm run dev` → http://localhost:3000 (`dev.mjs` mimics Vercel rewrites + functions). Logging in needs `GOOGLE_CLIENT_ID`
   in `.env`, or `DEV_LOGIN=1` for a plain email form (local only; the e2e test needs it).
-- End-to-end test with a fake mic: see the header of `tests/e2e.mjs`. Run it after UI changes;
+- End-to-end test with a fake mic: see the header of `tests/e2e.mjs`. Run it after UI changes, with `tests/look.mjs` (computed-style + layout checks: `BASE=http://localhost:3000 node tests/look.mjs`, must print `ERRORS none`);
   it must print `ERRORS none` (it also fails if the page can scroll sideways).
 
 ## Pages (see `vercel.json` rewrites)
 | URL | File | Who |
 | --- | --- | --- |
-| `/` | `index.html` | home, logged in only (else `/login`): "Hi, name", quick-start templates in a carousel you slide (`TEMPLATES` in `themes.js`: Birthday cake, Graduation bouquet, Wedding lanterns, Lebaran ketupat, Imlek angpao; tap = `/new?occasion=&gift=&style=`), "Make a gift" → `/new`, "Open a gift" (paste the link in a sheet), bottom nav, thank-you notes pop up |
+| `/` | `index.html` | home, logged in only (else `/login`), **one scrolling page** (2026-12-02): top bar (logo + avatar → `/account`); hero with the burst + a live gift, "Make a gift" → `/new`, "Open a gift" (paste the link in a sheet); Quick start carousel (`TEMPLATES` in `themes.js`: Birthday cake, Graduation bouquet, Wedding lanterns, Lebaran ketupat, Imlek angpao; tap = `/new?occasion=&gift=&style=`); Your gifts (`#gifts`); Thank-you notes (`#thanksArchive`; the one-time pop-up stays); footer Profile · Log out + giant wordmark. Shared lists: `assets/mine.js` (`renderGifts`, `renderThanks`). `/gifts` is a 302 to `/#gifts` (`vercel.json` + `dev.mjs`) |
 | `/new` | `create.html` + `assets/create.js` | organizer, **one screen in three numbered steps** (2026-11-28): 1 What's it for? = a sliding row of 11 occasion tiles (Thank you, Just because, New business are `retired: true` since 2026-12-01: hidden, old gifts keep their words) (`#occasions`; "Other" shows a "What" box for its own title), 2 Pick a look = a carousel of all seven gifts for every occasion (`#kinds`; the occasion's `suggest` gifts first; until a gift is picked, an occasion brings its usual one; decided 2026-11-28: any gift with any occasion, no "more" button), 3 Who is it for? = For/From + PIN chip + "Customize" + slide "Create gift" (slide only, a tap does nothing: `swipeButton(btn, { slideOnly: true })`). Any gift with any occasion. Customize (`data-screen="decorate"`) is its own page: the big gift with the styles before and after peeking in at the sides (swipe it or tap a peek = style; dots under the name), icon tabs (Style · Color · Accent · Pattern · Topper · Greens · Text · Stickers · Draw · Music · Backdrop · Local), one tool at a time, "Save" goes back. `?edit=slug&k=` opens Customize; its Save ("Save changes") saves and goes to `/m/…`; once a real voice exists the gift is locked (only it shows in the carousel) |
-| `/signup`, `/login`, `/account`, `/gifts` | `account.html` + `assets/account.js` | everyone: "Continue with Google". `/account` = Profile (avatar, name, voices/gifts tiles, edit profile, log out); `/gifts` = Your gifts (their gifts, + to make one, thank-yous). Both have the bottom nav (`/account#gifts` goes to `/gifts`) |
-| `/g/:slug` | `record.html` + `assets/record.js` | friend (calm page, one big mic button): log in → name (filled in from the account, can be changed) + consent → record → check words (shown as the recipient will see them) → done |
+| `/signup`, `/login`, `/account` | `account.html` + `assets/account.js` | everyone: "Continue with Google". `/account` = Profile only (avatar, name, voices/gifts tiles, edit profile, log out), back to `/` |
+| `/g/:slug` | `record.html` + `assets/record.js` | friend, **one page** (2026-12-02): log in, then the form (name from the account, consent) + the mic on top, recording in place; below appear the caption card (the page's one live scene "How <name> will see it", check your words, twist, Record again · Send) and the done card. The form locks while a voice exists |
 | `/m/:slug?k=key` | `manage.html` + `assets/manage.js` | the gift's one page for the organizer (only with the key): the gift + Edit (top right), who recorded as faces, three big actions that each open a sheet: Invite (link + share), Voices (names, not content; demo voices), Send (recipient link + PIN) |
 | `/admin/asr` | `asr.html` + `assets/asr.js` | the team (ADMIN_KEY, typed in, kept for the tab only): which ASR runs, TWM health + latest tasks, how many corrected captions reached TWM, retry the ones that did not |
 | `/r/:slug?k=openKey` | `reveal.html` + `assets/reveal.js` | recipient: log in → 4-digit PIN (the 4th digit opens it, no button) → 3-2-1, items light → listen → finale (blow + first slice / throw cap / release lanterns → constellation) → keepsake → thank everyone |
 
-Older designed screens: `design/screens/*.jpg` (the journey still holds; the look is now "Soft", see Stack above).
+Older designed screens: `design/screens/*.jpg` (the journey still holds; the look is now orange & black, see Stack above).
 
 ## Gifts and occasions (themes)
 - **Two free choices** (decided 2026-11-27: "a wedding, but with a cake" must work; no choice hides another):
@@ -66,7 +68,7 @@ Older designed screens: `design/screens/*.jpg` (the journey still holds; the loo
   Each occasion has a `sample` wish in Indonesian, shown on the friend's record page ("e.g. …"). `gift.cake.shape` is the gift's **style**, a key
   of its scene's `SHAPES` (cake shapes, tumpeng cones, bouquet wraps incl. money/snack, lantern shapes incl. ketupat/hoian/capiz/xi,
   angpao pots, river floats).
-- Adding an occasion = one object in `OCCASIONS` (+ its wash in `soft.css` and an icon in `OCC_ICONS`), no drawing.
+- Adding an occasion = one object in `OCCASIONS` (+ an icon in `OCC_ICONS`), no drawing.
 - `assets/themes.js`: `OCCASIONS` (words, `who` = friend/guest, `age` (topper with years: birthday, anniversary), `suggest` gifts,
   `prefer[gift]` style, `icon`), `GIFTS` (one factory per gift, built for the occasion's `who`), `BY_STYLE` (words of a style:
   money/snack, hoian, ketupat), `COMBO['occasion:gift']` (only where the pair needs its own words or look: graduation bouquet throws
@@ -103,7 +105,7 @@ Older designed screens: `design/screens/*.jpg` (the journey still holds; the loo
   `name` is the text on the cake / wrap / under the lanterns; `stickers` = `[[emoji, x, y]]` (sets in
   `themes.js` → `decorate.stickers`, layer in `stage.js`, drag/remove in `create.js`).
 - "Edit design" saves with `PATCH /api/gifts` (manageKey), then back to `/m/…`. Each step is a history entry, so the
-  phone's back gesture works. A floating bottom nav of three icons, no words (Home · Gifts · Profile; the current one sits on a black blob that stretches into a bar over the tabs it passes and shrinks onto the new tab, `bottomNav()`) only on home, `/gifts` and `/account`. Making a gift lives on home's button and the + on `/gifts`, not in the nav.
+  phone's back gesture works.
 - After checking their words, a friend may "Add a twist" (two icon tabs, no box: Mood, and their own item): a voice **mood** (`MOODS` in `voicefx.js`: Sad, Angry, Dangdut, Toa,
   Horror, Helium, Alien, 8-bit, plus 19 local ones with a `local` country, e.g. Abang Bakso, Videoke, Lion dance; the gift's country is listed first (`moodsFor()`); each = an intro sound + the voice effect + a show on the gift via `moodShow()`; played
   with Web Audio only, never baked into the WAV; the recipient's player has "🔊 Original voice" to hear it without the mood, and back) and, on the cake, their own candle in three picks: **stick**, **flame colour**,
@@ -221,7 +223,7 @@ generic HTTP API (TWM wins, then this, then Groq; adapt `fromProvider()` to its 
 - Never send `googleSub`, session tokens or `ownerId` to a page (`publicUser`, `publicGift`).
 - Mobile first: test at 390×844, and desktop (the app is a phone-sized frame, 420×844 at most, that scrolls inside; no wide layout).
 - Fewer pages, fewer words: secondary things open in a sheet (`openSheet`), choices are swiped or tapped, labels are short
-  and in capitals, an icon wherever one says it. Focused flows (create, record, reveal, manage) have a back button, no bottom nav.
+  and in capitals, an icon wherever one says it. Focused flows (create, record, reveal, manage) have a back button.
 - iOS: create the AudioContext inside the tap (see `recorder.js`, `reveal.js` `openGift`).
 
 ## Not built yet (designed)

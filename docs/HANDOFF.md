@@ -103,6 +103,7 @@ Claude (claude.ai), so a new session can continue without re-asking.
 - Postponed (2026-11-28): **email notifications** to friends (recipient opened the gift / sent a thank-you). Planned as a seam
   `lib/email.js` like `lib/asr.js`; Resend needs a domain of our own to send to other people. Until then the rule "No email delivery" holds.
 - Not yet tested on real iPhone/Android microphones.
+- Decision (2026-12-02, branch claude/hopeful-bohr-7cnr6d): **orange & black look** replaces Soft. Revallo found the Soft look and the bottom nav ugly; references Bloco (Dribbble) and suno.com; direction A picked. Orange & black on every page, an orange glow behind gifts, ink text on orange, no bottom nav, home scrolls (gifts + thank-yous on it), the friend page is one page. Design + plan in `docs/superpowers/`.
 
 ## Ideas offered, not started (ask Revallo before building)
 - Indonesian UI language (target users are Indonesian).

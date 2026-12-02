@@ -23,8 +23,8 @@
   --stage-bg: #1E1713;
   --wash: transparent;
   --wash2: transparent;
-  --display: 'Montserrat', system-ui, sans-serif;
-  --sans: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --display: 'Archivo', 'Arial Black', system-ui, sans-serif;
+  --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 /* Graduation: a midnight blue room, a periwinkle accent */

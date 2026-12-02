@@ -197,6 +197,12 @@ await p.waitForSelector('[data-screen="me"]:not([hidden])');
     body: JSON.stringify({ recipient, organizer: 'Lia', occasion: 'wedding', verifyPin: '1234', cake: { family: 'cake', shape: 'classic' } })
   })).json();
   const fctx = await browser.newContext(phone);
+  // count the times the mic is opened: a second recording must never start while one is on screen
+  await fctx.addInitScript(() => {
+    window.__mics = 0;
+    const md = navigator.mediaDevices, gum = md?.getUserMedia?.bind(md);
+    if (gum) md.getUserMedia = (c) => { window.__mics++; return gum(c); };
+  });
   const f = await fctx.newPage();
   f.on('pageerror', (e) => errors.push('friend pageerror: ' + e.message));
   f.on('console', (m) => { if (m.type() === 'error' && !/fonts\.g|Failed to load resource: net::ERR/.test(m.text())) errors.push('friend console: ' + m.text()); });
@@ -210,6 +216,17 @@ await p.waitForSelector('[data-screen="me"]:not([hidden])');
   };
   const box = (sel) => f.evaluate((s) => { const el = document.querySelector(s); if (!el || !el.getClientRects().length) return null; const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; }, sel);
   const shown = (sel) => f.evaluate((s) => { const el = document.querySelector(s); return !!el && !el.closest('[hidden]') && el.getClientRects().length > 0; }, sel);
+  const mics = () => f.evaluate(() => window.__mics);
+  // the form can't change or start anything while a voice is on screen: name + consent locked, Enter does nothing
+  const locked = async (when) => {
+    const r = await f.evaluate(() => ({ name: document.querySelector('#name').disabled, consent: document.querySelector('#consent').disabled }));
+    if (!r.name || !r.consent) errors.push(`/g/ ${when}: the name or consent can still be changed ${JSON.stringify(r)}`);
+    const before = await mics();
+    await f.evaluate(() => document.querySelector('#inviteForm').requestSubmit()); // what Enter in the name box does
+    await f.press('#name', 'Enter').catch(() => {});
+    await f.waitForTimeout(700);
+    if ((await mics()) !== before) errors.push(`/g/ ${when}: submitting the form opened the mic again`);
+  };
   const recordOnce = async () => {
     await f.click('#startBtn');
     await f.waitForSelector('[data-screen="record"]:not([hidden])');
@@ -244,6 +261,7 @@ await p.waitForSelector('[data-screen="me"]:not([hidden])');
   await f.waitForTimeout(2200);
   if (!(await shown('[data-screen="invite"]'))) errors.push('/g/ recording: the invite block is hidden');
   if (await shown('#startBtn')) errors.push('/g/ recording: the mic button is still shown next to the stop button');
+  await locked('recording');
   await sideways('recording');
   await fshot('friend-recording');
   await f.click('#stopBtn');
@@ -259,6 +277,8 @@ await p.waitForSelector('[data-screen="me"]:not([hidden])');
     const scenes = await f.evaluate(() => document.querySelectorAll('#seenScene .stage-wrap').length);
     if (scenes !== 1) errors.push(`/g/ caption: ${scenes} live scenes in #seenScene`);
   }
+  await locked('caption');
+  if (await shown('[data-screen="record"]')) errors.push('/g/ caption: submitting the form brought the recorder back');
   await sideways('caption');
   await fshot('friend-caption');
   await f.evaluate(() => document.querySelector('#sendRow').scrollIntoView({ block: 'end' }));
@@ -272,6 +292,8 @@ await p.waitForSelector('[data-screen="me"]:not([hidden])');
   {
     const r = await box('#startBtn');
     if (!r || r.top < 0 || r.bottom > 844) errors.push(`/g/ record again: the mic is not in view ${JSON.stringify(r)}`);
+    const e = await f.evaluate(() => ({ name: document.querySelector('#name').disabled, consent: document.querySelector('#consent').disabled, start: document.querySelector('#startBtn').disabled }));
+    if (e.name || e.consent || e.start) errors.push(`/g/ record again: the form is still locked ${JSON.stringify(e)}`);
   }
   await recordOnce();
   await f.waitForSelector('[data-screen="caption"]:not([hidden])', { timeout: 15000 });

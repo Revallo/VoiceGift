@@ -58,6 +58,7 @@ function showBlock(name, { scroll = true } = {}) {
   block('invite').hidden = false;
   block(name).hidden = false;
   if (name === 'record') {
+    lockForm(true); // the name and the consent sent with this voice stay as they are until Record again
     $('#startBtn').hidden = true;
     $('#micHint').hidden = true;
     $('#forPill').classList.add('recording');
@@ -80,6 +81,9 @@ function showBlock(name, { scroll = true } = {}) {
 // Back to the mic (Record again, a recording too short, an upload that failed): the blocks under it go.
 function resetBlocks() {
   for (const n of BLOCKS) block(n).hidden = true;
+  lockForm(false);
+  err($('#capError'), '');
+  err($('#mockNote'), '');
   block('invite').hidden = false;
   $('#forPill').classList.remove('recording');
   $('#captionText').readOnly = false;
@@ -91,6 +95,13 @@ function resetBlocks() {
   $('#startBtn').scrollIntoView({ behavior: smooth(), block: 'center' });
   $('#startBtn').focus({ preventScroll: true });
 }
+
+// While a voice is being recorded or waits under the mic, the form above can't start another one or change what
+// was sent with it (name, consent): idle again only after Record again.
+function lockForm(on) {
+  for (const el of [$('#name'), $('#consent'), $('#startBtn')]) el.disabled = on;
+}
+const idle = () => !rec && !starting && !sent && !$('#startBtn').hidden && !$('#startBtn').disabled;
 
 // The Send button's words in a span, so a long name ends in "…" inside the button instead of spilling over Record again.
 const sendLabel = (text) => $('#sendBtn').replaceChildren(h('span', {}, text));
@@ -143,6 +154,7 @@ function topGift() {
 // ---------- invite → record ----------
 $('#inviteForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (!idle()) return; // e.g. Enter in the name box while a voice is recorded or waits below
   const name = $('#name').value.trim();
   if (!name) return err($('#inviteError'), 'Please enter your name.');
   if (!$('#consent').checked) { // point at the box instead of only saying so
@@ -179,7 +191,9 @@ const bars = [];
 for (let i = 0; i < 28; i++) { const b = h('i'); bars.push(b); $('#meter').append(b); }
 let levelIdx = 0;
 
+let starting = false; // between the tap and the mic being open
 async function beginRecording() {
+  if (rec || starting) return;
   if (!micSupported()) return showMicHelp();
   $('#stopBtn').innerHTML = icon.stop(34);
   $('#timer').textContent = '0:00';
@@ -187,6 +201,7 @@ async function beginRecording() {
   bars.forEach((b) => (b.style.height = '6px'));
   speechHint = '';
   let autoStopped = false;
+  starting = true;
   try {
     rec = await startRecording({
       maxSec: MAX_RECORDING_SEC,
@@ -213,6 +228,8 @@ async function beginRecording() {
     } catch {}
   } catch (e) {
     return showMicHelp(e);
+  } finally {
+    starting = false;
   }
   showBlock('record', { scroll: false }); // in place: the stop button takes the mic's spot, the page does not move
 }

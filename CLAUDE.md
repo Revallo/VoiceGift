@@ -18,8 +18,8 @@ the data is the side effect. This is a **prototype**: keep it simple and readabl
 - Frontend: plain HTML + ES modules, **no build step, no framework**. Fonts: **Archivo** (wide 125, 900, caps: display + titles) + **Inter**
   (everything else); Montserrat is gone. The look is **orange & black** (2026-12-02, replacing "Soft"): one dark theme for every page
   and occasion. Tokens: ink #0B0A09, ink-2 #161412, ink-3 #24201C, paper #F4EFE8, mute #A39C93, orange #FF5A1F, amber #FFB020,
-  ring #3A342E (secondary rings). `assets/look.css` (tokens, components, pages) and `assets/gifts.css` (the gift/scene rules: the orange
-  glow behind every gift on a plain stage, "no backdrop = night" rules) load after `app.css` on every page; `soft.css` is removed.
+  ring #3A342E (secondary rings). `assets/gifts.css` (the gift/scene rules: the orange
+  glow behind every gift on a plain stage, "no backdrop = night" rules) and `assets/look.css` (tokens, components, pages) load after `app.css`, in the order `app.css` → `gifts.css` → `look.css`, on every page; `soft.css` is removed.
   Primary button = orange with ink text. The per-occasion pastel washes are dropped: an occasion changes words, stickers and the gift, not the page colour.
   The gifts stay **cute, like stickers** (2026-11-27): flat colours,
   a warm brown outline (`--ol`; pieces cut with clip-path go in an `.ol-wrap`), a face on most cakes (each shape's `face` spot, `faceSvg` in `cake.js`) and on the tumpeng (`coneFace`), thin outlines (`--olt`) on dishes, envelopes and river lights, and
@@ -59,7 +59,7 @@ Older designed screens: `design/screens/*.jpg` (the journey still holds; the loo
 - **Two free choices** (decided 2026-11-27: "a wedding, but with a cake" must work; no choice hides another):
   the **gift** `gift.cake.family` = `cake | tumpeng | bouquet | lanterns | angpao | river | giftbox` (the drawing, its items, how it opens)
   and the **occasion** `gift.occasion` = `birthday | graduation | wedding | anniversary | lebaran | imlek | thanks | justbecause | christmas | teacher | valentine | newyear | business | custom`
-  (the words: greeting, inscription, sample wish, stickers first, page wash, recipient naming). A gift never writes occasion words itself.
+  (the words: greeting, inscription, sample wish, stickers first, recipient naming). A gift never writes occasion words itself.
   Added 2026-11-28: Christmas, New business, and **Other** (`custom`): the organizer types the occasion (`gift.customTitle`, ≤ 60
   characters, required for `custom`; an edit without it keeps the old one); `customOccasion(title)` builds its words, the title is the
   greeting and, when ≤ 30 characters, the text on the gift. `theme()`/`applyTheme()` take the title as 4th argument; `giftTheme(gift)` passes it.
@@ -75,7 +75,7 @@ Older designed screens: `design/screens/*.jpg` (the journey still holds; the loo
   caps (`caps`), other bouquets shower petals; wedding/anniversary cake "Blow the candles together"; imlek angpao = red pot, dragon
   backdrop). `theme(occasion, shape, family)` merges them; `giftTheme(gift)`, `applyTheme(occasion, shape, family)`, `createScene()`.
   Pages never hard-code "candle" or "birthday": add words there. Pages check `t.scene` / `t.family`, never the occasion, for behaviour.
-- `/new`: picking an occasion changes only words, stickers and wash; until a gift is picked (template, tap, slide) it also brings its
+- `/new`: picking an occasion changes only words and stickers; until a gift is picked (template, tap, slide) it also brings its
   first suggested gift. A new gift resets the decoration to that gift's own; a new style or occasion keeps everything picked,
   except a look it brings (Imlek's red pot, the ketupat's leaf string). The name, stickers and drawing always stay.
 - **Old gifts** (no `cake.family`, before 2026-11-27): `normalize()` (client) / `familyOf()` (`lib/gifts.js`, server) read them:
@@ -152,8 +152,7 @@ Older designed screens: `design/screens/*.jpg` (the journey still holds; the loo
   `auth.js`). WhatsApp opens links in a real browser. Accepted (2026-11-12): most users share by WhatsApp.
 - `DEV_LOGIN=1` (never on Vercel): a plain email + name form stands in for Google (`dev-login`), for the e2e test and local work.
 - `/new` sends a logged-out visitor to `/login?next=/new`; after logging in, `/login` goes to
-  `next` (or `/`). The login page is deliberately simple and wears the picked occasion's colors + emoji
-  (`--wash`/`--wash2` per theme in `app.css`). The in-place account step at "Create the gift" stays as a fallback (e.g. an expired session).
+  `next` (or `/`). The login page is deliberately simple and no longer wears the occasion's colours (one dark look for every page). The in-place account step at "Create the gift" stays as a fallback (e.g. an expired session).
   Browser: `assets/auth.js` (`me()`, `loginBox()`, the "Your gifts" row). Server: `lib/accounts.js`, `lib/google.js`.
 - Every new message gets the friend's `userId` (also in the export). The name is filled in from the account; the name on the
   message is still the one in the box.
@@ -166,7 +165,7 @@ Older designed screens: `design/screens/*.jpg` (the journey still holds; the loo
 - Sessions: a random token in an HttpOnly, SameSite=Lax cookie (`vg_session`, 30 days); storage keeps only its sha256.
 - Moving between pages (2026-11-26): `me()` remembers the account for the tab (sessionStorage `vg-me`) so a page draws at once;
   the server is still asked in the background and a different answer reloads the page. Display only: every API checks the cookie.
-  No animation between pages (asked 2026-11-27: pages just change). Every page has speculation rules (prerender `/`, `/new`, `/account`, `/gifts`; prefetch other
+  No animation between pages (asked 2026-11-27: pages just change). Every page has speculation rules (prerender `/`, `/new`, `/account`; prefetch other
   links) and a one-shot reload if a module fails to link; `/assets/*` is served `stale-while-revalidate` (`vercel.json`).
 - Dashboards still open with the key alone (old gifts, co-organizers). Gifts a browser made before accounts
   (localStorage `vg-mine`) join the account when that browser logs in (`claim`, proven by the manage key).

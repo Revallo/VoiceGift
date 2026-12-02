@@ -131,7 +131,8 @@ export function loginBox({ onDone }) {
             id.initialize({ client_id: googleClientId, callback: (r) => onGoogle?.(r), ux_mode: 'popup', context: 'signin' });
             googleReady = googleClientId;
           }
-          id.renderButton(btn, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', logo_alignment: 'center', locale: 'en', width: Math.max(200, Math.min(400, btn.clientWidth || 320)) });
+          // a light button on the paper pill (look.css #googleBtn), as wide as the pill inside its 6px rim
+          id.renderButton(btn, { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', logo_alignment: 'center', locale: 'en', width: Math.max(200, Math.min(400, (btn.clientWidth || 332) - 12)) });
         } catch {
           fail('Google didn’t load. Check your connection and try again.');
           note.hidden = true;

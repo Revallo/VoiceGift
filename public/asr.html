@@ -15,26 +15,34 @@
 <link rel="stylesheet" href="/assets/gifts.css">
 <link rel="stylesheet" href="/assets/look.css">
 <style>
-  .asr { display: flex; flex-direction: column; gap: 14px; padding: 18px 16px 40px; }
-  .asr .box { border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
-  .asr .box h2 { margin: 0 0 8px; font-size: 15px; }
-  .asr .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
-  .asr .num { font-size: 22px; font-weight: 700; line-height: 1.1; }
-  .asr .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: var(--muted); }
-  .asr .dot.ok { background: #4caf7a; } .asr .dot.bad { background: #d9534f; }
-  .asr .rows { display: flex; flex-direction: column; gap: 8px; }
-  .asr .rowx { display: flex; gap: 10px; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 8px; }
+  /* the team's page in the app's look: ink-2 surfaces, Archivo numbers, no borders */
+  .asr { display: flex; flex-direction: column; gap: 14px; padding: 0 0 40px; }
+  .asr h1 { margin: 10px 0 0; }
+  .asr .box { border-radius: 22px; padding: 18px; background: var(--ink-2); }
+  .asr .box h2 { margin: 0 0 12px; font-size: 16px; }
+  .asr .box label { padding-left: 4px; }
+  .asr .box .input { background: var(--ink); }
+  .asr .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; }
+  .asr .num { font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 24px; line-height: 1.05; color: var(--amber); font-variant-numeric: tabular-nums; }
+  .asr .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: var(--mute); }
+  .asr .dot.ok { background: var(--green); } .asr .dot.bad { background: var(--danger); }
+  .asr .rows { display: flex; flex-direction: column; gap: 10px; }
+  .asr .rowx { display: flex; gap: 10px; align-items: center; justify-content: space-between; border-top: 1px solid var(--ink-3); padding-top: 10px; }
   .asr .rowx > div { min-width: 0; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
 <main class="app" id="app">
   <section class="asr">
-    <a class="backbtn" href="/" aria-label="Back" data-icon="back"></a>
-    <h1 style="margin:28px 0 0">ASR</h1>
-    <p class="small muted" style="margin:0">For the team: Taiwan Mobile’s speech recognition and the corrected captions sent back to it.</p>
-    <form id="keyForm" class="box stack" style="gap:8px" hidden>
-      <label class="small" for="key">Admin key</label>
+    <header class="top-bar">
+      <a class="icon-btn" href="/" aria-label="Back" data-icon="back"></a>
+      <span class="top-pill">Team</span>
+      <span class="icon-btn ghost" aria-hidden="true"></span>
+    </header>
+    <h1>ASR</h1>
+    <p class="lead" style="margin:0">For the team: Taiwan Mobile’s speech recognition and the corrected captions sent back to it.</p>
+    <form id="keyForm" class="box stack" style="gap:10px" hidden>
+      <label class="label" for="key">Admin key</label>
       <input class="input" id="key" type="password" autocomplete="current-password" required>
       <button class="btn" type="submit">Open</button>
     </form>

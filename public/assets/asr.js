@@ -1,6 +1,8 @@
 // /admin/asr: the team's view of the company ASR. Needs ADMIN_KEY, sent as the X-Admin-Key header and kept only for this tab
 // (sessionStorage). Everything shown comes from the server and is inserted with h() (text only).
-import { h, toast } from './common.js';
+import { h, toast, icon } from './common.js';
+
+document.querySelectorAll('[data-icon]').forEach((el) => (el.innerHTML = icon[el.dataset.icon]()));
 
 const form = document.getElementById('keyForm');
 const out = document.getElementById('out');

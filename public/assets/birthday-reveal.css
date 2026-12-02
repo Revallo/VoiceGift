@@ -2,25 +2,24 @@
    The existing birthday-* class names are shared by all three occasions. */
 .birthday-only { display: none; }
 
+/* the one look (orange & black, look.css tokens): no warm brown room of its own any more */
 body.reveal-page[data-theme="birthday"] {
-  --bg: #191510;
-  --bg-outer: #100e0b;
-  --panel: #251f18;
-  --panel-hover: #30271d;
-  --text: #f5ecde;
-  --soft: #d1c3ae;
-  --muted: #ad9d86;
-  --emerald: #e9bd78;
-  --emerald-light: #f1ce99;
-  --emerald-dark: #d9aa61;
-  --emerald-grad: linear-gradient(180deg, #f1cd94, #e2b36e);
-  --on-accent: #352718;
-  --glow: rgba(224, 171, 89, .13);
+  --bg: var(--ink);
+  --bg-outer: var(--ink);
+  --panel: var(--ink-2);
+  --panel-hover: var(--ink-3);
+  --text: var(--paper);
+  --soft: rgba(244, 239, 232, 0.8);
+  --muted: var(--mute);
+  --emerald: var(--orange);
+  --emerald-light: var(--orange);
+  --emerald-dark: #E64A12;
+  --emerald-grad: linear-gradient(90deg, var(--orange), var(--amber));
+  --on-accent: var(--ink);
+  --glow: rgba(255, 90, 31, 0.18);
 }
 
-.reveal-page .app {
-  background: radial-gradient(100% 440px at 50% 190px, #39291b55, transparent), var(--bg);
-}
+.reveal-page .app { background: var(--bg); }
 .reveal-page [data-screen="scene"] { gap: 22px; }
 .reveal-page .birthday-topline {
   display: flex;
@@ -105,8 +104,11 @@ body.reveal-page[data-theme="birthday"] {
 .reveal-page #cake .stage-wrap {
   border: 0;
   border-radius: 24px;
-  background: radial-gradient(ellipse at 50% 58%, #9b602116, transparent 70%);
   box-shadow: none;
+}
+/* the gift stands in the app's soft orange glow (gifts.css), as everywhere */
+.reveal-page #cake .stage-wrap:not(.with-backdrop):not(.cine) {
+  background: radial-gradient(closest-side, rgba(255, 90, 31, 0.38), rgba(255, 90, 31, 0.12) 55%, transparent 100%);
 }
 .reveal-page #panel:empty { display: none; }
 .reveal-page #bottom { gap: 16px; }
@@ -253,7 +255,7 @@ body.reveal-page[data-theme="birthday"] {
 .reveal-page .listen-actions { flex-wrap: wrap; gap: 10px; }
 .reveal-page .listen-actions > .btn { flex: 1 1 140px; min-width: 0; font-size: 12px; }
 .reveal-page .listen-actions > .btn.ghost { flex: 1 1 112px; }
-.reveal-page .birthday-keepsake { border: 1px solid #e7c89935 !important; border-radius: 18px; background: #ead0a708; }
+.reveal-page .birthday-keepsake { border: 0 !important; border-radius: 22px; background: var(--ink-2); }
 .reveal-page [data-screen="verify"] .hero-card { padding: 22px 4px; }
 .reveal-page [data-screen="verify"] .card { border-radius: 22px; background: #f1ce9905; }
 .reveal-page .pin-digit { border-radius: 14px; background: #100e0b50; }

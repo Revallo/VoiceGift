@@ -27,6 +27,7 @@ async function load() {
   const sentMsgs = messages.filter((m) => m.sent);
   document.title = `For ${gift.recipient} · Voice Gift`;
   $('#title').textContent = `For ${gift.recipient}`;
+  $('#occasionPill').textContent = gift.occasion === 'custom' && gift.customTitle ? gift.customTitle : t.label;
   $('#editDesignLink').href = `/new?edit=${encodeURIComponent(slug)}&k=${encodeURIComponent(key)}`;
 
   // the gift: one item per voice so far
@@ -38,7 +39,7 @@ async function load() {
   // 1. invite friends
   const friends = t.who.many; // friends, or guests at a wedding
   const friend = friendUrl(gift);
-  $('#inviteActSub').textContent = friends;
+  $('#inviteActSub').textContent = `Share the link with your ${friends}`;
   $('#inviteLead').textContent = `Send it to ${friends}. Keep it secret from ${name}!`;
   $('#friendLink').textContent = friend.replace(/^https?:\/\//, '');
   const b = $('#copyFriend');
@@ -79,7 +80,7 @@ async function load() {
   // 3. send it to the recipient: their link + the PIN
   const pin = gift.verifyPin || '1234';
   const url = recipientUrl(gift, openKey);
-  $('#sendActSub').textContent = `To ${name}`;
+  $('#sendActSub').textContent = `The link and PIN for ${name}`;
   $('#sendLead').textContent = `When everyone’s in (e.g. at 00:00), send ${name} the link and the PIN.`;
   $('#pinVal').textContent = pin;
   $('#recipientBox').replaceChildren(linkbox(url), shareRow(`${t.waRecipient(name)}
@@ -157,7 +158,7 @@ $('#deleteGift').addEventListener('click', async () => {
   try {
     await api('/api/manage', { method: 'POST', json: { slug, key, action: 'delete-gift' } });
     try { localStorage.setItem('vg-mine', JSON.stringify(JSON.parse(localStorage.getItem('vg-mine') || '[]').filter((g) => g.slug !== slug))); } catch {}
-    location.href = (await me()) ? '/gifts' : '/';
+    location.href = (await me()) ? '/#gifts' : '/';
   } catch (e) {
     toast(e.message);
   }

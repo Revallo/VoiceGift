@@ -549,6 +549,19 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
   background: radial-gradient(circle at 35% 30%, var(--amber), var(--orange) 55%, #7A1A05);
   box-shadow: 0 0 0 12px rgba(255, 90, 31, 0.14), 0 0 0 26px rgba(255, 90, 31, 0.06), 0 24px 60px -20px rgba(255, 90, 31, 0.7);
 }
+/* Google's button on a paper pill: Google draws its own button (an iframe), we give it a light rim that reads on ink */
+#googleBtn {
+  min-height: 56px; padding: 6px; align-items: center; border-radius: 999px; background: var(--paper);
+  box-shadow: 0 14px 34px -18px rgba(244, 239, 232, 0.45); color-scheme: light;
+}
+#googleBtn > * { border-radius: 999px; overflow: hidden; }
+/* inside an app's own browser: how to reach Google (an ink-2 surface, a title, the copy-link ring button) */
+.inapp-hint { gap: 10px; padding: 20px; border-radius: 22px; font-size: 14px; line-height: 1.5; color: var(--soft); }
+.inapp-hint b { font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 17px; line-height: 1.05; text-transform: uppercase; color: var(--paper); }
+.inapp-hint b::before { content: ''; display: block; width: 28px; height: 4px; margin-bottom: 12px; border-radius: 4px; background: var(--orange); }
+.inapp-hint .btn { margin-top: 4px; }
+.or-line { color: var(--mute); font-weight: 700; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; }
+.or-line::before, .or-line::after { background: var(--ink-3); }
 /* Profile (/account): a big avatar, the name, the email */
 .me-head { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 18px; text-align: center; }
 .me-ava {
@@ -769,20 +782,30 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .facepile-row i { width: 30px; height: 30px; margin-right: -8px; display: grid; place-items: center; border-radius: 50%; border: 2.5px solid var(--ink-2); color: #FFFFFF; font-style: normal; font-weight: 700; font-size: 11px; }
 .facepile-row span { margin-left: 16px; font-weight: 700; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; }
 .facepile-row i:empty, .facepile-row:not(:has(i)) span { margin-left: 4px; }
-.dash-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+/* the gift's name: a display title over the gift */
+.dash-name { margin: 6px 0 -4px; text-align: center; font-size: clamp(28px, 8.4vw, 36px); overflow-wrap: anywhere; }
+/* Invite · Voices · Send: three large ink-2 rows, an orange icon on the left, a chevron (or the count) on the right */
+.dash-actions { display: flex; flex-direction: column; gap: 10px; }
 .dash-act {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 120px; padding: 16px 14px; border: 0; border-radius: var(--r-tile);
-  background: var(--ink-2); color: var(--paper); font: inherit; text-align: left; cursor: pointer; --ico-fill: rgba(255, 90, 31, 0.35);
-  transition: transform 0.14s ease;
+  display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 16px; row-gap: 3px; align-items: center;
+  width: 100%; min-height: 84px; padding: 14px 18px 14px 16px; border: 0; border-radius: 22px;
+  background: var(--ink-2); color: var(--paper); font: inherit; text-align: left; cursor: pointer;
+  transition: transform 0.14s ease, background 0.15s ease;
 }
-.dash-act:nth-child(2) { background: linear-gradient(160deg, #3A1406, #1A0D07); }
-.dash-act:active { transform: scale(0.97); }
-.dash-act i { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--ink-3); margin-bottom: auto; }
-.dash-act b { margin-top: 12px; font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 16px; text-transform: uppercase; }
-.dash-act small { font-weight: 600; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mute); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dash-act.dark { background: var(--orange); color: var(--ink); --ico-fill: rgba(11, 10, 9, 0.18); }
-.dash-act.dark i { background: rgba(11, 10, 9, 0.14); color: var(--ink); }
-.dash-act.dark small { color: rgba(11, 10, 9, 0.7); }
+.dash-act:hover { background: #1C1916; }
+.dash-act:active { transform: scale(0.98); }
+.dash-act:focus-visible { outline: 2.5px solid var(--orange); outline-offset: 3px; }
+.dash-act i {
+  grid-row: 1 / 3; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--orange); color: var(--ink); --ico-fill: rgba(11, 10, 9, 0.18);
+  box-shadow: 0 10px 24px -12px rgba(255, 90, 31, 0.8);
+}
+.dash-act b { align-self: end; font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 20px; line-height: 1; text-transform: uppercase; letter-spacing: -0.005em; }
+.dash-act small { align-self: start; grid-column: 2; font-weight: 500; font-size: 13.5px; line-height: 1.3; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-act > span { grid-column: 3; grid-row: 1 / 3; }
+.dash-chev { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--ink-3); color: var(--paper); }
+.dash-chev svg { width: 16px; height: 16px; }
+.dash-num { font-size: 30px; line-height: 1; padding-right: 4px; }
 .dash-panel { gap: 14px; }
 .dash-panel .lead { margin: 0; }
 .who-row { padding: 10px 0; border-top: 1px solid var(--ink-3); gap: 12px; }
@@ -822,6 +845,7 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 /* The scene */
 .reveal-page [data-screen="scene"] { gap: 16px; }
 .reveal-page .top-pill i { display: grid; place-items: center; }
+.reveal-page .top-pill > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sound-on { cursor: default; }
 .reveal-head { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
 .reveal-page #title {

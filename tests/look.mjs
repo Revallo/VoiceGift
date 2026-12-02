@@ -29,10 +29,10 @@ const visibleH1 = () => p.waitForFunction(() => [...document.querySelectorAll('h
 const shot = (name) => p.screenshot({ path: `${OUT}look-${name}.png` });
 
 // The checks every page shares: the ink page, Archivo titles, no Montserrat, orange buttons with ink text, no sideways scroll.
-async function checkPage(name) {
-  await p.evaluate(() => document.fonts.ready);
-  await p.waitForTimeout(300);
-  const r = await p.evaluate(() => {
+async function checkPage(name, pg = p) {
+  await pg.evaluate(() => document.fonts.ready);
+  await pg.waitForTimeout(300);
+  const r = await pg.evaluate(() => {
     const vis = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
     const h1 = [...document.querySelectorAll('h1')].find(vis);
     const btns = [...document.querySelectorAll('.btn:not(.ghost):not(.link)')].filter(vis);
@@ -56,7 +56,7 @@ async function checkPage(name) {
   }
   if (r.doc[0] > r.doc[1]) errors.push(`${name}: the page scrolls sideways ${JSON.stringify(r.doc)}`);
   if (r.app && r.app[0] > r.app[1]) errors.push(`${name}: .app scrolls sideways ${JSON.stringify(r.app)}`);
-  await shot(name);
+  await pg.screenshot({ path: `${OUT}look-${name}.png` });
   return r;
 }
 
@@ -371,6 +371,180 @@ await p.waitForSelector('[data-screen="me"]:not([hidden])');
     await shot('customize-' + name);
   }
   if (await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) errors.push('customize: scrolls sideways');
+}
+
+// ---------- Task 5: organizer, recipient, login, admin ----------
+{
+  const INK2 = 'rgb(22, 20, 18)', PAPER = 'rgb(244, 239, 232)';
+  const archivo = (f) => /^"?Archivo"?/.test(f || '');
+  // the old /gifts page is gone (it redirects): nothing links to it or prerenders it
+  for (const f of ['manage.html', 'reveal.html']) {
+    const html = fs.readFileSync(new URL(`../public/${f}`, import.meta.url), 'utf8');
+    if (/"\/gifts"/.test(html)) errors.push(`${f}: still links to or prerenders /gifts`);
+  }
+
+  // The organizer's page: three large dark rows, each with an orange icon; one sheet
+  if (gift.slug) {
+    await p.goto(`${BASE}/m/${gift.slug}?k=${gift.manageKey}`);
+    await p.waitForSelector('[data-screen="main"]:not([hidden])');
+    await p.waitForTimeout(800);
+    await checkPage('manage');
+    const r = await p.evaluate(() => {
+      const acts = [...document.querySelectorAll('.dash-act')];
+      const t = document.querySelector('[data-screen="main"] h1'), tc = t && getComputedStyle(t);
+      return {
+        // the gift's name: a display title, the whole name (no ring, no "…")
+        title: t && { border: parseFloat(tc.borderTopWidth), bg: tc.backgroundColor, cut: tc.textOverflow === 'ellipsis' || t.scrollWidth > t.clientWidth + 1 },
+        back: document.querySelector('[data-screen="main"] .top-bar a')?.getAttribute('href'),
+        width: document.querySelector('.dash').getBoundingClientRect().width,
+        acts: acts.map((a) => {
+          const c = getComputedStyle(a), i = a.querySelector('i'), b = a.getBoundingClientRect();
+          return { id: a.id, bg: c.backgroundColor, w: b.width, h: b.height, ico: i ? getComputedStyle(i).backgroundColor : null, label: getComputedStyle(a.querySelector('b')).fontFamily };
+        })
+      };
+    });
+    if (!r.title || r.title.border > 0 || r.title.bg !== 'rgba(0, 0, 0, 0)' || r.title.cut) errors.push(`/m/: the title is not a plain display title ${JSON.stringify(r.title)}`);
+    if (r.back !== '/#gifts') errors.push(`/m/: the back link goes to ${r.back}, not /#gifts`);
+    if (r.acts.length !== 3) errors.push(`/m/: ${r.acts.length} actions, not 3`);
+    for (const a of r.acts) {
+      if (a.w < r.width * 0.9 || a.h < 64) errors.push(`/m/ #${a.id}: not a large row (${Math.round(a.w)}×${Math.round(a.h)} of ${Math.round(r.width)})`);
+      if (a.bg !== INK2) errors.push(`/m/ #${a.id}: background ${a.bg}, not ink-2`);
+      if (a.ico !== ORANGE) errors.push(`/m/ #${a.id}: icon ${a.ico}, not orange`);
+      if (!archivo(a.label)) errors.push(`/m/ #${a.id}: label font ${a.label}`);
+    }
+    await p.click('#sendAct');
+    await p.waitForSelector('.bottom-sheet #sendPanel:not([hidden])');
+    await p.waitForTimeout(500);
+    const sheet = await p.evaluate(() => getComputedStyle(document.querySelector('.bottom-sheet')).backgroundColor);
+    if (sheet !== INK2) errors.push(`/m/ sheet: background ${sheet}, not ink-2`);
+    await shot('manage-send');
+
+    // a friend's voice, straight through the API, so the recipient has something to open
+    const wav = (sec = 2) => {
+      const n = 16000 * sec, b = Buffer.alloc(44 + n * 2);
+      b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVE', 8); b.write('fmt ', 12);
+      b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(16000, 24); b.writeUInt32LE(32000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34);
+      b.write('data', 36); b.writeUInt32LE(n * 2, 40);
+      for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(Math.sin((i / 16000) * 2 * Math.PI * 330) * 3000), 44 + i * 2);
+      return b;
+    };
+    const login = async (name, email) => (await fetch(`${BASE}/api/account`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'dev-login', name, email }) })).headers.get('set-cookie')?.split(';')[0];
+    const fc = await login('Dewi', `dewi.look.${RUN}@example.com`);
+    const msg = await (await fetch(`${BASE}/api/message?slug=${gift.slug}&name=Dewi&consent=1`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', Cookie: fc }, body: wav() })).json();
+    await fetch(`${BASE}/api/message`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: gift.slug, id: msg.id, token: msg.token, text: 'Selamat ya, semoga bahagia selalu.' }) });
+
+    // The recipient (another account): the PIN, the gift opening, the player, the keepsake, thank everyone
+    const rc = await login('Rina', `rina.look.${RUN}@example.com`);
+    const rctx = await browser.newContext(phone);
+    await rctx.addCookies([{ name: rc.split('=')[0], value: rc.split('=').slice(1).join('='), url: BASE }]);
+    const r2 = await rctx.newPage();
+    r2.on('pageerror', (e) => errors.push('reveal pageerror: ' + e.message));
+    r2.on('console', (m) => { if (m.type() === 'error' && !/fonts\.g|Failed to load resource: net::ERR/.test(m.text())) errors.push('reveal console: ' + m.text()); });
+    const rshot = (name) => r2.screenshot({ path: `${OUT}look-${name}.png` });
+    const look = (sel, props) => r2.evaluate(([s, ps]) => {
+      const el = [...document.querySelectorAll(s)].find((e) => e.getClientRects().length);
+      if (!el) return null;
+      const c = getComputedStyle(el);
+      return Object.fromEntries(ps.map((k) => [k, c[k]]));
+    }, [sel, props]);
+    try {
+      await r2.goto(`${BASE}/r/${gift.slug}?k=${gift.openKey}`);
+      await r2.waitForSelector('[data-screen="verify"]:not([hidden])');
+      // reuse the shared checks on this page
+      await checkPage('reveal-pin', r2);
+      const d = await look('.pin-digit', ['backgroundColor', 'fontFamily', 'color']);
+      if (!d || d.backgroundColor !== INK2) errors.push(`/r/ PIN: key background ${d?.backgroundColor}, not ink-2`);
+      if (!d || !archivo(d.fontFamily)) errors.push(`/r/ PIN: digit font ${d?.fontFamily}`);
+      await r2.click('.pin-digit >> nth=0');
+      await r2.keyboard.type('1234');
+      await r2.waitForSelector('text=Open your gift');
+      await r2.waitForTimeout(600);
+      await checkPage('reveal-ready', r2);
+      const rg = await r2.evaluate(() => getComputedStyle(document.querySelector('#cake .stage-wrap')).backgroundImage);
+      if (!rg.includes('255, 90, 31')) errors.push(`/r/ ready: the gift stands in no orange glow (${rg})`);
+      await r2.click('text=Open your gift');
+      await r2.waitForSelector('#blowBtn', { timeout: 30000 });
+      await r2.click('.friend >> nth=0');
+      await r2.waitForTimeout(1200);
+      const play = await look('.birthday-player', ['fontFamily']);
+      if (!play || !/^"?Inter"?/.test(play.fontFamily)) errors.push(`/r/ player: font ${play?.fontFamily}`);
+      await rshot('reveal-playing');
+      await r2.waitForTimeout(2200);
+      await r2.click('#blowBtn');
+      await r2.waitForSelector('.holdbtn');
+      await r2.click('.holdbtn');
+      await r2.waitForSelector('text=With love from', { timeout: 15000 });
+      await r2.waitForTimeout(1500);
+      const k = await look('.birthday-keep-title', ['fontFamily']);
+      if (!k || !archivo(k.fontFamily)) errors.push(`/r/ keepsake: title font ${k?.fontFamily}`);
+      await rshot('reveal-keepsake');
+      await r2.click('text=Thank everyone');
+      await r2.waitForSelector('.bottom-sheet .thanks-opt');
+      await r2.waitForTimeout(500);
+      const t = await look('.bottom-sheet .thanks-opt b', ['fontFamily']);
+      if (!t || !archivo(t.fontFamily)) errors.push(`/r/ thank everyone: option font ${t?.fontFamily}`);
+      await rshot('reveal-thanks');
+    } catch (e) { errors.push(`/r/: ${e.message.split('\n')[0]}`); await rshot('reveal-failed').catch(() => {}); }
+    await rctx.close();
+  }
+
+  // Login: Google's button on a paper pill; inside an app's browser, the "open in Chrome or Safari" hint
+  for (const inApp of [false, true]) {
+    const lctx = await browser.newContext({ ...phone, ...(inApp && { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 300.0' }) });
+    // pretend Google is set up: the server's answer gets a client id, Google's script is a stand-in that draws a button
+    await lctx.route('**/api/account', async (route) => {
+      if (route.request().method() !== 'GET') return route.continue();
+      const res = await route.fetch();
+      const j = await res.json();
+      route.fulfill({ response: res, json: { ...j, googleClientId: 'look-test.apps.googleusercontent.com', devLogin: false } });
+    });
+    await lctx.route('https://accounts.google.com/gsi/client', (route) => route.fulfill({ contentType: 'text/javascript', body: `window.google = { accounts: { id: { initialize() {}, renderButton(el, o) {
+      window.__gsi = o; const b = document.createElement('div'); b.textContent = 'Continue with Google';
+      b.style.cssText = 'height:40px;width:' + o.width + 'px;border-radius:20px;display:grid;place-items:center;font:500 14px Arial;' + (o.theme === 'filled_black' ? 'background:#131314;color:#e3e3e3' : 'background:#fff;color:#1f1f1f;box-shadow:inset 0 0 0 1px #747775');
+      el.append(b); } } } };` }));
+    const l = await lctx.newPage();
+    l.on('pageerror', (e) => errors.push('login pageerror: ' + e.message));
+    await l.goto(`${BASE}/login`);
+    const name = inApp ? 'login-inapp' : 'login-google';
+    try {
+      await l.waitForSelector(inApp ? '#inAppHint' : '#googleBtn > div', { timeout: 8000 });
+      await l.evaluate(() => document.fonts.ready);
+      await l.waitForTimeout(300);
+      const r = await l.evaluate(() => {
+        const cs = (s) => { const e = document.querySelector(s); return e && e.getClientRects().length ? getComputedStyle(e) : null; };
+        const g = cs('#googleBtn'), hint = cs('#inAppHint'), copy = cs('#inAppHint .btn'), h1 = cs('#authTitle');
+        return {
+          h1: h1?.fontFamily, body: getComputedStyle(document.body).backgroundColor,
+          g: g && { bg: g.backgroundColor, radius: g.borderTopLeftRadius }, theme: window.__gsi?.theme,
+          hint: hint && { bg: hint.backgroundColor, border: hint.borderTopWidth }, copy: copy && { bg: copy.backgroundColor, color: copy.color, ring: copy.boxShadow },
+          doc: [document.documentElement.scrollWidth, document.documentElement.clientWidth]
+        };
+      });
+      if (r.body !== INK) errors.push(`${name}: body ${r.body}`);
+      if (!archivo(r.h1)) errors.push(`${name}: title font ${r.h1}`);
+      if (r.doc[0] > r.doc[1]) errors.push(`${name}: scrolls sideways`);
+      if (!inApp) {
+        if (!r.g || r.g.bg !== PAPER || parseFloat(r.g.radius) < 20) errors.push(`${name}: Google's button is not on a paper pill ${JSON.stringify(r.g)}`);
+      } else {
+        if (!r.hint || r.hint.bg !== INK2 || parseFloat(r.hint.border) > 0) errors.push(`${name}: the in-app hint is not an ink-2 surface ${JSON.stringify(r.hint)}`);
+        if (!r.copy || r.copy.bg !== 'rgba(0, 0, 0, 0)' || r.copy.color !== PAPER) errors.push(`${name}: the copy-link button is not a ring button ${JSON.stringify(r.copy)}`);
+      }
+    } catch (e) { errors.push(`${name}: ${e.message.split('\n')[0]}`); }
+    await l.screenshot({ path: `${OUT}look-${name}.png` });
+    await lctx.close();
+  }
+
+  // The team's ASR page: the same look
+  await p.goto(`${BASE}/admin/asr`);
+  await p.waitForSelector('#keyForm:not([hidden]), #out > *', { timeout: 8000 }).catch(() => {});
+  await checkPage('admin');
+  {
+    const r = await p.evaluate(() => {
+      const f = document.querySelector('#keyForm');
+      return f && f.getClientRects().length ? { bg: getComputedStyle(f).backgroundColor, border: getComputedStyle(f).borderTopWidth } : null;
+    });
+    if (r && (r.bg !== INK2 || parseFloat(r.border) > 0)) errors.push(`/admin/asr: the key box is not an ink-2 surface ${JSON.stringify(r)}`);
+  }
 }
 
 await browser.close();

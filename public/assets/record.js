@@ -46,6 +46,55 @@ window.addEventListener('pagehide', () => {
 
 function err(el, msg) { el.textContent = msg || ''; el.hidden = !msg; }
 
+// ---------- One page (2026-12-02): the mic stays on top; the voice, its words and "done" appear under it ----------
+const BLOCKS = ['record', 'uploading', 'caption', 'done'];
+const block = (name) => $(`[data-screen="${name}"]`);
+const smooth = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+
+// Shows one block under the mic (never hides the invite): 'record' turns the mic into the stop button in place,
+// 'caption' takes the spinner's place, 'done' makes the words above read-only.
+function showBlock(name, { scroll = true } = {}) {
+  for (const n of ['loading', 'error', 'mic']) block(n).hidden = true; // back from "Mic needed"
+  block('invite').hidden = false;
+  block(name).hidden = false;
+  if (name === 'record') {
+    $('#startBtn').hidden = true;
+    $('#micHint').hidden = true;
+    $('#forPill').classList.add('recording');
+  }
+  if (name === 'uploading' || name === 'caption') {
+    block('record').hidden = true;
+    $('#forPill').classList.remove('recording');
+    block(name === 'caption' ? 'uploading' : 'caption').hidden = true;
+  }
+  if (name === 'done') {
+    $('#captionText').readOnly = true;
+    $('#twist').hidden = true;
+    $('#sendRow').hidden = true;
+    $('#resetAsrBtn').hidden = true;
+    block('caption').classList.add('sent');
+  }
+  if (scroll) block(name).scrollIntoView({ behavior: smooth(), block: 'start' });
+}
+
+// Back to the mic (Record again, a recording too short, an upload that failed): the blocks under it go.
+function resetBlocks() {
+  for (const n of BLOCKS) block(n).hidden = true;
+  block('invite').hidden = false;
+  $('#forPill').classList.remove('recording');
+  $('#captionText').readOnly = false;
+  $('#twist').hidden = false;
+  $('#sendRow').hidden = false;
+  block('caption').classList.remove('sent');
+  $('#startBtn').hidden = false;
+  $('#micHint').hidden = false;
+  $('#startBtn').scrollIntoView({ behavior: smooth(), block: 'center' });
+  $('#startBtn').focus({ preventScroll: true });
+}
+
+// The Send button's words in a span, so a long name ends in "…" inside the button instead of spilling over Record again.
+const sendLabel = (text) => $('#sendBtn').replaceChildren(h('span', {}, text));
+
 async function load() {
   const user = await requireLogin(); // friends log in, then their name is already filled in
   if (!user) return;
@@ -68,15 +117,27 @@ async function load() {
   if (itemPick()) itemStyle = { type: itemPick().key('', count) };
   first = t.callName(gift.recipient);
   document.title = t.inviteTitle(first);
-  $('#invitedBy').textContent = `From ${gift.organizer}`;
-  $('#inviteTitle').textContent = t.inviteTitle(first);
+  $('#invitedBy').textContent = `For ${first}`;
+  $('#inviteTitle').textContent = `Say something for ${first}`;
+  // a long name (a couple's full names) gets a smaller title, so its longest word still fits on one line
+  $('#inviteTitle').classList.toggle('long', Math.max(...first.split(/\s+/).map((w) => w.length)) > 9);
   $('#startBtn').innerHTML = icon.mic(48);
   $$('[data-private]').forEach((p) => { p.innerHTML = icon.lock(14); p.append(` Only you and ${first} can hear this voice.`); });
-  $('#recEyebrow').textContent = `For ${first}`;
   $('#name').value = user.name;
   $('#signedIn').textContent = `Logged in as ${user.email}`;
   $('#signedIn').hidden = false;
-  showScreen('invite');
+  block('loading').hidden = true; // the top of the one page; the blocks under it start hidden
+  block('invite').hidden = false;
+  topGift();
+}
+
+// The gift at the top: a small sticker, lit with the voices so far, standing still (no live scene up here).
+function topGift() {
+  const host = $('#topGift');
+  host.textContent = '';
+  const s = createScene(host, gift);
+  s.setCandles(Math.max(1, count), { spots: Math.max(1, count) });
+  s.lightAll();
 }
 
 // ---------- invite → record ----------
@@ -100,7 +161,7 @@ $('#inviteForm').addEventListener('submit', async (e) => {
 function syncConsent() {
   const ok = $('#consent').checked;
   $('#startBtn').classList.toggle('waiting', !ok);
-  $('#micHint').textContent = ok ? `Tap to record · up to ${MAX_RECORDING_SEC} seconds` : 'Tick the box above, then tap to record';
+  $('#micHint').textContent = ok ? `Tap to record · up to ${clock(MAX_RECORDING_SEC)} · in Indonesian` : 'Tick the box above, then tap to record';
   if (ok) { err($('#inviteError'), ''); $('#consent').closest('.check').classList.remove('nudge'); }
 }
 $('#consent').addEventListener('change', syncConsent);
@@ -153,7 +214,7 @@ async function beginRecording() {
   } catch (e) {
     return showMicHelp(e);
   }
-  showScreen('record');
+  showBlock('record', { scroll: false }); // in place: the stop button takes the mic's spot, the page does not move
 }
 
 function showMicHelp(e) {
@@ -175,14 +236,14 @@ async function finishRecording() {
   if (speechRec) { try { speechRec.stop(); } catch {} speechRec = null; }
   recorded = await r.stop();
   if (recorded.durationSec < 1) {
-    err($('#inviteError'), 'That was too short. Please record again.');
-    return showScreen('invite');
+    resetBlocks();
+    return err($('#inviteError'), 'That was too short. Please record again.');
   }
   await upload();
 }
 
 async function upload() {
-  showScreen('uploading');
+  showBlock('uploading');
   try {
     const qs = new URLSearchParams({ slug, name: $('#name').value.trim(), consent: '1' });
     if (speechHint) qs.set('hint', speechHint);
@@ -208,14 +269,14 @@ async function upload() {
     $('#ownDur').textContent = clock(Math.round(recorded.durationSec));
     $('#againBtn').innerHTML = icon.redo(15);
     $('#againBtn').append(h('span', {}, 'Record again'));
-    $('#sendBtn').textContent = `Send to ${first}`;
+    sendLabel(`Send to ${first}`);
     setupPlayer();
     buildTwist();
-    showScreen('caption');
+    showBlock('caption');
     refreshTypoStudio();
   } catch (e) {
+    resetBlocks();
     err($('#inviteError'), e.message);
-    showScreen('invite');
   }
 }
 
@@ -563,7 +624,7 @@ $('#againBtn').addEventListener('click', async () => {
     api('/api/message', { method: 'DELETE', json: { slug: slug, id: sent.id, token: sent.token } }).catch(() => {});
     sent = null;
   }
-  await beginRecording();
+  resetBlocks(); // back to the mic: they tap it when they're ready
 });
 
 $('#sendBtn').addEventListener('click', async () => {
@@ -573,7 +634,7 @@ $('#sendBtn').addEventListener('click', async () => {
   refreshTypoStudio();
   const btn = $('#sendBtn');
   btn.disabled = true;
-  btn.textContent = 'Sending…';
+  sendLabel('Sending…');
   try {
     const res = await api('/api/message', { method: 'PATCH', json: { slug, id: sent.id, token: sent.token, text, mood, candle: isCake() ? candleStyle : null, flower: t.scene === 'bouquet' ? flowerStyle : null, lantern: t.scene === 'lanterns' ? lanternStyle : null, dish: t.scene === 'tumpeng' ? dishStyle : null, item: itemPick() ? itemStyle : null } });
     sentDone = true;
@@ -584,7 +645,7 @@ $('#sendBtn').addEventListener('click', async () => {
     err($('#capError'), e.message);
   } finally {
     btn.disabled = false;
-    btn.textContent = `Send to ${first}`;
+    sendLabel(`Send to ${first}`);
   }
 });
 
@@ -593,16 +654,8 @@ async function showDone() {
   // the count may be up to 30 s old (/api/gift is cached), so never show fewer than before plus this one
   try { n = Math.max(n, (await api(`/api/gift?slug=${encodeURIComponent(slug)}`)).count); } catch {}
   $('#doneLead').textContent = `It stays a secret until ${gift.organizer} sends ${first} the gift.`;
-  $('#doneTitle').textContent = t.doneTitle;
-  $('#doneCake').textContent = '';
-  const c = createScene($('#doneCake'), gift);
-  const styles = [];
-  styles[n - 1] = candleStyle;
-  const flowers = [], lanterns = [], dishes = [], items = [], names = [];
-  flowers[n - 1] = flowerStyle; lanterns[n - 1] = lanternStyle; dishes[n - 1] = dishStyle; items[n - 1] = itemStyle; names[n - 1] = $('#name').value.trim();
-  c.setCandles(n, { spots: n, styles, flowers, lanterns, dishes, items, names });
-  c.lightAll();
-  c.mark(n - 1);
+  $('#doneTitle').textContent = t.doneTitle; // no scene of its own: the live one above shows their item, circled
+  seenScene?.mark(count);
   $('#doneCount').textContent = t.doneCount(n);
   const card = $('#asrThanksCard');
   if (card) {
@@ -615,7 +668,7 @@ async function showDone() {
       card.hidden = true;
     }
   }
-  showScreen('done');
+  showBlock('done');
 }
 
 load();

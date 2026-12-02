@@ -187,6 +187,114 @@ await p.waitForSelector('[data-screen="me"]:not([hidden])');
   if (!r.back) errors.push('/account: no back link to /');
 }
 
+// ---------- Task 3: the friend's page is one page: the voice and its words appear under the mic ----------
+{
+  // a wedding cake (full name, the candle twist) for a couple with a 40-character name
+  const recipient = 'Anastasia Kusumawardani & Bayu Prasetiyo';
+  if (recipient.length !== 40) errors.push(`task 3: the long name is ${recipient.length} characters`);
+  const g = await (await fetch(`${BASE}/api/gifts`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie },
+    body: JSON.stringify({ recipient, organizer: 'Lia', occasion: 'wedding', verifyPin: '1234', cake: { family: 'cake', shape: 'classic' } })
+  })).json();
+  const fctx = await browser.newContext(phone);
+  const f = await fctx.newPage();
+  f.on('pageerror', (e) => errors.push('friend pageerror: ' + e.message));
+  f.on('console', (m) => { if (m.type() === 'error' && !/fonts\.g|Failed to load resource: net::ERR/.test(m.text())) errors.push('friend console: ' + m.text()); });
+  const fshot = (name) => f.screenshot({ path: `${OUT}look-${name}.png` });
+  const sideways = async (when) => {
+    const r = await f.evaluate(() => {
+      const de = document.documentElement, app = document.querySelector('.app');
+      return { doc: [de.scrollWidth, de.clientWidth], app: app ? [app.scrollWidth, app.clientWidth] : null };
+    });
+    if (r.doc[0] > r.doc[1] || (r.app && r.app[0] > r.app[1])) errors.push(`/g/ ${when}: the page scrolls sideways ${JSON.stringify(r)}`);
+  };
+  const box = (sel) => f.evaluate((s) => { const el = document.querySelector(s); if (!el || !el.getClientRects().length) return null; const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; }, sel);
+  const shown = (sel) => f.evaluate((s) => { const el = document.querySelector(s); return !!el && !el.closest('[hidden]') && el.getClientRects().length > 0; }, sel);
+  const recordOnce = async () => {
+    await f.click('#startBtn');
+    await f.waitForSelector('[data-screen="record"]:not([hidden])');
+    await f.waitForTimeout(2200);
+    return f.click('#stopBtn');
+  };
+
+  try {
+  await f.goto(`${BASE}/g/${g.slug}`);
+  await f.waitForSelector('#devLoginBtn');
+  await f.fill('#devName', 'Rani');
+  await f.fill('#devEmail', `rani.look.${RUN}@example.com`);
+  await f.click('#devLoginBtn');
+  await f.waitForSelector('[data-screen="invite"]:not([hidden])');
+  await f.waitForTimeout(800);
+  {
+    const r = await f.evaluate(() => ({
+      title: document.querySelector('#inviteTitle')?.textContent,
+      blocks: ['record', 'uploading', 'caption', 'done'].filter((n) => !document.querySelector(`[data-screen="${n}"]`)?.hidden),
+      scenes: document.querySelectorAll('.stage-wrap').length,
+      doneCake: !!document.querySelector('#doneCake')
+    }));
+    if (!/^Say something for /.test(r.title || '')) errors.push(`/g/: the title reads "${r.title}"`);
+    if (r.blocks.length) errors.push(`/g/: blocks shown before recording: ${r.blocks}`);
+    if (r.doneCake) errors.push('/g/: #doneCake is still there');
+  }
+  await sideways('top');
+  await fshot('friend-top');
+  await f.check('#consent');
+  await f.click('#startBtn');
+  await f.waitForSelector('[data-screen="record"]:not([hidden])');
+  await f.waitForTimeout(2200);
+  if (!(await shown('[data-screen="invite"]'))) errors.push('/g/ recording: the invite block is hidden');
+  if (await shown('#startBtn')) errors.push('/g/ recording: the mic button is still shown next to the stop button');
+  await sideways('recording');
+  await fshot('friend-recording');
+  await f.click('#stopBtn');
+  await f.waitForSelector('[data-screen="caption"]:not([hidden])', { timeout: 15000 });
+  await f.waitForTimeout(900);
+  {
+    const inv = await box('[data-screen="invite"]'), cap = await box('[data-screen="caption"]');
+    if (!inv) errors.push('/g/ caption: the invite block is hidden');
+    else if (!cap || !(cap.top >= inv.bottom - 1)) errors.push(`/g/ caption: the caption card is not below the invite (${JSON.stringify({ inv, cap })})`);
+    const ta = await box('#captionText'), send = await box('#sendBtn');
+    if (!ta || !send || !(send.top > ta.bottom)) errors.push(`/g/ caption: Send is not below the words (${JSON.stringify({ ta, send })})`);
+    if (await shown('[data-screen="uploading"]')) errors.push('/g/ caption: the uploading card is still shown');
+    const scenes = await f.evaluate(() => document.querySelectorAll('#seenScene .stage-wrap').length);
+    if (scenes !== 1) errors.push(`/g/ caption: ${scenes} live scenes in #seenScene`);
+  }
+  await sideways('caption');
+  await fshot('friend-caption');
+  await f.evaluate(() => document.querySelector('#sendRow').scrollIntoView({ block: 'end' }));
+  await f.waitForTimeout(300);
+  await fshot('friend-send');
+  // Record again: the voice goes, back to the mic
+  await f.click('#againBtn');
+  await f.waitForTimeout(700);
+  if (await shown('[data-screen="caption"]')) errors.push('/g/ record again: the caption card is still shown');
+  if (!(await shown('#startBtn'))) errors.push('/g/ record again: the mic button is not back');
+  {
+    const r = await box('#startBtn');
+    if (!r || r.top < 0 || r.bottom > 844) errors.push(`/g/ record again: the mic is not in view ${JSON.stringify(r)}`);
+  }
+  await recordOnce();
+  await f.waitForSelector('[data-screen="caption"]:not([hidden])', { timeout: 15000 });
+  await f.fill('#captionText', 'Selamat menempuh hidup baru, semoga bahagia selalu.');
+  await f.click('#sendBtn');
+  await f.waitForSelector('[data-screen="done"]:not([hidden])', { timeout: 15000 });
+  await f.waitForTimeout(900);
+  {
+    const r = await f.evaluate(() => ({ ro: document.querySelector('#captionText').hasAttribute('readonly') }));
+    if (!r.ro) errors.push('/g/ done: the words can still be edited');
+    if (await shown('#againBtn')) errors.push('/g/ done: Record again is still shown');
+    if (await shown('#sendBtn')) errors.push('/g/ done: Send is still shown');
+    if (await shown('#twist')) errors.push('/g/ done: the twist is still shown');
+    if (!(await shown('[data-screen="invite"]')) || !(await shown('[data-screen="caption"]'))) errors.push('/g/ done: the blocks above are gone');
+    const cap = await box('[data-screen="caption"]'), done = await box('[data-screen="done"]');
+    if (!cap || !done || !(done.top >= cap.bottom - 1)) errors.push(`/g/ done: the done card is not below the caption card ${JSON.stringify({ cap, done })}`);
+  }
+  await sideways('done');
+  await fshot('friend-done');
+  } catch (e) { errors.push(`/g/ one page: ${e.message.split('\n')[0]}`); await fshot('friend-failed').catch(() => {}); }
+  await fctx.close();
+}
+
 await browser.close();
 console.log('ERRORS', errors.length ? errors : 'none');
 process.exitCode = errors.length ? 1 : 0;

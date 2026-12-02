@@ -633,6 +633,57 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .meter i { background: var(--orange); border-radius: 999px; }
 .recbtn { background: var(--orange); color: var(--ink); border: 0; box-shadow: 0 0 0 12px rgba(255, 90, 31, 0.18), 0 20px 36px -18px rgba(255, 90, 31, 0.8); }
 
+/* One page (2026-12-02): the mic stays on top; recording happens in place, then the voice, its words and "done"
+   appear under it as blocks, in one scroll column */
+.record-page .app > section { flex: none; }
+.record-page .app > [data-screen="invite"] { gap: 0; }
+.record-page .calm-page { gap: 16px; }
+.record-page .calm-title { font-size: clamp(28px, 8.4vw, 34px); overflow-wrap: anywhere; }
+.record-page .calm-title.long { font-size: 24px; }
+.for-pill b { overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+.for-pill .rec-dot { display: none; flex: none; animation: vg-recdot 1.2s ease-in-out infinite; }
+.for-pill.recording .rec-dot { display: block; }
+/* the gift at the top: a small sticker, lit but still */
+.friend-gift { width: min(48%, 176px); margin: -4px auto -6px; pointer-events: none; }
+.friend-gift, .friend-gift * { animation: none !important; transition: none !important; }
+.record-page #micHint[hidden] { display: none; }
+/* recording: the stop button sits where the mic was (same size, same place), the time and level under it */
+.rec-inline { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.rec-inline .recbtn { width: 116px; height: 116px; margin: 22px auto 18px; border-radius: 50%; }
+.rec-inline .timer { font-size: 56px; line-height: 1; margin-top: 4px; }
+.rec-inline .rec-progress { margin: 8px auto 4px; }
+.rec-inline .meter { height: 64px; overflow: hidden; }
+.rec-inline .meter i { max-height: 100%; }
+/* the privacy line: the lock sits with the words, also when a long name wraps them */
+.record-page .private-note { display: block; text-align: center; text-wrap: pretty; }
+.record-page .private-note .ico { display: inline-block; vertical-align: -2px; margin-right: 4px; }
+/* the blocks under the mic */
+.friend-block { margin-top: 22px; scroll-margin-top: 12px; }
+@media (min-width: 520px) { .friend-block { scroll-margin-top: 52px; } } /* clear of the phone frame's notch */
+.friend-block.surface { padding: 18px 16px; border-radius: 24px; gap: 18px; }
+.friend-block .loading { min-height: 120px; }
+.friend-block .pick-row { margin-inline: -16px; }
+.check-head { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
+.check-head .display { font-size: 22px; margin: 0; }
+.record-page .friend-block .seen-label { margin: 0; color: var(--mute); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; overflow-wrap: anywhere; }
+.record-page .friend-block .birthday-player { padding: 0; }
+.record-page .friend-block .caption-editor { margin-top: 12px; }
+.send-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px; }
+.send-row .btn { width: 100%; min-width: 0; padding-inline: 10px; font-size: 14px; gap: 6px; }
+.send-row .btn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.send-row[hidden], .record-page #twist[hidden] { display: none; }
+/* sent: the words stay, read-only */
+.friend-block.sent #captionText { box-shadow: inset 0 0 0 1.5px var(--ink-3); }
+.friend-block.sent .edit-badge, .friend-block.sent .caption-edit-hint { display: none; }
+.done-card {
+  align-items: center; gap: 12px !important; padding: 26px 18px 22px; border-radius: 24px; text-align: center;
+  background: radial-gradient(120% 90% at 50% 0%, rgba(255, 90, 31, 0.32), transparent 70%), var(--ink-2);
+}
+.done-card .display { font-size: 26px; margin: 0; overflow-wrap: anywhere; }
+.done-card .calm-tip, .done-card #doneLead { color: var(--soft); text-align: center; }
+.done-card .diff-line { text-align: left; background: var(--ink); }
+.done-card .btn { margin-top: 6px; width: 100%; }
+
 /* Check your words: the voice and its words, as the recipient will see them */
 .record-page .seen-clip { gap: 14px; }
 :is(.reveal-page, .record-page) .birthday-player {
@@ -673,7 +724,7 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 
 /* The twist: no box. Two icon tabs, then round tiles you tap */
 .twist { flex-direction: column; gap: 12px; padding: 0; background: transparent; }
-.twist-head { display: flex; align-items: baseline; justify-content: space-between; }
+.twist-head { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; }
 .twist-head b { font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 18px; text-transform: uppercase; }
 .twist-head small { font-weight: 700; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mute); }
 .twist-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; border-radius: 999px; background: var(--ink-2); }

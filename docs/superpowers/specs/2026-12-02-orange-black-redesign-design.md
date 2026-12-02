@@ -56,7 +56,7 @@ and fixes. The redesign must keep the "check your words" step obvious and in the
   `meta theme-color` = ink on every page (`applyTheme` sets ink instead of the occasion colour).
 - **Signature shape:** the orange→amber circle with sound-wave spikes on the left and right (SVG, from the mockup)
   sits behind the gift in the home hero and on the friend's page. Used sparingly, not on every screen.
-- **Components:** primary button = orange pill, white text; secondary = transparent pill with a 1.5 px ink-3 ring;
+- **Components:** primary button = orange pill, **ink (black) text** (6.3:1; white was 3.1:1; decided 2026-12-02); secondary = transparent pill with a 1.5 px ink-3 ring;
   round icon buttons on ink-3; chips = dark pills with a coloured ring and a round icon on the left (Bloco's
   category pills); surfaces = ink-2 with 18–22 px radius, no borders, no shadows; sheets = ink-2, top radius 26 px.
   The slide button (`swipeButton()`) becomes an orange track with a paper knob.
@@ -65,6 +65,9 @@ and fixes. The redesign must keep the "check your words" step obvious and in the
 - **Gifts stay cute stickers** (warm brown outline, faces). On black, every scene must read: the rules in
   `soft.css` for "plain page, no backdrop" (dark strings, brown names, no stars) are **inverted** — with no backdrop
   the stage is night: light strings, paper-coloured names, stars allowed. The wooden backdrop frame stays.
+  **Every gift stands in a soft orange glow** (a radial warm light behind it on the stage, no card, no edge;
+  decided 2026-12-02) so dark outlines and dark cakes (black forest, chocolate) still read on black. This replaces
+  the old rule "no colour behind a gift" for the plain stage. A picked backdrop (wooden frame) needs no glow.
 
 ## Pages
 ### Home `/` (`index.html`)
@@ -150,7 +153,10 @@ Restyle only (inherits tokens).
   requests, same fields, same rules) and runs `tests/e2e.mjs` (must print `ERRORS none`), plus screenshots at
   390 × 844 of every gift family on black.
 
-## Calls made after the builder check (Claude's, correctable)
+## Calls made after the builder check
+- Revallo (2026-12-02): orange glow behind every gift (1A); ink text on orange buttons (2A).
+
+Claude's, correctable:
 - Friend page: one live scene only (in the caption card); top and done card use no live scene. Keeps phones light
   and puts the twist picks right under the drawing they change.
 - Footer: no Help/Privacy links (no such pages; no new content invented).

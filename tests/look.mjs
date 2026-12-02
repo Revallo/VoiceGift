@@ -317,6 +317,62 @@ await p.waitForSelector('[data-screen="me"]:not([hidden])');
   await fctx.close();
 }
 
+// ---------- Task 4: Create + Customize ----------
+{
+  await p.goto(`${BASE}/new?occasion=birthday&gift=cake`);
+  await p.waitForSelector('#recipient');
+  await p.waitForTimeout(800);
+  const q = () => p.evaluate(() => {
+    const vis = (el) => !!el && el.getClientRects().length > 0;
+    const cs = (el) => (el ? getComputedStyle(el) : null);
+    const titles = [...document.querySelectorAll('.make-step')].filter(vis);
+    const on = document.querySelector('#occasions .on');
+    const slide = document.querySelector('#createBtn');
+    return {
+      titles: titles.map((t) => cs(t).fontFamily),
+      ring: on ? cs(on).boxShadow + ' | ' + cs(on).borderColor : null,
+      track: slide ? cs(slide).backgroundColor : null,
+      body: cs(document.body).backgroundColor,
+      doc: [document.documentElement.scrollWidth, document.documentElement.clientWidth]
+    };
+  });
+  const a = await q();
+  if (a.titles.length < 3) errors.push('/new: step titles missing');
+  for (const f of a.titles) if (!/^"?Archivo"?/.test(f)) errors.push(`/new: step title font ${f}`);
+  if (!a.ring || !a.ring.includes('255, 90, 31')) errors.push(`/new: picked occasion has no orange ring (${a.ring})`);
+  if (a.track !== ORANGE) errors.push(`/new: slide track is not orange (${a.track})`);
+  const tiles = await p.$$('#occasions > *');
+  if (tiles.length > 3) { await tiles[3].click(); await p.waitForTimeout(500); }
+  const b = await q();
+  if (b.body !== a.body) errors.push(`/new: body background changed with the occasion ${a.body} -> ${b.body}`);
+  if (b.doc[0] > b.doc[1]) errors.push('/new: scrolls sideways');
+  await shot('new-top');
+  await p.evaluate(() => { document.querySelector('#createBtn').scrollIntoView({ block: 'end' }); });
+  await p.waitForTimeout(300);
+  await shot('new-bottom');
+  // Customize: dark round icon tabs, orange when active
+  await p.goto(`${BASE}/new?occasion=birthday&gift=cake`);
+  await p.waitForSelector('#recipient');
+  await p.evaluate(() => { const b = [...document.querySelectorAll('button,a')].find((e) => /customi[sz]e/i.test(e.textContent) && e.getClientRects().length); if (b) b.click(); });
+  await p.waitForSelector('[data-screen="decorate"]:not([hidden])');
+  await p.waitForTimeout(900);
+  const tabsSel = '#toolTabs .tool-tab';
+  const tabs = await p.evaluate((sel) => [...document.querySelectorAll(sel)].map((e) => {
+    const c = getComputedStyle(e); return { bg: c.backgroundColor, color: c.color, on: e.classList.contains('on') };
+  }), tabsSel);
+  if (tabs.length < 8) errors.push(`customize: only ${tabs.length} icon tabs found`);
+  const act = tabs.filter((t) => t.on);
+  if (act.length !== 1 || act[0].bg !== ORANGE || act[0].color !== INK) errors.push(`customize: active tab is not orange with ink ${JSON.stringify(act)}`);
+  for (const t of tabs.filter((t) => !t.on)) if (t.bg === 'rgba(0, 0, 0, 0)' || t.bg === ORANGE) errors.push(`customize: idle tab is not a dark button ${t.bg}`);
+  await shot('customize-style');
+  for (const [i, name] of [[1, 'tool2'], [tabs.length - 3, 'tool3']]) {
+    await p.evaluate(([sel, n]) => document.querySelectorAll(sel)[n]?.click(), [tabsSel, i]);
+    await p.waitForTimeout(500);
+    await shot('customize-' + name);
+  }
+  if (await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) errors.push('customize: scrolls sideways');
+}
+
 await browser.close();
 console.log('ERRORS', errors.length ? errors : 'none');
 process.exitCode = errors.length ? 1 : 0;

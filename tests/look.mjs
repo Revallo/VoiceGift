@@ -124,9 +124,28 @@ await visibleH1();
       word: vis(document.querySelector('.site-foot .word')),
       avatar: vis(bar?.querySelector('a[href="/account"]')),
       sticky: bar ? getComputedStyle(bar).position : null,
-      burst: vis(document.querySelector('[data-screen="home"] .burst .stage-wrap'))
+      burst: vis(document.querySelector('[data-screen="home"] .burst .stage-wrap')),
+      logo: (() => { // the wordmark in the bar: one line, nothing drawn over it (no ring, no icon)
+        const a = bar?.querySelector('a[href="/"]');
+        if (!a) return null;
+        const range = document.createRange();
+        range.selectNodeContents(a);
+        const r = range.getBoundingClientRect(), y = r.top + r.height / 2; // the text itself, not the link's box
+        const lines = new Set([...range.getClientRects()].map((q) => Math.round(q.top / 4))).size;
+        const xs = [r.left + 3, r.left + r.width / 2, r.right - 3];
+        const cs = getComputedStyle(a);
+        const ring = cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(cs.borderTopWidth) > 0 || cs.boxShadow !== 'none' || cs.backgroundImage !== 'none';
+        return { text: a.textContent, h: r.height, lines, ring, covered: xs.filter((x) => !a.contains(document.elementFromPoint(x, y))).length };
+      })()
     };
   });
+  if (!r.logo) errors.push('home: no logo link in the top bar');
+  else {
+    if (r.logo.text !== 'VOICE●GIFT') errors.push(`home: the logo reads "${r.logo.text}"`);
+    if (!(r.logo.h < 40) || r.logo.lines > 1) errors.push(`home: the logo is ${Math.round(r.logo.h)}px tall on ${r.logo.lines} lines, not one line`);
+    if (r.logo.ring) errors.push('home: the logo has a ring or a fill behind it');
+    if (r.logo.covered) errors.push(`home: something is drawn over the logo at ${r.logo.covered} of 3 points`);
+  }
   if (r.nav) errors.push('home: a .bottom-nav is still there');
   if (!r.gifts) errors.push('home: no #gifts list');
   if (!r.word) errors.push('home: no .site-foot .word wordmark');

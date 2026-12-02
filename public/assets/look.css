@@ -483,8 +483,10 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
   background: rgba(11, 10, 9, 0.9); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 }
 @media (min-width: 520px) { .home-bar { margin: -8px -18px -8px; padding: 8px 18px; } }
+/* one line: VOICE, a small orange dot, GIFT (app.css has an older .home-brand with a gap; no ring, no icon here) */
 .home-brand {
-  display: inline-block; font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 17px; letter-spacing: -0.01em;
+  display: inline-block; flex: 0 1 auto; min-width: 0; gap: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+  font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 17px; line-height: 1; letter-spacing: -0.01em;
   color: var(--paper); text-decoration: none; white-space: nowrap;
 }
 .home-brand span { color: var(--orange); }

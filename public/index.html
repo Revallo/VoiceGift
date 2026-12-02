@@ -92,7 +92,7 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
   </section>
 </main>
 <script type="module">
-import { $, h, api, icon, showScreen, initials, openSheet, closeSheet, toast } from '/assets/common.js';
+import { $, h, icon, showScreen, initials, openSheet, closeSheet, toast } from '/assets/common.js';
 import { noteCard, markRead, stopNoteVoice } from '/assets/thanksnote.js';
 import { me, logOut } from '/assets/auth.js';
 import { renderGifts, renderThanks } from '/assets/mine.js';
@@ -111,10 +111,11 @@ else {
   drawGifts(name);
   peekCarousel($('#giftCarousel'), $('#giftCarousel').children[0]);
   // One request at a time: the first read of a new account fills in its lists in user.json, and two at once could clash.
-  renderThanks($('#thanksArchive'), $('#thanksSec'))
-    .then(() => renderGifts($('#gifts')))
-    .then(() => { if (location.hash === '#gifts') $('#giftsSec').scrollIntoView({ block: 'start' }); }) // /gifts and old links land here
-    .then(showThanks);
+  renderThanks($('#thanksArchive'), $('#thanksSec')).then(async (thanks) => {
+    await renderGifts($('#gifts'));
+    if (location.hash === '#gifts') $('#giftsSec').scrollIntoView({ block: 'start' }); // /gifts and old links land here
+    showThanks(thanks);
+  });
 }
 
 // A quick start drawn live and lit, made out to this person.
@@ -182,8 +183,7 @@ $('#openForm').addEventListener('submit', (e) => {
 });
 
 // A new thank-you pops up once, here. After it's closed it waits under Thank-you on this page for 7 days, then it's gone.
-async function showThanks() {
-  const { thanks = [] } = await api('/api/account?thanks=1').catch(() => ({}));
+function showThanks(thanks) {
   const fresh = thanks.filter((n) => !n.read).reverse(); // oldest first
   const next = () => {
     const n = fresh.shift();

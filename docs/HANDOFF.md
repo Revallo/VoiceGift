@@ -16,8 +16,10 @@ The 3D work is **in progress**, not a finished redesign.
   scene integration in `themes.js`, CSS, screenshot harness and approved cake prototype.
 - `public/assets/gift-box-3d.js` is ONLY a smoke-test placeholder: a red box and a ball per voice.
   Replace it with the real model. It does not implement customization, all item states or finales.
-- The other seven model files are absent at this handoff. The integration already references them;
-  missing models use the existing 2D fallback and can produce failed module requests in browser logs.
+- The other seven model files are absent at this handoff. **3D is switched on per gift** by `MODELS_READY` in
+  `themes.js` (empty at this handoff, so the live site is all 2D and requests no model files): when a model is
+  finished and checked, add its scene key (`cake`, `tumpeng`, `bouquet`, `lanterns`, `lixi`, `krathong`, `giftbox`,
+  `xmastree`). To preview a model before that, add it locally only.
 - The home hero's CSS 3D gift (`hero-gift.js`) is separate from these eight gift models.
 
 Read `AImustRead.md`, `CLAUDE.md`, `ide.md`, this handoff, then:

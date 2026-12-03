@@ -10,7 +10,7 @@
    picked (Night, Sunset…, stage.js setBackdrop) makes it a rounded scene. */
 .stage-wrap { border: 0; border-radius: 0; background: none; box-shadow: none; }
 .stage-wrap:not(.with-backdrop) .glow { display: none; } /* its big soft light would show the old box's edges */
-/* A picked backdrop and the river's own night sit in a wooden frame (see the end of this file, 2026-12-01). */
+/* A picked backdrop and the river's own night: plain rounded corners, no frame, no fade (end of this file, 2026-12-03). */
 /* Every gift stands in a soft orange glow (2026-12-02, replacing "no colour behind a gift"): a warm light on the black
    page, no card, no edge (closest-side fades out exactly at the stage's sides). A picked backdrop needs none (and the
    river paints its own night over the whole stage, so its glow never shows). */
@@ -174,19 +174,5 @@
   background: linear-gradient(90deg, #F3E6CF, #D9BF95 60%, #B99A6C); box-shadow: 0 0 0 1px rgba(91, 58, 41, 0.35); }
 .topper-pick::after { content: ''; position: absolute; left: 50%; bottom: -2px; width: 12px; height: 5px; margin-left: -6px; border-radius: 50%; background: radial-gradient(closest-side, rgba(70, 30, 20, 0.3), transparent); }
 
-/* A picked backdrop sits in a wooden picture frame (2026-12-01; it used to fade out at the edges) */
+/* A picked backdrop (and the river's night) is a plain rounded picture: no frame, no blurry edge (2026-12-03) */
 .stage-wrap:is(.with-backdrop, :has(> .stage.krathongs)) { position: relative; border-radius: 14px; overflow: hidden; }
-.stage-wrap:is(.with-backdrop, :has(> .stage.krathongs))::after {
-  content: ''; position: absolute; inset: 0; z-index: 3; border-radius: 14px; pointer-events: none;
-  border: 12px solid transparent;
-  background:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 2px, transparent 2px 9px, rgba(0, 0, 0, 0.06) 9px 11px, transparent 11px 17px) border-box,
-    linear-gradient(135deg, #B07A45, #8A5730 45%, #A26C3C 70%, #7A4A26) border-box;
-  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0) border-box; -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0) border-box;
-  box-shadow: inset 0 0 0 1.5px #5A3518;
-}
-.stage-wrap:is(.with-backdrop, :has(> .stage.krathongs))::before {
-  content: ''; position: absolute; inset: 11px; z-index: 3; border-radius: 6px; pointer-events: none;
-  box-shadow: 0 0 0 1.5px #5A3518, inset 0 3px 10px rgba(0, 0, 0, 0.35);
-}

@@ -469,6 +469,7 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .make-step { display: flex; align-items: center; gap: 10px; margin: 14px 0 -2px; font-family: var(--display); font-stretch: 125%; font-size: 15px; font-weight: 900; letter-spacing: -0.015em; line-height: 0.92; text-transform: uppercase; color: var(--paper); }
 .make-step b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--orange); color: var(--ink); font-family: var(--display); font-size: 12px; font-weight: 900; letter-spacing: 0; }
 .make-form .make-step { margin-top: 4px; }
+.make-step .make-custom { margin-left: auto; } /* Customize: a round button at the right of "Pick a look" */
 [data-screen="who"] .kind-name { margin-top: -6px; color: var(--paper); font-size: 11px; }
 .make-actions .soft-btn { min-height: 46px; font-size: 13.5px; }
 /* "Other": the occasion the organizer types */

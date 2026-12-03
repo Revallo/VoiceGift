@@ -636,7 +636,7 @@ function startBlow() {
 
   const step = (ts) => {
     if (phase !== 'blow') return;
-    const dt = Math.min(0.05, (ts - last) / 1000);
+    const dt = Math.min(0.12, (ts - last) / 1000); // up to 0.12 s a frame: a slow phone (or a busy 3D cake) still blows out in time
     last = ts;
     let blowing = holding;
     if (analyser) {

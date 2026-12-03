@@ -133,7 +133,9 @@ const forLocal = (list) => Object.entries(list).filter(([, v]) => !v.local || v.
 // The occasions: a row of tiles. Picking one changes the words, stickers and colours, never the design.
 // Until a gift is picked, it also brings its usual gift (wedding → lanterns, Imlek → angpao tree).
 // `retired` occasions (Thank you, Just because, New business, 2026-12-01) only show when editing a gift that has one.
-const OCCASION_PHOTOS = new Set(['birthday', 'graduation', 'wedding', 'anniversary', 'lebaran', 'imlek', 'christmas', 'teacher', 'valentine', 'newyear', 'custom']);
+// Photo tiles are off (2026-12-03): no photos made by other people. Put our own photos in public/img/occasions/<key>.webp
+// and list the keys here to switch them back on.
+const OCCASION_PHOTOS = new Set([]);
 const occasionTiles = () => Object.values(OCCASIONS).filter((o) => !o.retired || o.key === state.occasion);
 $('#occasions').replaceChildren(...occasionTiles().map((o) => {
   // a real photo with the label under it (2026-12-03, public/img/occasions, credits in CREDITS.md); retired ones keep the icon

@@ -22,7 +22,8 @@
 //   event(name, args)      // 'finaleStart', 'finaleCut', 'setBend', 'reset', 'constellation'…
 //   tick(t, dt) → boolean  // animate; return true while something moves (keeps rendering)
 // }
-// ctx = { THREE, root (a Group in the scene), scene, opts, tex (texture helpers below), lights }
+// ctx = { THREE, root (a Group in the scene), scene, opts, tex (texture helpers below), lights, redraw() (ask for a new frame,
+// e.g. when a font has loaded) }
 
 const SETTERS = ['setFlavor', 'setShape', 'setAccent', 'setPattern', 'setTopper', 'setLocal', 'setName', 'setFont', 'setGreens', 'setNames',
   'setItemStyle', 'setCandleStyle', 'setFlowerStyle', 'setLanternStyle', 'setDishStyle', 'setBackdrop'];
@@ -53,6 +54,7 @@ async function engine() {
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false; // shadows are redrawn only when the gift itself changes, not for every flicker
   // a soft studio for reflections: a dim warm room with three softboxes
   const pm = new THREE.PMREMGenerator(renderer);
   const room = new THREE.Scene();
@@ -132,12 +134,16 @@ export function attach3d(api, opts, loadModel) {
   const g2 = out.getContext('2d');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  let lastDraw = 0, shapeChanged = true;
   const gift = {
     dirty: true,
     frame(t, dt) {
       if (!m || !onScreen || !wrap.isConnected) return false;
       const moving = still ? false : Boolean(m.tick?.(t, dt));
       if (!moving && !gift.dirty) return false;
+      // an animation alone (flames, sway) draws at most ~24 frames a second: light on phones
+      if (!gift.dirty && t - lastDraw < 0.04) return true;
+      lastDraw = t;
       gift.dirty = false;
       const states = readStates();
       m.sync?.(states);
@@ -160,10 +166,11 @@ export function attach3d(api, opts, loadModel) {
   function render() {
     const { renderer } = three;
     const k = Math.max(0.3, wrap.clientWidth / W);
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
     const pw = Math.max(2, Math.round(W * k * dpr)), ph = Math.max(2, Math.round(H * k * dpr));
     if (out.width !== pw || out.height !== ph) { out.width = pw; out.height = ph; }
     renderer.setSize(pw, ph, false);
+    if (shapeChanged) { renderer.shadowMap.needsUpdate = true; shapeChanged = false; }
     renderer.render(scene, camera);
     g2.clearRect(0, 0, pw, ph);
     g2.drawImage(renderer.domElement, 0, 0, pw, ph);
@@ -173,8 +180,10 @@ export function attach3d(api, opts, loadModel) {
       const el = api.candles?.[i];
       if (!a || !el) return;
       a.getWorldPosition(p).project(camera);
-      el.style.left = `${(((p.x + 1) / 2) * W - el.offsetWidth / 2).toFixed(1)}px`;
-      el.style.top = `${(((1 - p.y) / 2) * H - el.offsetHeight / 2).toFixed(1)}px`;
+      // write only real moves: writing the style is itself watched (MutationObserver), so same-value writes would loop
+      const left = `${(((p.x + 1) / 2) * W - el.offsetWidth / 2).toFixed(0)}px`, top = `${(((1 - p.y) / 2) * H - el.offsetHeight / 2).toFixed(0)}px`;
+      if (el.style.left !== left) el.style.left = left;
+      if (el.style.top !== top) el.style.top = top;
     });
     if (!wrap.classList.contains('gl-on')) wrap.classList.add('gl-on');
   }
@@ -183,16 +192,16 @@ export function attach3d(api, opts, loadModel) {
   for (const name of SETTERS) {
     if (typeof api[name] !== 'function') continue;
     const orig = api[name].bind(api);
-    api[name] = (...args) => { const r = orig(...args); if (m) { m.set?.(name, args); gift.dirty = true; wake(); } else pending.push([name, args]); return r; };
+    api[name] = (...args) => { const r = orig(...args); if (m) { m.set?.(name, args); gift.dirty = true; shapeChanged = true; wake(); } else pending.push([name, args]); return r; };
   }
   if (typeof api.setCandles === 'function') {
     const orig = api.setCandles.bind(api);
-    api.setCandles = (n, o = {}) => { const r = orig(n, o); if (m) { anchors = m.items(n, o) || []; gift.dirty = true; wake(); } else pending.push(['setCandles', [n, o]]); return r; };
+    api.setCandles = (n, o = {}) => { const r = orig(n, o); if (m) { anchors = m.items(n, o) || []; gift.dirty = true; shapeChanged = true; wake(); } else pending.push(['setCandles', [n, o]]); return r; };
   }
   for (const name of EVENTS) {
     if (typeof api[name] !== 'function') continue;
     const orig = api[name].bind(api);
-    api[name] = (...args) => { const r = orig(...args); if (m) { m.event?.(name, args); gift.dirty = true; wake(); } return r; };
+    api[name] = (...args) => { const r = orig(...args); if (m) { m.event?.(name, args); gift.dirty = true; shapeChanged = true; wake(); } return r; };
   }
   // item states change through itemStates (classes) and the voice level (--lvl): watch them
   const mo = new MutationObserver(() => { gift.dirty = true; wake(); });
@@ -221,7 +230,7 @@ export function attach3d(api, opts, loadModel) {
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
-    m = model({ THREE, root, scene, opts, tex: eng.tex, lights: { key, fill, ground } });
+    m = model({ THREE, root, scene, opts, tex: eng.tex, lights: { key, fill, ground }, redraw: () => { gift.dirty = true; wake(); } });
     const view = m.view || { fov: 30, position: [0, 2.4, 5.6], target: [0, 1, 0] };
     camera = new THREE.PerspectiveCamera(view.fov, W / H, 0.1, 80);
     camera.position.copy(v(view.position));

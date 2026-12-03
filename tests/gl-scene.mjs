@@ -15,6 +15,7 @@ p.on('pageerror', (e) => errs.push(e.message));
 p.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
 await p.route('**/gl-review', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/assets/app.css"><link rel="stylesheet" href="/assets/gifts.css"><link rel="stylesheet" href="/assets/look.css"><style>body{display:block!important;height:auto!important;overflow:visible!important;padding:12px!important}#g{display:grid;grid-template-columns:repeat(auto-fill,390px);gap:14px}.c b{font:12px sans-serif;color:#ddd}</style><main id="g"></main>' }));
 await p.goto(BASE + '/gl-review');
+await p.evaluate(() => { globalThis.__glPreview = true; }); // render models that are not switched on yet
 const report = await p.evaluate(async (items) => {
   const { createScene } = await import('/assets/themes.js');
   const out = [];

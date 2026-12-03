@@ -617,7 +617,7 @@ export const TEMPLATES = [
 // The real 3D look of each gift (gl.js, 2026-12-03): loaded only when a gift is shown, drawn over the 2D scene's logic.
 // A missing model file or no WebGL simply leaves the 2D scene. Only the models listed in MODELS_READY are switched on
 // (the live site stays 2D until a model is finished and checked): add a gift's scene key there when its model is done.
-const MODELS_READY = [];
+const MODELS_READY = ['cake'];
 const MODELS = {
   cake: () => import('./cake-3d.js'), tumpeng: () => import('./tumpeng-3d.js'), bouquet: () => import('./bouquet-3d.js'),
   lanterns: () => import('./lanterns-3d.js'), lixi: () => import('./lixi-3d.js'), krathong: () => import('./krathong-3d.js'),
@@ -630,7 +630,8 @@ export function createScene(host, gift, opts = {}) {
   const t = giftTheme(gift);
   const o = { ...opts, local: cake.local, flavor: cake.flavor || t.decorate.flavor, shape: t.style, font: cake.font, name: cake.name, dots: cake.dots, stickers: cake.stickers, accent: cake.accent, pattern: cake.pattern, topper: cake.topper, age: cake.age, backdrop: cake.backdrop, greens: cake.greens, names: gift.recipient };
   const scene = (SCENES[t.scene] || createCake)(host, o);
-  const load = MODELS_READY.includes(t.scene) ? MODELS[t.scene] : null;
+  // window.__glPreview (tests/gl-scene.mjs) previews a model that is not switched on yet
+  const load = MODELS_READY.includes(t.scene) || globalThis.__glPreview ? MODELS[t.scene] : null;
   return load ? attach3d(scene, { ...o, family: t.family, occasion: gift.occasion }, () => load().then((x) => x.model)) : scene;
 }
 

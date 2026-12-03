@@ -617,7 +617,7 @@ export const TEMPLATES = [
 // The real 3D look of each gift (gl.js, 2026-12-03): loaded only when a gift is shown, drawn over the 2D scene's logic.
 // A missing model file or no WebGL simply leaves the 2D scene. Only the models listed in MODELS_READY are switched on
 // (the live site stays 2D until a model is finished and checked): add a gift's scene key there when its model is done.
-const MODELS_READY = ['cake', 'bouquet', 'lanterns', 'xmastree', 'giftbox', 'tumpeng'];
+const MODELS_READY = ['cake', 'bouquet', 'lanterns', 'xmastree', 'giftbox', 'tumpeng', 'lixi'];
 const MODELS = {
   cake: () => import('./cake-3d.js'), tumpeng: () => import('./tumpeng-3d.js'), bouquet: () => import('./bouquet-3d.js'),
   lanterns: () => import('./lanterns-3d.js'), lixi: () => import('./lixi-3d.js'), krathong: () => import('./krathong-3d.js'),

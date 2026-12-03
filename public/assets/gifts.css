@@ -215,7 +215,7 @@
 /* The 3D gift is drawn in .gl-canvas under the items. Once it is ready (.gl-on) the 2D drawing hides, and each item
    button stays where it is (moved over its 3D item by gl.js) but shows nothing: the 3D item is what you see. */
 .gl-canvas { position: absolute; left: 0; top: 0; width: 390px; height: 340px; pointer-events: none; }
-.gl-on .scenebody > :not(.draw) { visibility: hidden; }
+.gl-on .scenebody > :not(.draw), .gl-on .stage > :not(.gl-canvas):not(.items):not(.stickers):not(.scenebody):not(.glow) { visibility: hidden; }
 .gl-on .glow { display: none; }
 .gl-on .items > * > *, .gl-on .items > *::after { opacity: 0 !important; }
 .gl-on .items > * { background: none !important; box-shadow: none !important; border-color: transparent !important; filter: none !important; }

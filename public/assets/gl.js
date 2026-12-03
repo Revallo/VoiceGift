@@ -28,7 +28,6 @@
 const SETTERS = ['setFlavor', 'setShape', 'setAccent', 'setPattern', 'setTopper', 'setLocal', 'setName', 'setFont', 'setGreens', 'setNames',
   'setItemStyle', 'setCandleStyle', 'setFlowerStyle', 'setLanternStyle', 'setDishStyle', 'setBackdrop'];
 const EVENTS = ['finaleStart', 'finaleCut', 'setBend', 'reset', 'constellation'];
-const W = 390, H = 340;
 
 let threeP = null;
 export const loadThree = () => (threeP ||= import('/assets/vendor/three.module.min.js'));
@@ -123,12 +122,14 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { fo
 export function attach3d(api, opts, loadModel) {
   if (!glWanted()) return api;
   const { stage, wrap } = api;
+  const W = api.size?.w || 390, H = api.size?.h || 340; // the scene's own stage (lanterns: 390×330)
   const layer = api.candles?.[0]?.parentElement || stage.querySelector('.items');
   const pending = []; // setter calls before the model exists
   let m = null, onScreen = true, anchors = [], three = null, camera = null, scene = null, root = null;
   const out = document.createElement('canvas');
   out.className = 'gl-canvas';
   out.setAttribute('aria-hidden', 'true');
+  Object.assign(out.style, { width: `${W}px`, height: `${H}px` });
   const body = stage.querySelector('.scenebody');
   stage.insertBefore(out, body);
   const g2 = out.getContext('2d');

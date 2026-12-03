@@ -50,11 +50,13 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
         <a class="btn" href="/new" id="makeGift"><span>Make a gift</span></a>
         <button type="button" class="btn ghost" id="openToggle" aria-haspopup="dialog"><i id="openIco"></i><span>Open a gift</span></button>
       </div>
+      <!-- the hero fills the first screen; this points down to the templates (2026-12-03) -->
+      <button type="button" class="scroll-hint" id="scrollHint"><span>Templates</span><i aria-hidden="true"></i></button>
     </div>
 
     <!-- quick starts (TEMPLATES in themes.js), drawn live; slide them, tap one to start with that gift and occasion.
          Everything stays changeable on /new: any gift goes with any occasion. -->
-    <section class="home-sec" aria-labelledby="quickTitle">
+    <section class="home-sec" id="quickSec" aria-labelledby="quickTitle">
       <p class="eyebrow">Quick start</p>
       <h2 id="quickTitle">Pick a gift</h2>
       <div class="gift-carousel" id="giftCarousel"></div>
@@ -171,6 +173,17 @@ $('#openToggle').addEventListener('click', () => {
     onClose: () => { form.hidden = true; $('[data-screen="home"]').append(form); } });
   setTimeout(() => $('#openLink').focus(), 60);
 });
+
+// Each part fills a screen: measure where the hero starts and how tall the sticky bar is (they differ on a phone and in
+// the desktop frame), and let look.css size the hero and Quick start from that.
+const fitParts = () => {
+  const root = document.documentElement.style;
+  root.setProperty('--hero-top', `${$('.home-hero').getBoundingClientRect().top + scrollY}px`);
+  root.setProperty('--bar', `${$('.home-bar').getBoundingClientRect().height}px`);
+};
+fitParts();
+addEventListener('resize', fitParts);
+$('#scrollHint').addEventListener('click', () => $('#quickSec').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }));
 
 $('#footLogout').addEventListener('click', async () => {
   try { await logOut(); } catch (e) { return toast(e.message); }

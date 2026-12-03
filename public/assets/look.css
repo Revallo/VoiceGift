@@ -973,3 +973,14 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 /* A guest's home: "Log in" where the avatar would be */
 .login-pill { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; background: var(--paper); color: var(--ink); font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; }
 .login-pill:active { transform: scale(0.96); }
+/* One screen per part (2026-12-03): the hero fills the first screen under the bar, Quick start the next one;
+   the scroll snaps gently to each part and a hint at the hero's foot points down to the templates. */
+:root:has(.home-hero) { scroll-snap-type: y proximity; }
+.home-hero { min-height: calc(100svh - var(--hero-top, 84px)); justify-content: center; position: relative; padding-bottom: 64px; box-sizing: border-box; }
+#quickSec { min-height: calc(100svh - var(--bar, 60px)); justify-content: center; scroll-snap-align: start; scroll-margin-top: var(--bar, 60px); box-sizing: border-box; }
+#giftsSec { scroll-snap-align: start; }
+.scroll-hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 14px; border: 0; background: none; color: var(--paper); opacity: 0.8; cursor: pointer; font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; }
+.scroll-hint i { width: 14px; height: 14px; border-right: 3px solid var(--orange); border-bottom: 3px solid var(--orange); transform: rotate(45deg); animation: vg-hint 1.6s ease-in-out infinite; }
+.scroll-hint:hover { opacity: 1; }
+@keyframes vg-hint { 0%, 100% { translate: 0 0; } 50% { translate: 0 6px; } }
+@media (prefers-reduced-motion: reduce) { .scroll-hint i { animation: none; } }

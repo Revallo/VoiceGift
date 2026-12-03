@@ -47,6 +47,25 @@ try {
     check((await p.$eval('#makeGift', (a) => a.getAttribute('href'))) === '/new', 'logged in: Make a gift does not go to /new');
     await c.close();
   }
+  // ---------- Task 2: one screen per part, a hint down to the templates ----------
+  for (const [w, hgt] of [[390, 844], [1280, 800]]) {
+    const c = await ctx(w, hgt), p = await c.newPage();
+    await p.goto(`${BASE}/`);
+    await p.waitForSelector('#quickSec');
+    await p.waitForTimeout(800);
+    const top = await p.$eval('#quickSec', (e) => e.getBoundingClientRect().top);
+    check(top >= hgt - 2, `${w}x${hgt}: Quick start peeks into the first screen (top ${Math.round(top)})`);
+    const hint = await p.$eval('#scrollHint', (e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.bottom <= innerHeight; }).catch(() => false);
+    check(hint, `${w}x${hgt}: the scroll hint is not inside the first screen`);
+    await p.click('#scrollHint').catch(() => {});
+    await p.waitForTimeout(1200);
+    const bar = await p.$eval('.home-bar', (e) => e.getBoundingClientRect().height);
+    const after = await p.$eval('#quickSec', (e) => e.getBoundingClientRect().top);
+    check(after >= -2 && after <= bar + 6, `${w}x${hgt}: the hint did not bring Quick start up (top ${Math.round(after)}, bar ${Math.round(bar)})`);
+    const quickH = await p.$eval('#quickSec', (e) => e.getBoundingClientRect().height);
+    check(quickH >= hgt - bar - 2, `${w}x${hgt}: Quick start is shorter than a screen (${Math.round(quickH)})`);
+    await c.close();
+  }
 } finally {
   await browser.close();
 }

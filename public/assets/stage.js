@@ -94,7 +94,7 @@ export function createStage(host, W, H, cls = '') {
   host.append(wrap);
   const glow = div('glow');
   const body = div('scenebody');
-  const layer = div('', { position: 'absolute', inset: '0' }); // the items (candles, flowers, lanterns)
+  const layer = div('items', { position: 'absolute', inset: '0' }); // the items (candles, flowers, lanterns)
   stage.append(glow, body, layer);
 
   function fit() {

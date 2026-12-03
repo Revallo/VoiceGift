@@ -1,0 +1,352 @@
+<title>Realistic Cake Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@800;900&family=Inter:wght@500;700&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion (a birthday cake, but grown-up and real)
+   IDEA a bakery display: one real cake under warm light, turned by hand
+   PICTURE the WebGL cake, large, with candles that light one by one like voices
+   COLOUR night #0B0A09 ground, paper #F4EFE8 ink, Voice Gift orange #FF5A1F, warm glow
+   TYPE Archivo 900 display + Inter text (the app's own)
+   LAYOUT laptop: cake left 2/3, controls right; phone: title, cake, controls stacked */
+:root{color-scheme:dark;--bg:#0B0A09;--ink:#F4EFE8;--mute:#A79E94;--line:#2A2522;--panel:#151210;--or:#FF5A1F}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-block:clamp(16px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1{font:900 clamp(30px,5vw,48px)/1.02 Archivo,sans-serif;letter-spacing:-.02em;margin:0;text-transform:uppercase}
+.lead{color:var(--mute);margin:8px 0 0;max-width:60ch}
+.grid{display:grid;gap:20px;margin-top:20px}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,2fr) minmax(300px,1fr);align-items:start}}
+.fig{position:relative;height:min(62svh,560px);min-height:340px;border-radius:22px;overflow:hidden;background:radial-gradient(60% 55% at 50% 58%,rgba(255,90,31,.28),rgba(255,90,31,.06) 60%,transparent),#0E0C0B;touch-action:none;cursor:grab}
+.fig:active{cursor:grabbing}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hint{position:absolute;left:16px;bottom:12px;font-size:13px;color:var(--mute);pointer-events:none}
+.count{position:absolute;right:16px;top:14px;font:900 13px Archivo,sans-serif;letter-spacing:.04em;color:var(--or);text-transform:uppercase}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;display:grid;gap:16px}
+.row{display:grid;gap:8px}
+.lab{font:700 13px Inter,sans-serif;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:700 14px Inter,sans-serif;color:var(--ink);background:#201B18;border:1px solid var(--line);border-radius:999px;padding:9px 14px;min-height:40px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.chip[aria-pressed=true]{background:var(--ink);color:#111;border-color:var(--ink)}
+.chip i{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.35)}
+.chip:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+input[type=text]{font:500 16px Inter,sans-serif;color:var(--ink);background:#201B18;border:1px solid var(--line);border-radius:14px;padding:10px 14px;width:100%}
+input[type=range]{width:100%;accent-color:var(--or)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{font:800 14px Archivo,sans-serif;letter-spacing:.03em;text-transform:uppercase;border:0;border-radius:999px;min-height:48px;cursor:pointer;background:var(--or);color:#111}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid #4A413B}
+.note{font-size:13px;color:var(--mute);margin:0}
+.err{padding:24px;color:var(--ink)}
+</style>
+
+<div class="wrap">
+  <h1>Realistic cake</h1>
+  <p class="lead">Prototype untuk nomor 5: kue 3D asli dengan cahaya, bayangan, krim bertekstur, ganache mengilap, dan topping yang tertanam di krim. Geser kuenya untuk memutar.</p>
+  <div class="grid">
+    <div class="fig" id="fig"><span class="count" id="count">0 of 6 lit</span><span class="hint">Drag to turn</span></div>
+    <div class="panel">
+      <div class="row"><span class="lab">Flavour</span><div class="chips" id="flavours"></div></div>
+      <div class="row"><span class="lab">On top</span><div class="chips" id="toppings"></div></div>
+      <div class="row"><span class="lab">Chocolate drip</span><div class="chips" id="drips"></div></div>
+      <div class="row"><label class="lab" for="name">Name on the cake</label><input type="text" id="name" value="Dimas" maxlength="14" autocomplete="off"></div>
+      <div class="row"><label class="lab" for="voices">Voices (one candle each): <b id="voicesVal">6</b></label><input type="range" id="voices" min="1" max="12" value="6"></div>
+      <div class="btns"><button class="btn" id="light" type="button">Light one by one</button><button class="btn ghost" id="blow" type="button">Blow out</button></div>
+      <p class="note">Semua bentuk (buket, tumpeng, pohon, dll.) akan dibuat dengan cara yang sama kalau ini oke.</p>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script>
+{
+const fig = document.getElementById('fig');
+const FLAVOURS = {
+  strawberry: { label: 'Strawberry', cream: '#EFA3B5', pipe: '#FBE0E6', drip: '#24100A' },
+  chocolate: { label: 'Chocolate', cream: '#4A2618', pipe: '#6E432C', drip: '#F3E7D4' },
+  vanilla: { label: 'Vanilla', cream: '#F4E8D2', pipe: '#FFF8EC', drip: '#24100A' },
+  matcha: { label: 'Matcha', cream: '#B5C98A', pipe: '#E9F0D6', drip: '#F3E7D4' }
+};
+const TOPPINGS = { berries: 'Berries', truffles: 'Truffles', none: 'None' };
+const state = { flavour: 'strawberry', topping: 'berries', drip: true, name: 'Dimas', voices: 6 };
+
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+} catch (e) {
+  fig.innerHTML = '<p class="err">This browser could not start 3D (WebGL).</p>';
+}
+if (renderer) {
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+fig.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
+
+// a soft studio to reflect: a dim room with three softboxes
+{
+  const pm = new THREE.PMREMGenerator(renderer);
+  const env = new THREE.Scene();
+  env.add(new THREE.Mesh(new THREE.BoxGeometry(12, 12, 12), new THREE.MeshBasicMaterial({ color: 0x241d19, side: THREE.BackSide })));
+  const panel = (w, h, x, y, z, c, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); };
+  panel(5, 2.5, 0, 5.5, 2.5, '#ffffff', 5);
+  panel(2.5, 4, -5.5, 1.5, 1.5, '#ffd2a8', 3);
+  panel(2.5, 4, 5.5, 2, -1.5, '#ffffff', 1.6);
+  scene.environment = pm.fromScene(env, 0.04).texture;
+}
+const key = new THREE.DirectionalLight(0xfff1e0, 1.5);
+key.position.set(2.4, 5.5, 3.2);
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+key.shadow.radius = 5;
+key.shadow.bias = -0.0004;
+Object.assign(key.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 1, far: 12 });
+scene.add(key, new THREE.HemisphereLight(0xffe2c4, 0x1a1210, 0.35));
+const candleLight = new THREE.PointLight(0xffa04a, 0, 5, 2);
+scene.add(candleLight);
+
+const ground = new THREE.Mesh(new THREE.CircleGeometry(6, 64), new THREE.ShadowMaterial({ opacity: 0.38 }));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// ---------- textures drawn once ----------
+const canvasTex = (w, h, paint, repeat) => { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); } return t; };
+let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+// spatula marks round the buttercream
+const combBump = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 2) { const v = 110 + rnd() * 40; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, y, w, 1 + (rnd() * 2 | 0)); } }, [1, 1]);
+// strawberry seeds
+const seedBump = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#9a9a9a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 140; i++) { g.fillStyle = '#303030'; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 3, 4.5, 0, 0, 7); g.fill(); } });
+// candle stripes
+const stripe = (c1, c2) => canvasTex(64, 256, (g, w, h) => { g.fillStyle = c1; g.fillRect(0, 0, w, h); g.fillStyle = c2; for (let y = -w; y < h + w; y += 36) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y - 28); g.lineTo(w, y - 12); g.lineTo(0, y + 16); g.fill(); } });
+const STRIPES = [stripe('#FFF6EA', '#E8455A'), stripe('#FFF6EA', '#3F7FD9'), stripe('#FFF6EA', '#F2B124'), stripe('#FFF6EA', '#3EA06B')];
+const flameTex = canvasTex(64, 128, (g, w, h) => { const r = g.createRadialGradient(w / 2, h * 0.68, 2, w / 2, h * 0.6, h * 0.55); r.addColorStop(0, 'rgba(255,255,240,1)'); r.addColorStop(0.25, 'rgba(255,220,120,.95)'); r.addColorStop(0.55, 'rgba(255,140,40,.55)'); r.addColorStop(1, 'rgba(255,90,20,0)'); g.fillStyle = r; g.beginPath(); g.ellipse(w / 2, h * 0.62, w * 0.42, h * 0.48, 0, 0, 7); g.fill(); });
+const glowTex = canvasTex(128, 128, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(255,170,80,.55)'); r.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+
+// ---------- shapes ----------
+const lathe = (pts, seg = 128) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(Math.max(x, 0.0005), y)), seg);
+// a tier: flat top, straight side, softly rounded edges
+function tierGeo(r, h, round) {
+  const p = [[0, 0], [r - 0.02, 0]];
+  for (let i = 0; i <= 6; i++) { const a = -Math.PI / 2 + (i / 6) * (Math.PI / 2); p.push([r - 0.02 + 0.02 * Math.cos(a), 0.02 + 0.02 * Math.sin(a)]); }
+  for (let i = 0; i <= 10; i++) { const a = (i / 10) * (Math.PI / 2); p.push([r - round + round * Math.cos(a), h - round + round * Math.sin(a)]); }
+  p.push([0, h]);
+  return lathe(p);
+}
+// a piped star-tip swirl: a teardrop turned, with ridges that twist as they rise
+function rosetteGeo() {
+  const p = [];
+  for (let i = 0; i <= 28; i++) { const t = i / 28; p.push([0.085 * Math.pow(1 - t, 0.75) * (0.75 + 0.45 * Math.sin(t * Math.PI * 0.9)), t * 0.17]); }
+  const g = lathe(p, 64), pos = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); const a = Math.atan2(v.z, v.x), k = 1 + 0.17 * Math.cos(8 * a + v.y * 38); pos.setXYZ(i, v.x * k, v.y, v.z * k); }
+  g.computeVertexNormals();
+  return g;
+}
+function strawberryGeo() {
+  const p = [];
+  for (let i = 0; i <= 24; i++) { const t = i / 24; p.push([0.082 * Math.pow(Math.sin(Math.PI * (0.32 + 0.68 * t)), 0.85), t * 0.2]); }
+  return lathe(p, 40);
+}
+const ROSETTE = rosetteGeo(), BERRY = strawberryGeo();
+
+// ---------- the stand ----------
+const china = new THREE.MeshPhysicalMaterial({ color: '#F7F4EF', roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08 });
+const stand = new THREE.Mesh(lathe([[0, 0], [0.7, 0], [0.72, 0.03], [0.6, 0.06], [0.2, 0.12], [0.15, 0.32], [0.2, 0.4], [1.32, 0.43], [1.36, 0.46], [1.3, 0.48], [0, 0.47]]), china);
+stand.castShadow = stand.receiveShadow = true;
+const STAND_TOP = 0.47;
+
+const cake = new THREE.Group();
+scene.add(cake);
+cake.add(stand);
+const flames = [];
+let litCount = 0;
+
+function build() {
+  for (const c of [...cake.children]) if (c !== stand) { cake.remove(c); c.traverse?.((o) => { if (o.geometry && o.geometry !== ROSETTE && o.geometry !== BERRY) o.geometry.dispose(); }); }
+  flames.length = 0;
+  const f = FLAVOURS[state.flavour];
+  const cream = new THREE.MeshPhysicalMaterial({ color: f.cream, roughness: 0.62, sheen: 0.6, sheenColor: new THREE.Color('#ffffff'), sheenRoughness: 0.5, bumpMap: combBump, bumpScale: 0.012 });
+  const pipe = new THREE.MeshPhysicalMaterial({ color: f.pipe, roughness: 0.55, sheen: 0.5, sheenColor: new THREE.Color('#ffffff') });
+  const tiers = [{ r: 1.0, h: 0.62 }, { r: 0.68, h: 0.5 }];
+  let y = STAND_TOP;
+  const tops = [];
+  tiers.forEach((t, k) => {
+    const m = new THREE.Mesh(tierGeo(t.r, t.h, 0.045), cream);
+    m.position.y = y; m.castShadow = m.receiveShadow = true; cake.add(m);
+    // a ring of pearls piped round the foot of each tier
+    const n = Math.round((2 * Math.PI * t.r) / 0.075);
+    const pearls = new THREE.InstancedMesh(new THREE.SphereGeometry(0.036, 18, 12), pipe, n);
+    const mx = new THREE.Matrix4();
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; mx.makeTranslation(Math.sin(a) * (t.r + 0.005), y + 0.03, Math.cos(a) * (t.r + 0.005)); pearls.setMatrixAt(i, mx); }
+    pearls.castShadow = true; cake.add(pearls);
+    y += t.h;
+    tops.push({ y, r: t.r });
+  });
+  const top = tops[1], low = tops[0];
+
+  // swirls round the edge of the bottom tier's top
+  const swirl = (r, yy, n, s) => { const out = []; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + 0.2; const m = new THREE.Mesh(ROSETTE, pipe); m.position.set(Math.sin(a) * r, yy - 0.01, Math.cos(a) * r); m.scale.setScalar(s); m.rotation.y = a * 3; m.castShadow = true; cake.add(m); out.push(m); } return out; };
+  swirl(low.r - 0.12, low.y, 18, 0.95);
+
+  // the drip: a glossy cap on the top tier and drips of different lengths down its side
+  if (state.drip) {
+    const gan = new THREE.MeshPhysicalMaterial({ color: f.drip, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05 });
+    const cap = new THREE.Mesh(lathe([[0, top.y + 0.014], [top.r - 0.03, top.y + 0.016], [top.r + 0.006, top.y + 0.002], [top.r + 0.018, top.y - 0.03], [top.r + 0.012, top.y - 0.06], [top.r - 0.02, top.y - 0.07]]), gan);
+    cap.castShadow = true; cake.add(cap);
+    seed = 11;
+    const n = 26;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + rnd() * 0.1, len = 0.06 + rnd() * rnd() * 0.3, w = 0.022 + rnd() * 0.012;
+      // each drip runs out of the cap's lip, half sunk in the cream, and ends in a heavier bead
+      const d = new THREE.Mesh(new THREE.CapsuleGeometry(w, len, 6, 12), gan);
+      d.position.set(Math.sin(a) * (top.r - 0.004), top.y - 0.02 - len / 2, Math.cos(a) * (top.r - 0.004));
+      d.scale.set(1, 1, 0.7); d.rotation.y = a; d.castShadow = true; cake.add(d);
+      const bead = new THREE.Mesh(new THREE.SphereGeometry(w * 1.18, 16, 12), gan);
+      bead.position.set(Math.sin(a) * (top.r - 0.002), top.y - 0.02 - len - w * 0.2, Math.cos(a) * (top.r - 0.002));
+      bead.scale.set(1, 1.1, 0.75); bead.rotation.y = a; bead.castShadow = true; cake.add(bead);
+    }
+  }
+  // swirls round the top tier, with the toppings pressed into them
+  const crown = swirl(top.r - 0.13, top.y + (state.drip ? 0.012 : 0), 10, 0.85);
+  seed = 3;
+  if (state.topping === 'berries') {
+    const red = new THREE.MeshPhysicalMaterial({ color: '#C3122B', roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.2, bumpMap: seedBump, bumpScale: 0.006 });
+    const blue = new THREE.MeshPhysicalMaterial({ color: '#2C3866', roughness: 0.55, sheen: 1, sheenColor: new THREE.Color('#9fb0d8'), sheenRoughness: 0.6 });
+    const leaf = new THREE.MeshStandardMaterial({ color: '#3F7A2E', roughness: 0.6, side: THREE.DoubleSide });
+    crown.forEach((s, i) => {
+      if (i % 2 === 0) {
+        const b = new THREE.Mesh(BERRY, red);
+        b.position.copy(s.position).add(new THREE.Vector3(0, 0.085, 0)); // sitting in the swirl, not on it
+        b.rotation.set(0.35 + rnd() * 0.3, rnd() * 6, (rnd() - 0.5) * 0.5); b.castShadow = true; cake.add(b);
+        const cal = new THREE.Mesh(new THREE.CircleGeometry(0.055, 7), leaf); cal.position.set(0, 0.004, 0); cal.rotation.x = Math.PI / 2; b.add(cal);
+      } else {
+        for (let j = 0; j < 2; j++) { const bb = new THREE.Mesh(new THREE.SphereGeometry(0.036, 24, 18), blue); bb.position.copy(s.position).add(new THREE.Vector3((j - 0.5) * 0.05, 0.1 + j * 0.02, 0.02)); bb.castShadow = true; cake.add(bb); }
+      }
+    });
+  } else if (state.topping === 'truffles') {
+    const cocoa = new THREE.MeshStandardMaterial({ color: '#3A2216', roughness: 0.95 });
+    const gold = new THREE.MeshPhysicalMaterial({ color: '#D9A93A', metalness: 1, roughness: 0.25 });
+    crown.forEach((s, i) => { const t = new THREE.Mesh(new THREE.SphereGeometry(0.058, 28, 20), i % 3 ? cocoa : gold); t.position.copy(s.position).add(new THREE.Vector3(0, 0.12, 0)); t.castShadow = true; cake.add(t); });
+  }
+
+  // the name, piped on the side of the bottom tier (a curved layer that hugs the cream)
+  {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 256;
+    const g = c.getContext('2d');
+    g.font = '700 150px "Dancing Script", cursive'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 10; g.strokeStyle = 'rgba(0,0,0,.18)'; g.strokeText(state.name, 512, 140);
+    g.fillStyle = state.flavour === 'chocolate' ? '#F6E9D6' : '#7A2E3B'; g.fillText(state.name, 512, 132);
+    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(1.004, 1.004, 0.34, 96, 1, true, -0.75, 1.5), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.5, depthWrite: false }));
+    band.position.y = STAND_TOP + 0.33; cake.add(band);
+  }
+
+  // candles: one per voice, pushed into the cream of the top tier
+  const n = state.voices;
+  for (let i = 0; i < n; i++) {
+    const ring = n <= 7 ? [0.38] : [0.42, 0.2];
+    const inner = n <= 7 ? 0 : Math.floor(n / 3);
+    const onInner = i < inner, cnt = onInner ? inner : n - inner, j = onInner ? i : i - inner;
+    const rr = n === 1 ? 0 : onInner ? ring[1] : ring[0];
+    const a = (j / cnt) * Math.PI * 2 + (onInner ? 0.4 : 0);
+    const g = new THREE.Group();
+    g.position.set(Math.sin(a) * rr, top.y - 0.03, Math.cos(a) * rr);
+    const wax = new THREE.MeshPhysicalMaterial({ map: STRIPES[i % 4], roughness: 0.45, clearcoat: 0.3 });
+    STRIPES[i % 4].encoding = THREE.sRGBEncoding;
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.34, 24), wax); body.position.y = 0.17; body.castShadow = true;
+    const wick = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.04, 6), new THREE.MeshBasicMaterial({ color: '#1b1410' })); wick.position.y = 0.36;
+    const flame = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    flame.scale.set(0.075, 0.15, 1); flame.position.y = 0.43;
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    halo.scale.set(0.5, 0.5, 1); halo.position.y = 0.42;
+    flame.visible = halo.visible = i < litCount;
+    g.add(body, wick, flame, halo);
+    cake.add(g);
+    flames.push({ flame, halo, phase: rnd() * 10 });
+  }
+  candleLight.position.set(0, top.y + 0.6, 0.2);
+  updateCount();
+}
+
+const countEl = document.getElementById('count');
+function updateCount() { litCount = Math.min(litCount, state.voices); countEl.textContent = `${litCount} of ${state.voices} lit`; }
+function setLit(k) { litCount = k; flames.forEach((f, i) => { f.flame.visible = f.halo.visible = i < k; }); updateCount(); }
+
+// ---------- size, turning, the loop ----------
+let W = 0, H = 0;
+function resize() {
+  W = fig.clientWidth; H = fig.clientHeight;
+  renderer.setSize(W, H, false);
+  camera.aspect = W / H;
+  const d = 5.6 * Math.max(1, 0.95 / camera.aspect);
+  camera.position.set(0, d * 0.42, d);
+  camera.lookAt(0, 1.0, 0);
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(fig);
+
+let drag = null, spin = 0.25, angle = -0.35;
+fig.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, a: angle }; fig.setPointerCapture(e.pointerId); });
+fig.addEventListener('pointermove', (e) => { if (drag) angle = drag.a + (e.clientX - drag.x) * 0.01; });
+const end = () => { drag = null; };
+fig.addEventListener('pointerup', end); fig.addEventListener('pointercancel', end);
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!drag && !still) angle += dt * spin * 0.35;
+  cake.rotation.y = angle;
+  const t = now / 1000;
+  let glow = 0;
+  flames.forEach((f, i) => {
+    if (!f.flame.visible) return;
+    const k = 1 + 0.08 * Math.sin(t * 13 + f.phase) + 0.05 * Math.sin(t * 23 + f.phase * 2);
+    f.flame.scale.set(0.075 * (2 - k), 0.15 * k, 1);
+    glow += k;
+  });
+  candleLight.intensity = Math.min(2.4, glow * 0.22);
+  renderer.render(scene, camera);
+  if (!document.hidden) requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); requestAnimationFrame(frame); } });
+
+// ---------- controls ----------
+const chips = (host, entries, isOn, pick, swatch) => {
+  host.innerHTML = '';
+  for (const [k, label] of entries) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.setAttribute('aria-pressed', String(isOn(k)));
+    if (swatch) { const i = document.createElement('i'); i.style.background = swatch(k); b.append(i); }
+    b.append(document.createTextNode(label));
+    b.addEventListener('click', () => { pick(k); [...host.children].forEach((c) => c.setAttribute('aria-pressed', String(c === b))); build(); });
+    host.append(b);
+  }
+};
+chips(document.getElementById('flavours'), Object.entries(FLAVOURS).map(([k, v]) => [k, v.label]), (k) => k === state.flavour, (k) => (state.flavour = k), (k) => FLAVOURS[k].cream);
+chips(document.getElementById('toppings'), Object.entries(TOPPINGS), (k) => k === state.topping, (k) => (state.topping = k));
+chips(document.getElementById('drips'), [['on', 'On'], ['off', 'Off']], (k) => (k === 'on') === state.drip, (k) => (state.drip = k === 'on'));
+const nameIn = document.getElementById('name');
+let nameT; nameIn.addEventListener('input', () => { clearTimeout(nameT); nameT = setTimeout(() => { state.name = nameIn.value.trim() || 'Dimas'; build(); }, 250); });
+const vIn = document.getElementById('voices');
+vIn.addEventListener('input', () => { state.voices = Number(vIn.value); document.getElementById('voicesVal').textContent = vIn.value; build(); });
+let timer = null;
+document.getElementById('light').addEventListener('click', () => {
+  clearInterval(timer); setLit(0);
+  let k = 0; timer = setInterval(() => { k++; setLit(k); if (k >= state.voices) clearInterval(timer); }, 420);
+});
+document.getElementById('blow').addEventListener('click', () => {
+  clearInterval(timer);
+  let k = litCount; timer = setInterval(() => { k--; setLit(Math.max(0, k)); if (k <= 0) clearInterval(timer); }, 90);
+});
+
+const start = () => { build(); resize(); setLit(state.voices); requestAnimationFrame(frame); };
+(document.fonts?.load ? document.fonts.load('700 150px "Dancing Script"').catch(() => {}) : Promise.resolve()).then(start);
+}
+}
+</script>

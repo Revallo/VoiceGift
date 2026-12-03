@@ -10,6 +10,7 @@ import { createBouquet, WRAPS, SHAPES as WRAP_SHAPES, SWATCH as WRAP_SWATCH, ACC
 import { createLanterns, LIGHTS, SHAPES as LIGHT_SHAPES, SWATCH as LIGHT_SWATCH, ACCENTS as STRINGS, PATTERNS as MOTIFS, TOPPERS as LIGHT_TOPPERS } from './lanterns.js';
 import { createTumpeng, FLAVORS as RICES, SHAPES as CONES, SWATCH as RICE_SWATCH, ACCENTS as TRAYS, PATTERNS as GARNISH, TOPPERS as TIPS } from './tumpeng.js';
 import { createLixi, FLAVORS as BLOSSOMS, SHAPES as POTS, SWATCH as BLOSSOM_SWATCH, ACCENTS as POT_COLORS, PATTERNS as TREE_EXTRAS, TOPPERS as TREE_TOPS } from './lixi.js';
+import { attach3d } from './gl.js';
 import { createXmasTree, FLAVORS as TREE_COLORS, SHAPES as TREE_SHAPES, SWATCH as TREE_SWATCH, ACCENTS as TREE_SKIRTS, PATTERNS as TREE_DECOR, TOPPERS as XMAS_TOPS } from './xmas-tree.js';
 import { createGiftBox, FLAVORS as PAPERS, SHAPES as BOX_SHAPES, SWATCH as PAPER_SWATCH, ACCENTS as BOX_RIBBONS, PATTERNS as BOX_PATTERNS, TOPPERS as BOX_TOPPERS } from './gift-box.js';
 import { createKrathong, FLAVORS as NIGHTS, SHAPES as FLOATS, SWATCH as NIGHT_SWATCH, ACCENTS as BANKS, PATTERNS as SKIES, TOPPERS as SKY_MARKS } from './krathong.js';
@@ -613,13 +614,22 @@ export const TEMPLATES = [
   { occasion: 'imlek', gift: 'angpao', label: 'Imlek angpao' }
 ];
 
+// The real 3D look of each gift (gl.js, 2026-12-03): loaded only when a gift is shown, drawn over the 2D scene's logic.
+// A missing model file or no WebGL simply leaves the 2D scene.
+const MODELS = {
+  cake: () => import('./cake-3d.js'), tumpeng: () => import('./tumpeng-3d.js'), bouquet: () => import('./bouquet-3d.js'),
+  lanterns: () => import('./lanterns-3d.js'), lixi: () => import('./lixi-3d.js'), krathong: () => import('./krathong-3d.js'),
+  giftbox: () => import('./gift-box-3d.js'), xmastree: () => import('./xmas-tree-3d.js')
+};
 const SCENES = { xmastree: createXmasTree, giftbox: createGiftBox, cake: createCake, tumpeng: createTumpeng, bouquet: createBouquet, lanterns: createLanterns, lixi: createLixi, krathong: createKrathong };
 
 export function createScene(host, gift, opts = {}) {
   const cake = gift.cake || {};
   const t = giftTheme(gift);
   const o = { ...opts, local: cake.local, flavor: cake.flavor || t.decorate.flavor, shape: t.style, font: cake.font, name: cake.name, dots: cake.dots, stickers: cake.stickers, accent: cake.accent, pattern: cake.pattern, topper: cake.topper, age: cake.age, backdrop: cake.backdrop, greens: cake.greens, names: gift.recipient };
-  return (SCENES[t.scene] || createCake)(host, o);
+  const scene = (SCENES[t.scene] || createCake)(host, o);
+  const load = MODELS[t.scene];
+  return load ? attach3d(scene, { ...o, family: t.family, occasion: gift.occasion }, () => load().then((x) => x.model)) : scene;
 }
 
 // Marks the page with a gift's theme (body[data-theme]) and sets theme-color. Since the orange & black look

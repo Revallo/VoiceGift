@@ -3,6 +3,68 @@
 Read this together with `CLAUDE.md`. It carries over what was decided in the earlier chat with
 Claude (claude.ai), so a new session can continue without re-asking.
 
+## Current continuation point — 2026-12-03
+
+This section is the latest snapshot for a friend continuing in a new Claude Code session.
+Older decisions below are historical; use `CLAUDE.md` and the latest dated design for current behavior.
+
+**Task:** finish Part B, realistic 3D versions of all eight gifts in Pick a look. Part A (orange/black UI,
+guest home, desktop layouts, one-tap create and photo occasion tiles) is already on `main`.
+The 3D work is **in progress**, not a finished redesign.
+
+- Commit `396de93` supplies the shared engine (`public/assets/gl.js`), self-hosted three.js r160,
+  scene integration in `themes.js`, CSS, screenshot harness and approved cake prototype.
+- `public/assets/gift-box-3d.js` is ONLY a smoke-test placeholder: a red box and a ball per voice.
+  Replace it with the real model. It does not implement customization, all item states or finales.
+- The other seven model files are absent at this handoff. The integration already references them;
+  missing models use the existing 2D fallback and can produce failed module requests in browser logs.
+- The home hero's CSS 3D gift (`hero-gift.js`) is separate from these eight gift models.
+
+Read `AImustRead.md`, `CLAUDE.md`, `ide.md`, this handoff, then:
+`docs/superpowers/specs/2026-12-03-gifts-3d-design.md`,
+`docs/superpowers/specs/2026-12-03-gifts-3d-brief.md`,
+`docs/superpowers/specs/2026-12-03-cake-prototype.html`, and the contract atop `public/assets/gl.js`.
+The brief was written for individual model workers: its old computer path and assumption of an
+already-running server are local to the original session. Use your own checkout and check the server first.
+Its model-only edit restriction is for individual model tasks; coordinate any necessary engine fixes separately.
+
+| Gift family | Existing 2D scene in `public/assets/` | Required 3D model | E2E case |
+| --- | --- | --- | --- |
+| cake | cake.js | cake-3d.js | birthday, weddingcake |
+| tumpeng | tumpeng.js | tumpeng-3d.js | tumpeng |
+| bouquet | bouquet.js | bouquet-3d.js | graduation, teacher |
+| lanterns | lanterns.js | lanterns-3d.js | wedding, ketupat, newyear |
+| angpao | lixi.js | lixi-3d.js | angpao, imlek |
+| river | krathong.js | krathong-3d.js | river |
+| giftbox | gift-box.js | gift-box-3d.js (replace placeholder) | other |
+| tree | xmas-tree.js | xmas-tree-3d.js | tree |
+
+**Fresh-machine setup:** use Node 22, run `npm ci`, then
+`npm install --no-save --package-lock=false playwright` and `npx playwright install chromium`
+(Linux may need `npx playwright install --with-deps chromium`). No build step.
+For isolated local testing, no production keys or copied `.env` are needed: without storage/ASR
+credentials the app uses local `.data/` and mock ASR. In PowerShell start with
+`$env:DEV_LOGIN='1'; npm run dev`; in bash use `DEV_LOGIN=1 npm run dev`.
+Keep the server terminal open and use another terminal for Claude/tests.
+Do not run local tests against production storage or ASR credentials.
+
+**Implementation/validation:** keep the current scene API, accessible item buttons, every voice/index,
+customization and finale. Match the realistic cake prototype, preserve the 2D fallback (`?gl=0`),
+and preserve all audio/caption/consent/privacy rules in `AImustRead.md` and `CLAUDE.md`.
+Use `tests/gl-scene.mjs` (arguments and JSON examples in its header) to render and visually inspect
+every model's styles/options, item counts 1/6/20/max, lit/unlit/active/speaking/hidden states and finales.
+Put scratch renders outside the repo. Then run `node tests/e2e.mjs <case>` for the relevant case above,
+`node tests/look.mjs` and `node tests/revision.mjs`; the default BASE is http://localhost:3000.
+Check mobile 390x844 and desktop 1280x800. Resolve failures before calling the models complete.
+
+**Checks at this handoff:** syntax checks passed for `gl.js`, `gift-box-3d.js` and `tests/gl-scene.mjs`.
+The six-voice gift-box placeholder rendered with `3D` and `ERRS none`; its screenshot was inspected
+and confirms only the placeholder. Full e2e, appearance and revision suites were not rerun for this handoff.
+Editor settings (`.vscode/`) and `tests/_grid.tmp.mjs` stay local; the tracked `tests/gl-scene.mjs`
+is the current screenshot harness. Secrets, `.data/`, dependencies and terminal history are not in Git.
+
+Work on a feature branch and open a PR for the finished work, as described under How we work below.
+
 ## Who and why
 - Revallo, intern on Taiwan Mobile's AI team (Indonesian ASR, ~70% accurate today).
   Prefers casual Indonesian, short practical answers, and a clear recommendation over a list of options.

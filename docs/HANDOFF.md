@@ -3,6 +3,11 @@
 Read this together with `CLAUDE.md`. It carries over what was decided in the earlier chat with
 Claude (claude.ai), so a new session can continue without re-asking.
 
+## Update — 2026-12-03 (later): Part B done
+
+All eight 3D models are written, checked with `tests/gl-scene.mjs` screenshots and their e2e cases, and switched on
+(`MODELS_READY` lists all eight). What follows below is the earlier handoff, kept for history.
+
 ## Current continuation point — 2026-12-03
 
 This section is the latest snapshot for a friend continuing in a new Claude Code session.

@@ -83,6 +83,13 @@ Older designed screens: `design/screens/*.jpg` (the journey still holds; the loo
   `river` → river; graduation → bouquet; wedding → lanterns; else cake. Occasion `other` → just because.
 - Naming: a recipient with `&`, `and`, `dan` or `+` is always called by the full name; else the occasion's rule (wedding,
   anniversary, lebaran, imlek: full; the others: first name).
+- **Real 3D (2026-12-03, all eight gifts):** each 2D scene keeps the logic (item buttons, states, stickers, names, page API);
+  `gl.js` `attach3d()` draws the gift with three.js r160 (self-hosted `assets/vendor/three.module.min.js`, loaded only where a gift
+  shows) from a model per gift (`cake-3d.js`, `tumpeng-3d.js`, `bouquet-3d.js`, `lanterns-3d.js`, `lixi-3d.js`, `krathong-3d.js`,
+  `gift-box-3d.js`, `xmas-tree-3d.js`; contract at the top of `gl.js`), hides the 2D drawing (`.gl-on`) and moves the invisible
+  buttons over the 3D items. Switched on per gift by `MODELS_READY` in `themes.js`; `?gl=0` or no WebGL = the 2D scenes.
+  One shared renderer, renders only on change or while animating (~24 fps), shadows only on change. Preview any model with
+  `tests/gl-scene.mjs`. Design: `docs/superpowers/specs/2026-12-03-gifts-3d-design.md`.
 - Scenes: `cake.js`, `tumpeng.js`, `bouquet.js`, `lanterns.js`, `lixi.js`, `krathong.js`, `gift-box.js`, `xmas-tree.js`, all built on `stage.js`
 - Christmas tree (`xmas-tree.js`, 2026-12-03, spec `docs/superpowers/specs/2026-12-03-christmas-tree-design.md`): a tree in a pot with a string
   of lights wound round it (swags across the front, `bulbSpots(n, shape)`: evenly along the string, index 0 at the bottom, 22-40 px, up to 40).

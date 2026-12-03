@@ -135,7 +135,9 @@ if (user) {
 // A quick start drawn live and lit, made out to this person.
 function scene(host, tp, name, lit) {
   const d = theme(tp.occasion, tp.style, tp.gift).decorate;
-  const s = createScene(host, { occasion: tp.occasion, recipient: name, cake: { family: tp.gift, shape: tp.style, name: d.name(name), accent: d.accent, pattern: d.pattern, topper: d.topper, backdrop: d.backdrop } });
+  const look = tp.look || {}; // the template's own design (TEMPLATES in themes.js), else the gift's defaults
+  const s = createScene(host, { occasion: tp.occasion, recipient: name, cake: { family: tp.gift, shape: tp.style, name: d.name(name), flavor: look.flavor || d.flavor,
+    accent: look.accent || d.accent, pattern: look.pattern || d.pattern, topper: look.topper || d.topper, age: look.age, greens: look.greens, backdrop: d.backdrop } });
   s.setCandles(lit);
   s.lightAll();
   return s;
@@ -143,7 +145,7 @@ function scene(host, tp, name, lit) {
 
 function drawGifts(name, guest) {
   $('#giftCarousel').replaceChildren(...TEMPLATES.map((tp) => {
-    const q = new URLSearchParams({ occasion: tp.occasion, gift: tp.gift, ...(tp.style ? { style: tp.style } : {}) });
+    const q = new URLSearchParams({ occasion: tp.occasion, gift: tp.gift, ...(tp.style ? { style: tp.style } : {}), tpl: tp.id });
     const mini = h('div', { class: 'mini' });
     const to = `/new?${q}`; // a guest logs in first and comes straight back to this
     const a = h('a', { class: 'home-gift', href: guest ? toLogin(to) : to, 'data-href': to, 'aria-label': `Make a ${tp.label.toLowerCase()}` }, mini, h('span', {}, tp.label));

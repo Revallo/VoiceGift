@@ -469,7 +469,17 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .make-step { display: flex; align-items: center; gap: 10px; margin: 14px 0 -2px; font-family: var(--display); font-stretch: 125%; font-size: 15px; font-weight: 900; letter-spacing: -0.015em; line-height: 0.92; text-transform: uppercase; color: var(--paper); }
 .make-step b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--orange); color: var(--ink); font-family: var(--display); font-size: 12px; font-weight: 900; letter-spacing: 0; }
 .make-form .make-step { margin-top: 4px; }
-.make-step .make-custom { margin-left: auto; } /* Customize: a round button at the right of "Pick a look" */
+/* Customize (2026-12-04): an orange pill that asks to be tapped, with a soft glow now and then; a tap on the gift opens it too */
+.make-step .make-custom { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 16px 0 12px; border: 0; border-radius: 999px;
+  background: var(--orange); color: var(--ink); --ico-fill: var(--ink); font-family: var(--display); font-stretch: 125%; font-size: 12px; font-weight: 900; letter-spacing: 0.02em;
+  text-transform: uppercase; cursor: pointer; animation: customGlow 2.8s ease-in-out infinite; }
+.make-custom i { display: grid; place-items: center; }
+.make-custom .ico { width: 18px; height: 18px; }
+.make-custom:active { transform: scale(0.95); }
+@keyframes customGlow { 0%, 60%, 100% { box-shadow: 0 0 0 0 rgba(255, 90, 31, 0); } 30% { box-shadow: 0 0 0 7px rgba(255, 90, 31, 0.22); } }
+@media (prefers-reduced-motion: reduce) { .make-custom { animation: none; } }
+.kind-tip { margin: 2px 0 0; text-align: center; font-size: 12px; color: var(--mute); }
+#kinds .kind.on { cursor: pointer; }
 [data-screen="who"] .kind-name { margin-top: -6px; color: var(--paper); font-size: 11px; }
 .make-actions .soft-btn { min-height: 46px; font-size: 13.5px; }
 /* "Other": the occasion the organizer types */

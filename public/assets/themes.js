@@ -322,7 +322,7 @@ export const GIFT_KEYS = Object.keys(GIFT_INFO);
 const GIFTS = {
   cake: (w) => ({
     scene: 'cake', item: 'candle', items: 'candles', itemsOn: 'lit',
-    decorate: { shapeLabel: 'Cake', shapes: CAKE_SHAPES, swatchLabel: 'Flavor', swatches: FLAVORS, swatch: CAKE_SWATCH, flavor: 'strawberry', accentLabel: 'Cream', accents: CREAMS, patternLabel: 'Pattern', patterns: CAKE_PATTERNS, topperLabel: 'Topper', toppers: CAKE_TOPPERS, draw: true,
+    decorate: { shapeLabel: 'Cake', shapes: CAKE_SHAPES, swatchLabel: 'Flavor', swatches: FLAVORS, swatch: CAKE_SWATCH, flavor: 'strawberry', accentLabel: 'Cream', accents: CREAMS, patternLabel: 'Pattern', patterns: CAKE_PATTERNS, topperLabel: 'Topper', toppers: CAKE_TOPPERS,
       stickers: ['🎂', '🕯️', '🧁', '🍒', '🍫', '🥂'] },
     countLine: (n) => (n ? `${count(n, `${w.one} has`, `${w.many} have`)} added a candle` : 'Be the first to add a candle'),
     doneTitle: 'Your candle is on the cake',
@@ -345,7 +345,7 @@ const GIFTS = {
 
   tumpeng: (w) => ({
     scene: 'tumpeng', theme: 'tumpeng', bg: '#FAF9F3', item: 'dish', items: 'dishes', itemsOn: 'served',
-    decorate: { shapeLabel: 'Cone', shapes: CONES, swatchLabel: 'Rice', swatches: RICES, swatch: RICE_SWATCH, flavor: 'turmeric', accentLabel: 'Tray', accents: TRAYS, patternLabel: 'Garnish', patterns: GARNISH, topperLabel: 'On top', toppers: TIPS, draw: false,
+    decorate: { shapeLabel: 'Cone', shapes: CONES, swatchLabel: 'Rice', swatches: RICES, swatch: RICE_SWATCH, flavor: 'turmeric', accentLabel: 'Tray', accents: TRAYS, patternLabel: 'Garnish', patterns: GARNISH, topperLabel: 'On top', toppers: TIPS,
       stickers: ['🌶️', '🍃', '🥥', '🍌', '🌺', '🍚'] },
     countLine: (n) => (n ? `${count(n, `${w.one} has`, `${w.many} have`)} brought a dish` : 'Be the first to bring a dish'),
     doneTitle: 'Your dish is on the tumpeng',
@@ -366,7 +366,7 @@ const GIFTS = {
 
   bouquet: (w) => ({
     scene: 'bouquet', item: 'flower', items: 'flowers', itemsOn: 'open',
-    decorate: { shapeLabel: 'Bouquet', shapes: WRAP_SHAPES, swatchLabel: 'Wrap', swatches: WRAPS, swatch: WRAP_SWATCH, flavor: 'strawberry', accentLabel: 'Ribbon', accents: RIBBONS, patternLabel: 'Flowers', patterns: PETALS, topperLabel: 'Tuck in', toppers: WRAP_TOPPERS, greens: GREENS, draw: true,
+    decorate: { shapeLabel: 'Bouquet', shapes: WRAP_SHAPES, swatchLabel: 'Wrap', swatches: WRAPS, swatch: WRAP_SWATCH, flavor: 'strawberry', accentLabel: 'Ribbon', accents: RIBBONS, patternLabel: 'Flowers', patterns: PETALS, topperLabel: 'Tuck in', toppers: WRAP_TOPPERS, greens: GREENS,
       stickers: ['💐', '🌷', '🌸', '🌻', '🌼', '🦋'] },
     countLine: (n) => (n ? `${count(n, `${w.one} has`, `${w.many} have`)} added a flower` : 'Be the first to add a flower'),
     doneTitle: 'Your flower is in the bouquet',
@@ -388,7 +388,7 @@ const GIFTS = {
 
   lanterns: (w) => ({
     scene: 'lanterns', item: 'lantern', items: 'lanterns', itemsOn: 'lit',
-    decorate: { shapeLabel: 'Lanterns', shapes: LIGHT_SHAPES, swatchLabel: 'Lights', swatches: LIGHTS, swatch: LIGHT_SWATCH, flavor: 'vanilla', accentLabel: 'String', accents: STRINGS, patternLabel: 'Motif', patterns: MOTIFS, topperLabel: 'Mark', toppers: LIGHT_TOPPERS, draw: false,
+    decorate: { shapeLabel: 'Lanterns', shapes: LIGHT_SHAPES, swatchLabel: 'Lights', swatches: LIGHTS, swatch: LIGHT_SWATCH, flavor: 'vanilla', accentLabel: 'String', accents: STRINGS, patternLabel: 'Motif', patterns: MOTIFS, topperLabel: 'Mark', toppers: LIGHT_TOPPERS,
       stickers: ['🏮', '🌙', '⭐', '✨', '🕯️', '💫'] },
     countLine: (n) => (n ? `${count(n, `${w.one} has`, `${w.many} have`)} hung a lantern` : 'Be the first to hang a lantern'),
     doneTitle: 'Your lantern is hanging',
@@ -411,7 +411,7 @@ const GIFTS = {
   angpao: (w) => ({
     scene: 'lixi', theme: 'angpao', bg: '#FBF7F5', item: 'envelope', items: 'envelopes', itemsOn: 'hung',
     pickLabel: 'Your envelope on the tree',
-    decorate: { shapeLabel: 'Pot', shapes: POTS, swatchLabel: 'Blossoms', swatches: BLOSSOMS, swatch: BLOSSOM_SWATCH, flavor: 'mai', accentLabel: 'Pot colour', accents: POT_COLORS, patternLabel: 'On the branches', patterns: TREE_EXTRAS, topperLabel: 'On top', toppers: TREE_TOPS, draw: false,
+    decorate: { shapeLabel: 'Pot', shapes: POTS, swatchLabel: 'Blossoms', swatches: BLOSSOMS, swatch: BLOSSOM_SWATCH, flavor: 'mai', accentLabel: 'Pot colour', accents: POT_COLORS, patternLabel: 'On the branches', patterns: TREE_EXTRAS, topperLabel: 'On top', toppers: TREE_TOPS,
       stickers: ['🧧', '🌼', '🌸', '🏮', '💮', '🪙', '💰', '🎆'] },
     countLine: (n) => (n ? `${count(n, `${w.one} has`, `${w.many} have`)} hung an envelope` : 'Be the first to hang an envelope'),
     doneTitle: 'Your envelope is on the tree',
@@ -434,7 +434,7 @@ const GIFTS = {
   river: (w) => ({
     scene: 'krathong', theme: 'river', bg: '#F6F8FB', item: 'light', items: 'lights', itemsOn: 'afloat',
     pickLabel: 'The flowers on your floating light',
-    decorate: { shapeLabel: 'Float', shapes: FLOATS, swatchLabel: 'Night', swatches: NIGHTS, swatch: NIGHT_SWATCH, flavor: 'moonlit', accentLabel: null, accents: BANKS, noBackdrop: true, noLocal: true, patternLabel: 'Sky', patterns: SKIES, topperLabel: 'Mark', toppers: SKY_MARKS, draw: false,
+    decorate: { shapeLabel: 'Float', shapes: FLOATS, swatchLabel: 'Night', swatches: NIGHTS, swatch: NIGHT_SWATCH, flavor: 'moonlit', accentLabel: null, accents: BANKS, noBackdrop: true, noLocal: true, patternLabel: 'Sky', patterns: SKIES, topperLabel: 'Mark', toppers: SKY_MARKS,
       stickers: ['🌕', '🌸', '🌼', '🌊', '🐟', '🌙'] },
     countLine: (n) => (n ? `${count(n, `${w.one} has`, `${w.many} have`)} floated a light` : 'Be the first to float a light'),
     doneTitle: 'Your light is on the river',
@@ -456,7 +456,7 @@ const GIFTS = {
   // A big gift box with a little glowing present around it for every voice. The finale opens the big box.
   giftbox: (w) => ({
     scene: 'giftbox', item: 'present', items: 'presents', itemsOn: 'glowing',
-    decorate: { shapeLabel: 'Box', shapes: BOX_SHAPES, swatchLabel: 'Paper', swatches: PAPERS, swatch: PAPER_SWATCH, flavor: 'red', accentLabel: 'Ribbon', accents: BOX_RIBBONS, patternLabel: 'Print', patterns: BOX_PATTERNS, topperLabel: 'On top', toppers: BOX_TOPPERS, draw: true,
+    decorate: { shapeLabel: 'Box', shapes: BOX_SHAPES, swatchLabel: 'Paper', swatches: PAPERS, swatch: PAPER_SWATCH, flavor: 'red', accentLabel: 'Ribbon', accents: BOX_RIBBONS, patternLabel: 'Print', patterns: BOX_PATTERNS, topperLabel: 'On top', toppers: BOX_TOPPERS,
       stickers: ['🎁', '🎀', '✨', '🎉', '🎊', '💝'] },
     countLine: (n) => (n ? `${count(n, `${w.one} has`, `${w.many} have`)} added a present` : 'Be the first to add a present'),
     doneTitle: 'Your present is by the box',
@@ -480,7 +480,7 @@ const GIFTS = {
   tree: (w) => ({
     scene: 'xmastree', item: 'light', items: 'lights', itemsOn: 'on',
     pickLabel: 'Your light on the tree',
-    decorate: { shapeLabel: 'Tree', shapes: TREE_SHAPES, swatchLabel: 'Colour', swatches: TREE_COLORS, swatch: TREE_SWATCH, flavor: 'pine', accentLabel: 'Skirt', accents: TREE_SKIRTS, patternLabel: 'Decorations', patterns: TREE_DECOR, topperLabel: 'On top', toppers: XMAS_TOPS, topper: 'star', draw: false,
+    decorate: { shapeLabel: 'Tree', shapes: TREE_SHAPES, swatchLabel: 'Colour', swatches: TREE_COLORS, swatch: TREE_SWATCH, flavor: 'pine', accentLabel: 'Skirt', accents: TREE_SKIRTS, patternLabel: 'Decorations', patterns: TREE_DECOR, topperLabel: 'On top', toppers: XMAS_TOPS, topper: 'star',
       stickers: ['🎄', '⛄', '❄️', '🦌', '🍪', '🔔', '🎅', '🎁'] },
     countLine: (n) => (n ? `${count(n, `${w.one} has`, `${w.many} have`)} hung a light` : 'Be the first to hang a light'),
     doneTitle: 'Your light is on the tree',
@@ -605,13 +605,20 @@ export function theme(occasion, shape, family, title) {
 }
 export const giftTheme = (gift) => theme(gift?.occasion, gift?.cake?.shape, gift?.cake?.family, gift?.customTitle);
 
-// Quick starts on home: a gift and an occasion already picked. Everything stays changeable on /new.
+// Quick starts on home: a gift and an occasion already picked, each fully dressed with our own options (2026-12-04:
+// a three-tier cake with sprinkles and an age topper, not a plain one). `style` is the gift's style; `look` the rest of
+// its design (keys of that scene's lists). Home draws it; /new?tpl=<id> starts from it. Everything stays changeable.
 export const TEMPLATES = [
-  { occasion: 'birthday', gift: 'cake', label: 'Birthday cake' },
-  { occasion: 'graduation', gift: 'bouquet', label: 'Graduation bouquet' },
-  { occasion: 'wedding', gift: 'lanterns', label: 'Wedding lanterns' },
-  { occasion: 'lebaran', gift: 'lanterns', style: 'ketupat', label: 'Lebaran ketupat' },
-  { occasion: 'imlek', gift: 'angpao', label: 'Imlek angpao' }
+  { id: 'birthday', occasion: 'birthday', gift: 'cake', style: 'tower', label: 'Birthday cake',
+    look: { flavor: 'strawberry', accent: 'white', pattern: 'sprinkles', topper: 'age', age: 17 } },
+  { id: 'graduation', occasion: 'graduation', gift: 'bouquet', style: 'box', label: 'Graduation bouquet',
+    look: { flavor: 'navy', accent: 'gold', pattern: 'rose', topper: 'cap', greens: 'ruscus' } },
+  { id: 'wedding', occasion: 'wedding', gift: 'lanterns', style: 'heart', label: 'Wedding lanterns',
+    look: { flavor: 'vanilla', accent: 'gold', pattern: 'band', topper: 'ring' } },
+  { id: 'lebaran', occasion: 'lebaran', gift: 'tumpeng', style: 'grand', label: 'Lebaran tumpeng',
+    look: { flavor: 'turmeric', accent: 'bamboo', pattern: 'egg', topper: 'chili' } },
+  { id: 'imlek', occasion: 'imlek', gift: 'angpao', style: 'classic', label: 'Imlek angpao',
+    look: { flavor: 'mai', accent: 'red', pattern: 'lanterns', topper: 'sparkle' } }
 ];
 
 // The real 3D look of each gift (gl.js, 2026-12-03): loaded only when a gift is shown, drawn over the 2D scene's logic.

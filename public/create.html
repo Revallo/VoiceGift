@@ -52,11 +52,12 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
     </div>
 
     <!-- 2. the gift: slide, the one in the middle is it. Every gift goes with every occasion -->
-    <!-- Customize sits as a round button at the right of this title (2026-12-03) -->
+    <!-- Customize (2026-12-04): a labelled orange pill at the right of this title, and a tap on the gift in the middle -->
     <div class="make-look">
-    <h2 class="make-step"><b>2</b>Pick a look<button type="button" class="icon-btn small make-custom" id="customizeBtn" aria-label="Customize" data-icon="palette"></button></h2>
+    <h2 class="make-step"><b>2</b>Pick a look<button type="button" class="make-custom" id="customizeBtn"><i data-icon="palette"></i><span>Customize</span></button></h2>
     <div class="kind-carousel" id="kinds" role="radiogroup" aria-label="Gift"></div>
     <p class="kind-name" id="kindName" aria-live="polite"></p>
+    <p class="kind-tip">Tap the gift to change colours, words &amp; more</p>
     <p class="small muted center kind-lock" id="kindLock" hidden></p>
     </div>
 
@@ -102,14 +103,6 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
         <div class="wheel" id="fonts"></div>
       </div>
       <div class="tool-pane" data-tool="stickers"><p class="tool-hint">Drag one onto the gift</p><div class="slider" id="stickerTray"></div></div>
-      <div class="tool-pane" data-tool="draw" id="drawRow">
-        <div class="row draw-row">
-          <button type="button" class="btn ghost sm" id="sketchToggle">Draw</button>
-          <button type="button" class="icon-btn small" id="undoDraw" aria-label="Undo" data-icon="redo" hidden disabled></button>
-          <button type="button" class="icon-btn small" id="clearDraw" aria-label="Clear the drawing" data-icon="trash" hidden></button>
-        </div>
-        <div class="wheel" id="brushes" hidden></div>
-      </div>
       <div class="tool-pane" data-tool="music"><div class="row"><div class="wheel" id="tunes"></div><button type="button" class="icon-btn dark" id="musicPlay" aria-label="Listen to this music"></button></div></div>
       <div class="tool-pane" data-tool="backdrop"><div class="wheel" id="backdrops"></div></div>
       <div class="tool-pane" data-tool="local"><div class="wheel" id="locals" aria-label="Local touches: stickers, backdrop and money from this country"></div></div>

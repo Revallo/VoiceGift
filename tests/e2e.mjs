@@ -138,11 +138,13 @@ async function runGift(occasion, c) {
   await p.waitForTimeout(300);
   if ((await p.$$('#kinds .kind')).length !== 8) errors.push(`${occasion}: the carousel does not show all eight gifts`);
   const lastKind = await p.$eval('#kinds', (b) => b.lastElementChild.dataset.v);
-  await p.click(`#kinds [data-v="${lastKind}"]`);
+  // a plain tap (Playwright's click would first scroll the gift into the middle, and a tap on the gift in the middle opens Customize)
+  const tapKind = (k) => p.$eval(`#kinds [data-v="${k}"]`, (el) => el.click());
+  await tapKind(lastKind);
   await p.waitForTimeout(700);
   if ((await p.getAttribute('#kinds .on', 'data-v')) !== lastKind) errors.push(`${occasion}: tapping the last gift in the carousel did not pick it`);
   if (!(await p.$eval('#kinds', (b) => b.scrollLeft))) errors.push(`${occasion}: the carousel did not slide to the last gift`);
-  await p.click(`#kinds [data-v="${c.gift}"]`);
+  if (c.gift !== lastKind) await tapKind(c.gift); // tapping the one in the middle again would open Customize
   await p.waitForTimeout(700);
   if ((await p.getAttribute('#kinds .on', 'data-v')) !== c.gift) errors.push(`${occasion}: tapping a gift did not pick it`);
   if ((await p.getAttribute('#occasions .on', 'data-v')) !== c.occasion) errors.push(`${occasion}: picking a gift changed the occasion`);
@@ -174,19 +176,7 @@ async function runGift(occasion, c) {
   const flavor = await p.$eval(`#flavors > :nth-child(${c.swatch + 1})`, (el) => { el.parentElement.scrollLeft = el.offsetLeft - (el.parentElement.clientWidth - el.offsetWidth) / 2; return el.dataset.v; });
   await p.waitForTimeout(400);
   if ((await p.getAttribute('#flavors .on', 'data-v')) !== flavor) errors.push(`${occasion}: sliding the strip did not pick ${flavor}`);
-  const hit = await p.$('.draw-hit');
-  if (hit) {
-    await p.click('.tool-tab[data-tool="draw"]');
-    await p.click('#sketchToggle');
-    await p.click('[aria-label="Brush color 2"]');
-    await p.waitForTimeout(400);
-    const b = await hit.boundingBox();
-    await p.mouse.move(b.x + 40, b.y + b.height - 40);
-    await p.mouse.down();
-    for (let i = 0; i < 20; i++) await p.mouse.move(b.x + 40 + i * 3, b.y + b.height - 40 - Math.sin(i / 3) * 12);
-    await p.mouse.up();
-    await p.click('#sketchToggle');
-  }
+  if (await p.$('.tool-tab[data-tool="draw"]')) errors.push(`${occasion}: Draw is still a tool (removed 2026-12-04)`);
   // stickers: add two, drag one, remove one with ×
   await p.click('.tool-tab[data-tool="stickers"]');
   await p.click('#stickerTray .sticker-btn >> nth=0');

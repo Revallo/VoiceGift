@@ -1,7 +1,7 @@
 import { $, $$, h, api, icon, showScreen, addStars, toast, openSheet, closeSheet } from './common.js';
-import { BRUSHES, NAME_FONTS, DEFAULT_FONT, BACKDROPS } from './stage.js';
+import { NAME_FONTS, DEFAULT_FONT, BACKDROPS } from './stage.js';
 import { TUNES, playTune } from './music.js';
-import { OCCASIONS, GIFT_INFO, GIFT_KEYS, theme as themeOf, normalize, createScene, applyTheme as applyThemeOf } from './themes.js';
+import { OCCASIONS, GIFT_INFO, GIFT_KEYS, TEMPLATES, theme as themeOf, normalize, createScene, applyTheme as applyThemeOf } from './themes.js';
 import { me, forgetMe, loginBox } from './auth.js';
 import { LOCALES, detectLocal, localKey } from './local.js';
 import { isTreat } from './bouquet.js';
@@ -35,14 +35,13 @@ const state = {
   locked: false, // editing a gift friends already recorded on: the gift can't change (their candles, dishes…)
   flavor: '',
   font: NAME_FONTS[params.get('font')] ? params.get('font') : DEFAULT_FONT, // the letters of the name on the gift
-  brush: 0,
   nameTouched: false,
   sel: -1,
   created: null,
   verifyPin: String(1000 + Math.floor(Math.random() * 9000)), // random; the organizer sees and changes it under Send on /m/
   accent: '', pattern: '', topper: 'none', greens: 'leaf', age: 21, backdrop: 'party', music: 'none',
   local: detectLocal(), // the country's touches (local.js); a guess from the phone, changed in the decorate step
-  sketch: false
+  dots: [] // a drawing from before Draw was removed (2026-12-04): kept as it is when an old gift is edited
 };
 let t = theme(state.occasion, state.shape, state.family);
 const MAX_STICKERS = 30;
@@ -93,14 +92,14 @@ function renderCarousel() {
     const el = h('button', { type: 'button', class: 'kind', role: 'radio', 'aria-label': g.label }, mini);
     let sc;
     if (key === state.family && scene) {
-      sc = createScene(mini, { occasion: state.occasion, recipient: rec, cake: { ...decor($('#cakeName').value || t.decorate.name(rec)), dots: t.decorate.draw ? scene.getDots() : [], stickers: scene.stickers.get() } });
+      sc = createScene(mini, { occasion: state.occasion, recipient: rec, cake: { ...decor($('#cakeName').value || t.decorate.name(rec)), dots: state.dots, stickers: scene.stickers.get() } });
       sc.setCandles(candlesFor(key));
       sc.lightAll();
     } else sc = miniScene(mini, key, styleFor(key), rec);
     sc.kind = [key, styleFor(key)];
     kindScenes.push(sc);
     return el;
-  }, (k) => { state.giftPicked = true; setFamily(k); });
+  }, (k) => { state.giftPicked = true; setFamily(k); }, openCustomize); // tapping the gift in the middle opens Customize
   $('#kindLock').hidden = !state.locked;
   $('#kindLock').textContent = state.locked ? `Friends already added their ${t.items}, so it stays a ${GIFT_INFO[state.family].label.toLowerCase()}.` : '';
   showKindName();
@@ -152,8 +151,14 @@ function setOccasion(key) {
   // until the person picks a gift, an occasion brings its usual one; a picked gift stays, whatever the occasion
   if (!state.giftPicked && !state.locked && !firstOccasion) { state.family = o.suggest[0]; state.shape = o.prefer?.[state.family] || 'classic'; }
   $$('#occasions .occ').forEach((c) => { c.classList.toggle('on', c.dataset.v === key); c.setAttribute('aria-checked', String(c.dataset.v === key)); });
-  const on = $('#occasions .occ.on');
-  if (on) $('#occasions').scrollLeft = on.offsetLeft - ($('#occasions').clientWidth - on.offsetWidth) / 2;
+  // The row stays where it is (2026-12-04: it used to jump to centre the tapped tile, so the tile slid away under the
+  // finger); it only slides, gently, when the picked tile is partly hidden at an edge.
+  const row = $('#occasions'), on = $('#occasions .occ.on');
+  if (on) {
+    const r = row.getBoundingClientRect(), e = on.getBoundingClientRect(), pad = 12;
+    const by = e.left < r.left + pad ? e.left - r.left - pad : e.right > r.right - pad ? e.right - r.right + pad : 0;
+    if (by) row.scrollBy({ left: by, behavior: firstOccasion ? 'auto' : 'smooth' });
+  }
   if (firstOccasion) {
     // the first time, take the flavor asked for in the link (?flavor=), if this gift has it
     firstOccasion = false;
@@ -161,6 +166,11 @@ function setOccasion(key) {
     const asked = params.get('flavor');
     resetDecor(t.decorate);
     if (asked && t.decorate.swatches[asked]) state.flavor = asked;
+    // a quick start from home (?tpl=): its whole design, as drawn on home (TEMPLATES in themes.js)
+    const tpl = TEMPLATES.find((x) => x.id === params.get('tpl') && x.gift === state.family);
+    const d = t.decorate, ok = { flavor: d.swatches, accent: d.accents, pattern: d.patterns, topper: d.toppers, greens: d.greens || {}, backdrop: BACKDROPS };
+    for (const [k, v] of Object.entries(tpl?.look || {})) if (ok[k]?.[v]) state[k] = v;
+    if (tpl?.look?.age) state.age = tpl.look.age;
     buildDecorate();
   } else retheme();
   $('#recipient').placeholder = t.recipientPlaceholder;
@@ -214,12 +224,13 @@ $('#whoForm').addEventListener('submit', (e) => {
 });
 
 // Customize: its own page. The gift there already carries the recipient's name.
-$('#customizeBtn').addEventListener('click', () => {
+function openCustomize() {
   unlockAudio(); // inside the tap, so sliding the music strip can already play
   if (!state.nameTouched) { $('#cakeName').value = t.decorate.name(recipientOr()); scene.setName($('#cakeName').value); }
   scene.setNames?.(recipientOr());
   go('decorate');
-});
+}
+$('#customizeBtn').addEventListener('click', openCustomize);
 $('#saveDecorBtn').addEventListener('click', () => {
   if (state.created) { if (checkNames()) saveGift(); else history.back(); } // editing: save straight away
   else history.back();
@@ -241,32 +252,7 @@ function buildDecorate() {
   // lit items, not empty dashed spots, so the lanterns / river lights / envelopes show how they will look (asked 2026-12-01)
   scene.setCandles(candlesFor(state.family));
   scene.lightAll();
-  if (d.draw && scene.drawArea) {
-    const a = scene.drawArea;
-    const hit = h('div', { class: 'draw-hit', 'aria-label': 'Draw with your finger', style: { left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px` }, hidden: !state.sketch });
-    state.hit = hit;
-    scene.stage.insertBefore(hit, scene.stickers.layer); // stickers stay on top, so they can still be dragged
-    let drawing = false;
-    hit.addEventListener('pointerdown', (e) => {
-      hit.setPointerCapture?.(e.pointerId);
-      remember();
-      const p = scene.toStage(e);
-      scene.addDot(p.x, p.y, state.brush, false);
-      drawing = true;
-      selectSticker(-1);
-    });
-    hit.addEventListener('pointermove', (e) => {
-      if (!drawing) return;
-      const p = scene.toStage(e);
-      scene.addDot(p.x, p.y, state.brush, true);
-    });
-    const end = () => (drawing = false);
-    hit.addEventListener('pointerup', end);
-    hit.addEventListener('pointercancel', end);
-  }
   state.sel = -1;
-  undoStack.length = 0;
-  $('#undoDraw').disabled = true;
   scene.stage.classList.add('editing');
   scene.stickers.onRender = wireStickers;
   renderLocals();
@@ -294,11 +280,11 @@ function renderLocals() {
 }
 
 // A sideways strip that you slide: whichever item stops in the middle is the chosen one.
-function wheel(box, entries, current, draw, onPick) {
+function wheel(box, entries, current, draw, onPick, onTapChosen) {
   box._stop?.();
   const items = entries.map(([key, v]) => { const el = draw(key, v); el.dataset.v = key; return el; });
   box.replaceChildren(...items);
-  let chosen = current, settled = false, raf = 0, aiming = 0;
+  let chosen = current, settled = false, raf = 0, aiming = 0, pickedAt = 0;
   const mark = () => items.forEach((el) => el.classList.toggle('on', el.dataset.v === chosen));
   const center = (el, behavior) => box.scrollTo({ left: el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2, behavior });
   // The strip has no width while its screen is hidden, so it centres itself whenever it gets one.
@@ -316,12 +302,15 @@ function wheel(box, entries, current, draw, onPick) {
       const near = items.reduce((a, b) => (Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - mid) ? b : a));
       if (near.dataset.v === chosen) return;
       chosen = near.dataset.v;
+      pickedAt = Date.now();
       mark();
       onPick(chosen);
     });
   };
   box.addEventListener('scroll', onScroll, { passive: true });
   items.forEach((el) => el.addEventListener('click', () => {
+    // a tap on the one already in the middle (not one that just slid there) opens it (Customize)
+    if (el.dataset.v === chosen && onTapChosen) { if (Date.now() - pickedAt > 450) onTapChosen(chosen); return; }
     clearTimeout(aiming);
     aiming = setTimeout(() => (aiming = 0), 650); // the slide to it
     center(el, 'smooth');
@@ -338,8 +327,8 @@ const swatch = (label, style, cls = '') => h('button', { type: 'button', class: 
 
 // After the occasion, the gift or its style changed: new words, and the new look where it brings one. Another scene
 // (a cake becoming a tumpeng) starts from its own colours; the same scene keeps everything picked, except what a
-// style or an occasion brings with it (Imlek's red pot and dragon, the ketupat's leaf string). The name, the stickers
-// and the drawing always stay.
+// style or an occasion brings with it (Imlek's red pot and dragon, the ketupat's leaf string). The name and the
+// stickers always stay.
 function retheme() {
   const before = t;
   t = applyTheme(state.occasion, state.shape, state.family);
@@ -361,11 +350,11 @@ function retheme() {
     renderPeeks();
     return;
   }
-  const keep = { name: $('#cakeName').value, stickers: scene.stickers.get(), dots: scene.getDots() };
+  const keep = { name: $('#cakeName').value, stickers: scene.stickers.get() };
   buildDecorate();
   if (state.nameTouched) { $('#cakeName').value = keep.name; scene.setName(keep.name); }
   scene.stickers.set(keep.stickers);
-  if (d.draw) scene.setDots(keep.dots);
+  scene.setDots(state.dots);
   renderPeeks();
 }
 
@@ -394,7 +383,7 @@ $('#kindPrev').addEventListener('click', () => stepShape(-1));
 $('#kindNext').addEventListener('click', () => stepShape(1));
 let swipeFrom = null;
 $('#decorCake').addEventListener('pointerdown', (e) => {
-  swipeFrom = state.sketch || e.target.closest('.sticker') ? null : e.clientX;
+  swipeFrom = e.target.closest('.sticker') ? null : e.clientX;
   if (swipeFrom !== null) $('#decorCake').setPointerCapture?.(e.pointerId); // the swipe counts even if it ends outside the gift
 });
 $('#decorCake').addEventListener('pointerup', (e) => {
@@ -455,15 +444,8 @@ $('#musicPlay').addEventListener('click', () => {
   startTune();
 });
 
-$('#sketchToggle').addEventListener('click', () => {
-  state.sketch = !state.sketch;
-  $('#sketchToggle').textContent = state.sketch ? 'Done' : 'Draw';
-  $('#brushes').hidden = $('#clearDraw').hidden = $('#undoDraw').hidden = !state.sketch;
-  if (state.hit) state.hit.hidden = !state.sketch;
-});
-
 // The tools, one at a time: a strip of icon tabs, the picked tool's row under it. No long page to scroll.
-const TOOL_ICONS = { style: 'sparkle', color: 'palette', accent: 'ribbon', pattern: 'pattern', topper: 'crown', greens: 'leaf', text: 'text', stickers: 'sticker', draw: 'pen', music: 'music', backdrop: 'image', local: 'globe' };
+const TOOL_ICONS = { style: 'sparkle', color: 'palette', accent: 'ribbon', pattern: 'pattern', topper: 'crown', greens: 'leaf', text: 'text', stickers: 'sticker', music: 'music', backdrop: 'image', local: 'globe' };
 let tool = 'style';
 function renderTools() {
   const d = t.decorate;
@@ -477,7 +459,6 @@ function renderTools() {
     d.greens && ['greens', 'Greens'],
     ['text', d.nameLabel],
     ['stickers', 'Stickers'],
-    d.draw && ['draw', 'Draw'],
     ['music', 'Music'],
     !d.noBackdrop && ['backdrop', 'Backdrop'],
     !d.noLocal && ['local', 'Local']
@@ -494,7 +475,6 @@ function showTool(k) {
   tool = k;
   for (const b of $$('#toolTabs .tool-tab')) { const on = b.dataset.tool === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); }
   for (const p of $$('#decorTools .tool-pane')) p.hidden = p.dataset.tool !== k;
-  if (k !== 'draw' && state.sketch) $('#sketchToggle').click(); // leaving Draw stops drawing, so the gift can be swiped again
 }
 
 // The letters of the name: each choice is written in its own font.
@@ -507,7 +487,6 @@ function renderSwatches() {
   const d = t.decorate;
   wheel($('#styles'), Object.entries(d.shapes), state.shape, (k, v) => chip(v.label), (k) => setShape(k));
   wheel($('#flavors'), Object.entries(d.swatches), state.flavor, (k, f) => swatch(f.label, d.swatch(f)), (k) => { state.flavor = k; scene.setFlavor(k); });
-  wheel($('#brushes'), BRUSHES.map((c, i) => [String(i), c]), String(state.brush), (k, c) => swatch(`Brush color ${Number(k) + 1}`, { background: c }, 'brush'), (k) => { state.brush = Number(k); });
 }
 
 // ---------- stickers ----------
@@ -616,19 +595,6 @@ function wireStickers() {
 }
 
 $('#cakeName').addEventListener('input', (e) => { state.nameTouched = true; scene.setName(e.target.value); });
-$('#clearDraw').addEventListener('click', () => { if (scene.getDots().length) { remember(); scene.setDots([]); } });
-
-// Undo: every stroke (and Clear) keeps the drawing as it was before, so it can come back.
-const undoStack = [];
-function remember() {
-  undoStack.push(scene.getDots());
-  if (undoStack.length > 40) undoStack.shift();
-  $('#undoDraw').disabled = false;
-}
-$('#undoDraw').addEventListener('click', () => {
-  if (undoStack.length) scene.setDots(undoStack.pop());
-  $('#undoDraw').disabled = !undoStack.length;
-});
 
 // Create the gift (then its page opens), or save the changes when editing from the gift's page.
 let saving = false;
@@ -652,7 +618,7 @@ async function saveGift() {
       occasion: state.occasion,
       customTitle: state.occasion === 'custom' ? customTitle.trim() : '',
       verifyPin: state.verifyPin,
-      cake: { ...decor($('#cakeName').value.trim()), dots: t.decorate.draw ? scene.getDots() : [], stickers: scene.stickers.get() }
+      cake: { ...decor($('#cakeName').value.trim()), dots: state.dots, stickers: scene.stickers.get() }
     };
     if (state.created) {
       await api('/api/gifts', { method: 'PATCH', json: { ...body, slug: state.created.slug, key: state.created.manageKey } });
@@ -711,7 +677,7 @@ if (editSlug && editKey) {
       if (!NAME_FONTS[state.font]) state.font = DEFAULT_FONT;
       buildDecorate();
       if (gift.cake.name) { state.nameTouched = true; $('#cakeName').value = gift.cake.name; scene.setName(gift.cake.name); }
-      if (Array.isArray(gift.cake.dots)) scene.setDots(gift.cake.dots);
+      if (Array.isArray(gift.cake.dots)) { state.dots = gift.cake.dots; scene.setDots(state.dots); }
       if (Array.isArray(gift.cake.stickers)) scene.stickers.set(gift.cake.stickers);
     }
     $('#saveDecorBtn').textContent = 'Save changes';

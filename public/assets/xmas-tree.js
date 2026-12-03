@@ -49,7 +49,7 @@ export const TOPPERS = {
 };
 
 const W = 390, H = 340, CX = 195, TOP = 50, BASE = 258, POT = 266, FLOOR = 320;
-const MAX = 40;
+const MAX = 40, MIN_SOCKETS = 12;
 const OL = '#5B3A29'; // the brown sticker outline (gifts.css --ol)
 const f1 = (v) => v.toFixed(1);
 const SHAPE_KEYS = Object.keys(BULB_SHAPES), COLOR_KEYS = Object.keys(ITEM_COLORS);
@@ -260,7 +260,8 @@ export function createXmasTree(host, opts = {}) {
       lastLayout = { n, o: { ...o, items: items ? [...items] : undefined } };
       layer.textContent = '';
       bulbs.length = 0;
-      const total = Math.min(Math.max(n, spots), MAX);
+      // at least 12 sockets, so a tree with a few voices still has its whole string (empty sockets after the bulbs)
+      const total = Math.min(Math.max(n, spots, MIN_SOCKETS), MAX);
       const sh = shape();
       wire = total ? swags(sh, swagCount(sh, total)).map((s) => `<path d="${swagPath(s)}" fill="none" stroke="#24301F" stroke-width="2.2" stroke-linecap="round"/>`).join('') : '';
       draw();

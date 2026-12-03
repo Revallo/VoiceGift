@@ -41,6 +41,11 @@ try {
     few.lightAll();
     few.setShape('slim');
     check(document.querySelectorAll('section:last-child .bulb.lit').length === 3, 'setShape keeps the lit bulbs');
+    // the reveal and the record page pass no spots: a small tree must still show its empty sockets (final review)
+    const one = createXmasTree(add('classic, 1, no spots given'), {});
+    one.setCandles(1, { items: [{ type: 'round', color: 'gold' }] });
+    check(document.querySelectorAll('section:last-child .bulb').length >= 12, 'one voice: the string keeps its empty sockets');
+    check(document.querySelectorAll('section:last-child .bulb:not(.spot)').length === 1, 'one voice: one real bulb');
     const shapes = ['round', 'drop', 'star', 'heart'], colors = ['gold', 'pink', 'mint', 'blue', 'lilac', 'coral', 'white'];
     const items = (n) => Array.from({ length: n }, (_, i) => ({ type: shapes[i % 4], color: colors[i % 7] }));
     const big = createXmasTree(add('slim, 40'), { shape: 'slim', name: 'Selamat Natal', flavor: 'frosted' }); big.setCandles(40, { items: items(40) }); big.lightAll();

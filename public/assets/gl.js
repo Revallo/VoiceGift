@@ -85,6 +85,8 @@ function textures(THREE) {
   return {
     canvas,
     once,
+    // wait for a web font once (cached): calling document.fonts.load again and again keeps the page "loading"
+    fontReady: (font) => { if (!cache.has(`font${font}`)) cache.set(`font${font}`, document.fonts?.load ? document.fonts.load(font).catch(() => {}) : Promise.resolve()); return cache.get(`font${font}`); },
     // a soft radial glow (flames, lights)
     glow: (inner = 'rgba(255,170,80,.6)', outer = 'rgba(255,120,40,0)') => once(`glow${inner}${outer}`, () => canvas(128, 128, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); r.addColorStop(0, inner); r.addColorStop(1, outer); g.fillStyle = r; g.fillRect(0, 0, w, h); })),
     // a candle-like flame
@@ -202,7 +204,7 @@ export function attach3d(api, opts, loadModel) {
   for (const name of EVENTS) {
     if (typeof api[name] !== 'function') continue;
     const orig = api[name].bind(api);
-    api[name] = (...args) => { const r = orig(...args); if (m) { m.event?.(name, args); gift.dirty = true; shapeChanged = true; wake(); } return r; };
+    api[name] = (...args) => { const r = orig(...args); if (m) { m.event?.(name, args); gift.dirty = true; shapeChanged = true; wake(); } else pending.push([name, args]); return r; };
   }
   // item states change through itemStates (classes) and the voice level (--lvl): watch them
   const mo = new MutationObserver(() => { gift.dirty = true; wake(); });
@@ -239,6 +241,7 @@ export function attach3d(api, opts, loadModel) {
     // replay what happened before the model existed, in order
     for (const [name, args] of pending) {
       if (name === 'setCandles') anchors = m.items(...args) || [];
+      else if (EVENTS.includes(name)) m.event?.(name, args);
       else m.set?.(name, args);
     }
     pending.length = 0;

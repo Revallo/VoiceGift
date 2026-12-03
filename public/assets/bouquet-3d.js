@@ -204,7 +204,7 @@ export function model({ THREE, root, opts, tex, redraw }) {
       redraw?.();
     };
     draw();
-    document.fonts?.load?.(font).then(draw).catch(() => {});
+    tex.fontReady(font).then(draw);
   }
 
   // ---------- the items ----------

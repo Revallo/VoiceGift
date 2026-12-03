@@ -121,7 +121,7 @@ export function model({ THREE, root, opts, tex, redraw }) {
       redraw?.();
     };
     draw();
-    document.fonts?.load?.(font).then(draw).catch(() => {});
+    tex.fontReady(font).then(draw);
   }
 
   const glow = new THREE.PointLight(0xffd59a, 0, 9, 1.6); glow.position.set(0, 2.0, 1.2); root.add(glow);
@@ -139,7 +139,11 @@ export function model({ THREE, root, opts, tex, redraw }) {
       else if (name === 'setFont') { st.font = a; buildWords(); }
       else if (name === 'setNames') { st.names = a || ''; buildWords(); }
       else if (name === 'setLocal') { st.local = a; }
-      else if (name === 'setLanternStyle') { layout.styles[a] = args[1]; build(); }
+      else if (name === 'setLanternStyle') { // repaint just this lantern
+        layout.styles[a] = args[1];
+        const l = list[a], hex = ITEM_COLORS[args[1]?.color]?.hex;
+        if (l && hex && st.shape !== 'xi' && st.shape !== 'ketupat') { l.pm.userData.base.set(hex); l.pm.emissive.set(hex).lerp(new THREE.Color(LIGHTS[st.light].light), 0.25); l.pm.color.copy(l.pm.userData.base).multiplyScalar(l.lit ? 1 : 0.3); }
+      }
     },
     items(n, o = {}) { layout = { n, spots: o.spots ?? n, styles: (o.lanterns || []).slice(), colors: o.colors || [], names: o.names || [] }; return build(); },
     sync(states) {

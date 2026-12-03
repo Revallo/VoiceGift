@@ -209,7 +209,7 @@ export function model({ THREE, root, opts, tex, redraw }) {
       redraw?.();
     };
     draw();
-    document.fonts?.load?.(font).then(draw).catch(() => {});
+    tex.fontReady(font).then(draw);
   }
 
   // ---------- little decorations around the name (sprinkles, dots, hearts, stars) ----------

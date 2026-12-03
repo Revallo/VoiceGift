@@ -104,6 +104,7 @@ Claude (claude.ai), so a new session can continue without re-asking.
   `lib/email.js` like `lib/asr.js`; Resend needs a domain of our own to send to other people. Until then the rule "No email delivery" holds.
 - Not yet tested on real iPhone/Android microphones.
 - Decision (2026-12-02, branch claude/hopeful-bohr-7cnr6d): **orange & black look** replaces Soft. Revallo found the Soft look and the bottom nav ugly; references Bloco (Dribbble) and suno.com; direction A picked. Orange & black on every page, an orange glow behind gifts, ink text on orange, no bottom nav, home scrolls (gifts + thank-yous on it), the friend page is one page. Design + plan in `docs/superpowers/`.
+- Decision (2026-12-03): the home hero's burst + cake become a **3D gift** (`hero-gift.js`, CSS 3D, no library): black box, orange ribbon, it opens now and then and on a tap, voices come out (visual only). Revallo picked prototype v7 (keeps the first V of light). Also fixed: Safari drew the hero ~1300 px wide (app.css's old aspect-ratio).
 
 ## Ideas offered, not started (ask Revallo before building)
 - Indonesian UI language (target users are Indonesian).

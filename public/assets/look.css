@@ -495,9 +495,7 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .ava-btn:hover:not(:disabled) { opacity: 1; background: linear-gradient(135deg, var(--amber), var(--orange)); }
 /* aspect-ratio: auto cancels app.css's old 2.4 hero ratio: Safari took width = height × 2.4 (~1300 px) and pushed the hero off screen */
 .home-hero { display: flex; flex-direction: column; align-items: center; text-align: center; aspect-ratio: auto; }
-.home-hero .burst { max-width: 360px; }
-.home-hero .burst > .mini { width: 56%; pointer-events: none; }
-.home-hero h1 { position: relative; margin: -34px 0 0; max-width: 11ch; font-size: clamp(32px, 9.6vw, 40px); text-shadow: 0 4px 24px rgba(0, 0, 0, 0.5); }
+.home-hero h1 { position: relative; margin: 10px 0 0; max-width: 11ch; font-size: clamp(32px, 9.6vw, 40px); text-shadow: 0 4px 24px rgba(0, 0, 0, 0.5); }
 .home-hero .lead { margin: 12px auto 20px; max-width: 28ch; }
 .home-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; }
 .home-actions .btn { flex: 1 1 140px; width: auto; min-width: 0; }
@@ -896,3 +894,77 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .thanks-opt b { font-family: var(--display); font-stretch: 125%; font-weight: 900; text-transform: uppercase; font-size: 15px; }
 /* the 3-2-1 in the dark room: the app's own type */
 .cine-count { font-family: var(--display); font-stretch: 125%; font-weight: 900; -webkit-text-stroke: 0; }
+
+.hero-gift-host { width: 100%; display: flex; justify-content: center; }
+/* ---------- Hero gift (2026-12-03, hero-gift.js): a CSS 3D gift on bare black, nothing behind it.
+   Black box, orange ribbon and bow; now and then (and on a tap) the lid jumps up and voices come out. ---------- */
+.hero-gift {
+  --S: 136px; --L: 148px; --H: 30px; --rw: 11px;
+  --box: #1F1B18; --box-dk: #151210; --box-lt: #2A2420; --rib: var(--orange);
+  position: relative; width: 100%; max-width: 340px; height: 380px; margin-top: 10px; perspective: 900px; perspective-origin: 50% 35%;
+  touch-action: pan-y; cursor: grab; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+}
+.hero-gift:active { cursor: grabbing; }
+.hero-gift:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px; border-radius: 24px; }
+.hg-floor { position: absolute; left: 50%; top: 318px; width: 190px; height: 34px; margin-left: -95px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .9), rgba(0, 0, 0, 0)); filter: blur(2px); }
+.hg-floor::after { content: ''; position: absolute; inset: -20px -30px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 90, 31, .16), transparent); opacity: var(--warm, 0); transition: opacity .5s; }
+.hg-rig { position: absolute; left: 50%; top: 222px; width: 0; height: 0; transform-style: preserve-3d; }
+.hg-gift { position: absolute; transform-style: preserve-3d; transform-origin: 0 68px; transition: transform .16s ease-out; }
+.hg-gift.hg-squash { transform: scale(1.07, .88); }
+.hg-box, .hg-lid { position: absolute; transform-style: preserve-3d; }
+.hg-f { position: absolute; backface-visibility: visible; }
+.hg-box .hg-f { width: var(--S); height: var(--S); left: calc(var(--S) / -2); top: calc(var(--S) / -2);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, 0) 38%),
+    linear-gradient(90deg, transparent calc(50% - var(--rw)), var(--rib) 0 calc(50% + var(--rw)), transparent 0),
+    var(--fc);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .07); }
+.hg-front { --fc: var(--box); transform: translateZ(calc(var(--S) / 2)); }
+.hg-back { --fc: var(--box-dk); transform: rotateY(180deg) translateZ(calc(var(--S) / 2)); }
+.hg-right { --fc: var(--box-dk); transform: rotateY(90deg) translateZ(calc(var(--S) / 2)); }
+.hg-left { --fc: var(--box-dk); transform: rotateY(-90deg) translateZ(calc(var(--S) / 2)); }
+.hg-bottom { --fc: var(--box-dk); transform: rotateX(-90deg) translateZ(calc(var(--S) / 2)); }
+.hg-mouth { position: absolute; width: var(--S); height: var(--S); left: calc(var(--S) / -2); top: calc(var(--S) / -2);
+  transform: translateY(calc(var(--S) / -2 + 3px)) rotateX(90deg); background: #050404; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .05); }
+/* the lid: hinged on its back edge */
+.hg-lid { transform-origin: 0 0 calc(var(--L) / -2); transform: translateY(calc(var(--S) / -2)) translateY(0) rotateX(0deg) rotateZ(0deg);
+  transition: transform .42s cubic-bezier(.55, 0, .7, 1); }
+.hg-open .hg-lid { transform: translateY(calc(var(--S) / -2)) translateY(-62px) rotateX(34deg) rotateZ(-9deg); transition: transform .62s cubic-bezier(.22, 1.6, .42, 1); }
+.hg-lid .hg-f { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .07); }
+.hg-side { width: var(--L); height: var(--H); left: calc(var(--L) / -2); top: calc(var(--H) * -1);
+  background: linear-gradient(90deg, transparent calc(50% - var(--rw)), var(--rib) 0 calc(50% + var(--rw)), transparent 0), var(--fc); }
+.hg-l-front { --fc: var(--box-lt); transform: translateZ(calc(var(--L) / 2)); }
+.hg-l-back { --fc: var(--box-dk); transform: rotateY(180deg) translateZ(calc(var(--L) / 2)); }
+.hg-l-right { --fc: var(--box); transform: rotateY(90deg) translateZ(calc(var(--L) / 2)); }
+.hg-l-left { --fc: var(--box); transform: rotateY(-90deg) translateZ(calc(var(--L) / 2)); }
+.hg-top { width: var(--L); height: var(--L); left: calc(var(--L) / -2); top: calc(var(--L) / -2); transform: translateY(calc(var(--H) * -1)) rotateX(90deg);
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, .22), transparent 60%),
+    linear-gradient(90deg, transparent calc(50% - var(--rw)), var(--rib) 0 calc(50% + var(--rw)), transparent 0),
+    linear-gradient(0deg, transparent calc(50% - var(--rw)), var(--rib) 0 calc(50% + var(--rw)), transparent 0),
+    var(--box-lt); }
+.hg-under { width: var(--L); height: var(--L); left: calc(var(--L) / -2); top: calc(var(--L) / -2); transform: rotateX(90deg); background: var(--box-dk); filter: brightness(.7); }
+/* the bow: two crossed planes so it reads from every angle */
+.hg-bow { position: absolute; width: 108px; height: 70px; left: -54px; top: calc(var(--H) * -1 - 63px); color: var(--rib); transform-origin: 50% 100%; }
+.hg-bow.hg-b2 { transform: rotateY(90deg); }
+.hg-bow svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.hg-open .hg-bow { animation: hg-wiggle .7s .1s ease-out; }
+.hg-open .hg-bow.hg-b2 { animation-name: hg-wiggle2; }
+@keyframes hg-wiggle { 30% { transform: rotateZ(-9deg) scale(1.08); } 60% { transform: rotateZ(6deg); } }
+@keyframes hg-wiggle2 { 30% { transform: rotateY(90deg) rotateZ(9deg) scale(1.08); } 60% { transform: rotateY(90deg) rotateZ(-6deg); } }
+/* what comes out: light, sound waves, sparks, voices */
+.hg-fx { position: absolute; inset: 0; pointer-events: none; }
+.hg-beam { position: absolute; width: 170px; height: 200px; margin-left: -85px; opacity: 0;
+  background: linear-gradient(0deg, rgba(255, 196, 80, .55), rgba(255, 140, 40, .18) 55%, transparent);
+  clip-path: polygon(38% 100%, 62% 100%, 100% 0, 0 0); filter: blur(5px); }
+.hg-ring { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 3px solid var(--amber); opacity: 0; }
+.hg-vb { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 7px; padding: 6px 12px 6px 6px; border-radius: 999px; background: var(--ink-2); box-shadow: 0 0 0 1.5px var(--c), 0 8px 24px -8px var(--c); white-space: nowrap; opacity: 0; will-change: transform, opacity; }
+.hg-vb i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: var(--ink); font: 700 11px var(--body); font-style: normal; }
+.hg-vb b { display: flex; align-items: center; gap: 2.5px; height: 18px; }
+.hg-vb s { display: block; width: 3px; height: 100%; border-radius: 2px; background: var(--c); animation: hg-talk .5s ease-in-out infinite alternate; }
+.hg-vb s:nth-child(2) { animation-delay: -.12s; } .hg-vb s:nth-child(3) { animation-delay: -.3s; } .hg-vb s:nth-child(4) { animation-delay: -.05s; }
+.hg-vb s:nth-child(5) { animation-delay: -.22s; } .hg-vb s:nth-child(6) { animation-delay: -.4s; }
+@keyframes hg-talk { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
+.hg-spark { position: absolute; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: var(--amber); opacity: 0; }
+.hg-hint { position: absolute; left: 0; right: 0; bottom: 6px; font: 600 11px var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--mute); transition: opacity .6s; }
+.hg-done .hg-hint { opacity: 0; }

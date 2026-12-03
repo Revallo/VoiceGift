@@ -41,9 +41,9 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
       <a class="icon-btn ava-btn" href="/account" id="homeAva" aria-label="Profile"></a>
     </header>
 
-    <!-- the hero: a live gift on the burst, the promise, the two things to do -->
+    <!-- the hero: the 3D gift (hero-gift.js), the promise, the two things to do -->
     <div class="home-hero">
-      <div class="burst" id="heroBurst"><div class="mini" id="heroGift"></div></div>
+      <div class="hero-gift-host" id="heroGift"></div>
       <h1>Your friends’ voices, one gift</h1>
       <p class="lead">Everyone records in secret. It opens at once.</p>
       <div class="home-actions">
@@ -97,7 +97,7 @@ import { noteCard, markRead, stopNoteVoice } from '/assets/thanksnote.js';
 import { me, logOut } from '/assets/auth.js';
 import { renderGifts, renderThanks } from '/assets/mine.js';
 import { theme, createScene, firstName, TEMPLATES } from '/assets/themes.js';
-import { burst } from '/assets/icons.js';
+import { heroGift3d } from '/assets/hero-gift.js';
 
 const user = await me();
 if (!user) location.replace(location.hash ? '/login?next=' + encodeURIComponent('/' + location.hash) : '/login');
@@ -107,7 +107,7 @@ else {
   $('#giftsNew').innerHTML = icon.plus(20);
   $('#homeAva').textContent = initials(user.name || user.email || '?');
   showScreen('home');
-  heroGift(name);
+  heroGift3d($('#heroGift'));
   drawGifts(name);
   peekCarousel($('#giftCarousel'), $('#giftCarousel').children[0]);
   // One request at a time: the first read of a new account fills in its lists in user.json, and two at once could clash.
@@ -125,13 +125,6 @@ function scene(host, tp, name, lit) {
   s.setCandles(lit);
   s.lightAll();
   return s;
-}
-
-// The hero: the first quick start standing on the burst.
-function heroGift(name) {
-  $('#heroBurst').insertAdjacentHTML('afterbegin', burst()); // static SVG markup
-  const tp = TEMPLATES[0];
-  scene($('#heroGift'), tp, name, tp.gift === 'cake' ? 6 : 10);
 }
 
 function drawGifts(name) {

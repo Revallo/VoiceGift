@@ -138,7 +138,7 @@ await visibleH1();
       word: vis(document.querySelector('.site-foot .word')),
       avatar: vis(bar?.querySelector('a[href="/account"]')),
       sticky: bar ? getComputedStyle(bar).position : null,
-      burst: vis(document.querySelector('[data-screen="home"] .burst .stage-wrap')),
+      gift3d: !!document.querySelector('[data-screen="home"] .hero-gift .lid'),
       // Safari sizes the hero from its own min-content (an old aspect-ratio in app.css made it ~1300 px): it must fit the screen
       heroMin: (() => {
         const hero = document.querySelector('.home-hero');
@@ -174,8 +174,18 @@ await visibleH1();
   if (!r.word) errors.push('home: no .site-foot .word wordmark');
   if (!r.avatar) errors.push('home: the top bar has no avatar link to /account');
   if (r.sticky !== 'sticky') errors.push(`home: the top bar is ${r.sticky}, not sticky`);
-  if (!r.burst) errors.push('home: the hero has no live gift on the burst');
+  if (!r.gift3d) errors.push('home: the hero has no 3D gift');
   if (!r.heroMin || r.heroMin[0] > r.heroMin[1]) errors.push(`home: the hero's min-content width ${JSON.stringify(r.heroMin)} is wider than the screen (Safari pushes it off to the right)`);
+}
+// the 3D gift opens on a tap, and its voices never make the page scroll sideways
+if (await p.$('.hero-gift')) {
+  await p.waitForFunction(() => !document.querySelector('.hero-gift .open'), null, { timeout: 9000 }).catch(() => {}); // let an idle opening finish
+  await p.click('.hero-gift');
+  await p.waitForTimeout(700);
+  const g = await p.evaluate(() => ({ open: !!document.querySelector('.hero-gift .open'), doc: [document.documentElement.scrollWidth, document.documentElement.clientWidth] }));
+  if (!g.open) errors.push('home: tapping the 3D gift does not open it');
+  if (g.doc[0] > g.doc[1]) errors.push(`home: the page scrolls sideways while the gift is open ${JSON.stringify(g.doc)}`);
+  await shot('home-gift-open');
 }
 await p.evaluate(() => document.querySelector('.site-foot')?.scrollIntoView({ block: 'end' }));
 await p.waitForTimeout(300);

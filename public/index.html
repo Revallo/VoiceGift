@@ -64,7 +64,6 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
     <section class="home-sec" id="giftsSec" aria-labelledby="giftsTitle">
       <div class="sec-head">
         <div><p class="eyebrow">Your gifts</p><h2 id="giftsTitle">Collecting voices</h2></div>
-        <a class="icon-btn make-btn" href="/new" aria-label="Make a gift" id="giftsNew"></a>
       </div>
       <div class="list" id="gifts"></div>
     </section>
@@ -78,7 +77,6 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
 
     <footer class="site-foot">
       <nav class="foot-links" aria-label="Account">
-        <a href="/account">Profile</a>
         <button type="button" id="footLogout">Log out</button>
       </nav>
       <div class="word" aria-hidden="true">VOICE GIFT</div>
@@ -99,17 +97,31 @@ import { renderGifts, renderThanks } from '/assets/mine.js';
 import { theme, createScene, firstName, TEMPLATES } from '/assets/themes.js';
 import { heroGift3d } from '/assets/hero-gift.js';
 
+// The home is open to everyone (2026-12-03): a guest sees the hero and the quick starts; logging in is asked only when
+// they start something (Make a gift, a template) or come for their gifts (/#gifts).
 const user = await me();
-if (!user) location.replace(location.hash ? '/login?next=' + encodeURIComponent('/' + location.hash) : '/login');
+const guest = !user;
+const toLogin = (next) => '/login?next=' + encodeURIComponent(next);
+if (guest && location.hash === '#gifts') location.replace(toLogin('/#gifts'));
 else {
-  const name = firstName(user.name);
+  const name = guest ? 'Dimas' : firstName(user.name);
   $('#openIco').innerHTML = icon.gift(20); // static icon markup
-  $('#giftsNew').innerHTML = icon.plus(20);
-  $('#homeAva').textContent = initials(user.name || user.email || '?');
+  if (guest) {
+    const ava = $('#homeAva');
+    ava.className = 'login-pill';
+    ava.href = toLogin('/');
+    ava.textContent = 'Log in';
+    ava.setAttribute('aria-label', 'Log in');
+    $('#makeGift').href = toLogin('/new');
+    $('#giftsSec').hidden = true;
+    $('#footLogout').hidden = true;
+  } else $('#homeAva').textContent = initials(user.name || user.email || '?');
   showScreen('home');
   heroGift3d($('#heroGift'));
-  drawGifts(name);
+  drawGifts(name, guest);
   peekCarousel($('#giftCarousel'), $('#giftCarousel').children[0]);
+}
+if (user) {
   // One request at a time: the first read of a new account fills in its lists in user.json, and two at once could clash.
   renderThanks($('#thanksArchive'), $('#thanksSec'), { hideUnread: true }).then(async (thanks) => {
     await renderGifts($('#gifts'));
@@ -127,11 +139,12 @@ function scene(host, tp, name, lit) {
   return s;
 }
 
-function drawGifts(name) {
+function drawGifts(name, guest) {
   $('#giftCarousel').replaceChildren(...TEMPLATES.map((tp) => {
     const q = new URLSearchParams({ occasion: tp.occasion, gift: tp.gift, ...(tp.style ? { style: tp.style } : {}) });
     const mini = h('div', { class: 'mini' });
-    const a = h('a', { class: 'home-gift', href: `/new?${q}`, 'aria-label': `Make a ${tp.label.toLowerCase()}` }, mini, h('span', {}, tp.label));
+    const to = `/new?${q}`; // a guest logs in first and comes straight back to this
+    const a = h('a', { class: 'home-gift', href: guest ? toLogin(to) : to, 'data-href': to, 'aria-label': `Make a ${tp.label.toLowerCase()}` }, mini, h('span', {}, tp.label));
     scene(mini, tp, name, tp.gift === 'cake' ? 6 : 10);
     return a;
   }));

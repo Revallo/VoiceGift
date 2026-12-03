@@ -968,3 +968,8 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .hg-spark { position: absolute; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: var(--amber); opacity: 0; }
 .hg-hint { position: absolute; left: 0; right: 0; bottom: 6px; font: 600 11px var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--mute); transition: opacity .6s; }
 .hg-done .hg-hint { opacity: 0; }
+
+/* ---------- The UI revision (2026-12-03) ---------- */
+/* A guest's home: "Log in" where the avatar would be */
+.login-pill { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; background: var(--paper); color: var(--ink); font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; }
+.login-pill:active { transform: scale(0.96); }

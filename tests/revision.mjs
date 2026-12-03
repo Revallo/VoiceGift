@@ -82,6 +82,21 @@ try {
     check(posts === 1, `create: a double tap sent ${posts} gifts`);
     await c.close();
   }
+  // ---------- Task 3b: photo occasion tiles ----------
+  {
+    const c = await ctx(390, 844), p = await c.newPage();
+    await login(p);
+    await p.goto(`${BASE}/new`);
+    await p.waitForSelector('#occasions .occ');
+    const tiles = await p.$$eval('#occasions .occ', (els) => els.map((e) => ({ v: e.dataset.v, img: e.querySelector('img')?.getAttribute('src') || '', label: e.querySelector('span')?.textContent || '' })));
+    check(tiles.length >= 11 && tiles.every((t) => t.img && t.label), `create: every occasion tile needs a photo and a label ${JSON.stringify(tiles.filter((t) => !t.img || !t.label))}`);
+    for (const t of tiles) {
+      const r = await p.request.get(BASE + t.img);
+      const size = (await r.body()).length;
+      check(r.ok() && size <= 30000, `create: ${t.img} is ${r.status()} / ${size} bytes`);
+    }
+    await c.close();
+  }
 } finally {
   await browser.close();
 }

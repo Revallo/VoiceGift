@@ -176,3 +176,37 @@
 
 /* A picked backdrop (and the river's night) is a plain rounded picture: no frame, no blurry edge (2026-12-03) */
 .stage-wrap:is(.with-backdrop, :has(> .stage.krathongs)) { position: relative; border-radius: 14px; overflow: hidden; }
+
+/* ==================== The Christmas tree (xmas-tree.js, 2026-12-03) ==================== */
+/* A string of lights wound round a tree; every voice is a bulb. Unlit = dark glass; lit = its colour and a glow.
+   The finale (.starlit): the star shines, a twinkle chases up the string (--i), and it snows. */
+.stage.xmastree .xt-name { font-size: 20px; pointer-events: none; }
+.stage.xmastree .xt-halo { opacity: 0; transition: opacity 0.8s ease; }
+.stage.xmastree .xt-star { transform-box: fill-box; transform-origin: center; transition: transform 0.8s cubic-bezier(0.3, 1.6, 0.5, 1), filter 0.8s ease; }
+.stage.xmastree.starlit .xt-halo { opacity: 1; }
+.stage.xmastree.starlit .xt-star { transform: scale(1.2); filter: drop-shadow(0 0 12px #FFE27A); }
+.stage.xmastree .xt-snowfall { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 1s ease; z-index: 2; }
+.stage.xmastree .xt-snowfall i { position: absolute; top: -10px; aspect-ratio: 1; border-radius: 50%; background: #FFFFFF; animation: vg-xt-snow linear infinite paused; }
+.stage.xmastree.starlit .xt-snowfall { opacity: 1; }
+.stage.xmastree.starlit .xt-snowfall i { animation-play-state: running; }
+.bulb { position: absolute; padding: 0; margin: 0; border: 0; background: transparent; cursor: default; -webkit-tap-highlight-color: transparent; }
+:is(.bulb, .mini-bulb) .b-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 8%; }
+.bulb .b-art { transform: rotate(var(--tilt, 0deg)); transition: transform 0.5s cubic-bezier(0.3, 1.6, 0.5, 1), filter 0.4s ease; }
+:is(.bulb, .mini-bulb) .b-cap { fill: #4A5547; stroke: var(--ol, #5B3A29); stroke-width: 1.6; }
+:is(.bulb, .mini-bulb) .b-glass { stroke: var(--ol, #5B3A29); stroke-width: 2; stroke-linejoin: round; }
+.bulb .b-glass { fill: color-mix(in srgb, var(--c) 28%, #2A2622); transition: fill 0.35s ease; }
+.bulb .b-shine { fill: #FFFFFF; opacity: 0.12; }
+.bulb.lit .b-glass, .mini-bulb .b-glass { fill: var(--c); }
+.bulb.lit .b-shine, .mini-bulb .b-shine { fill: #FFFFFF; opacity: 0.7; }
+.bulb.lit .b-art { filter: drop-shadow(0 0 6px var(--c)) drop-shadow(0 0 14px color-mix(in srgb, var(--c) 55%, transparent)); }
+.bulb.spot .b-socket { position: absolute; left: 50%; top: 4%; width: 26%; height: 24%; margin-left: -13%; border-radius: 3px; background: rgba(36, 48, 31, 0.85); }
+.stage.interactive .bulb.lit { cursor: pointer; }
+.bulb.active .b-art { transform: rotate(var(--tilt, 0deg)) scale(1.25); filter: drop-shadow(0 0 10px var(--c)) drop-shadow(0 0 22px var(--c)); }
+.bulb.speaking .b-art { scale: calc(1 + var(--lvl, 0) * 0.22); }
+.bulb.mine::before { content: ''; position: absolute; inset: -6px; border: 2px solid var(--emerald-light); border-radius: 50%; }
+.stage.xmastree.starlit .bulb.lit .b-art { animation: vg-bulb-chase 1.4s ease-in-out calc(var(--i, 0) * 0.07s) infinite; }
+.stage-wrap.mood-dangdut .bulb.lit, .stage-wrap:is(.mood-odong, .mood-lukthung, .mood-morlam, .mood-lion, .mood-keroncong, .mood-rondalla) .bulb.lit { animation: vg-beat 0.46s ease-in-out infinite; }
+.stage-wrap.mood-helium .bulb.speaking { translate: 0 -16px; transition: translate 0.6s cubic-bezier(0.2, 1.4, 0.4, 1); }
+@keyframes vg-bulb-chase { 0%, 100% { filter: drop-shadow(0 0 4px var(--c)); } 40% { filter: drop-shadow(0 0 10px var(--c)) drop-shadow(0 0 22px var(--c)) brightness(1.35); } }
+@keyframes vg-xt-snow { from { transform: translateY(0); } to { transform: translateY(360px); } }
+@media (prefers-reduced-motion: reduce) { .stage.xmastree.starlit .bulb.lit .b-art, .stage.xmastree .xt-snowfall i { animation: none; } }

@@ -47,6 +47,9 @@ export const ENVELOPE_TYPES = {
   cloud: { label: 'Lucky clouds', tint: '#E46A3A' }
 };
 // The flowers on a friend's krathong (message.item = { type }), a float of banana leaf. Drawings in krathong.js.
+// The bulb a friend hangs on the Christmas tree's string (message.item = { type, color }): a shape from here and a
+// colour from ITEM_COLORS. Drawings in xmas-tree.js (2026-12-03).
+export const BULB_SHAPES = { round: { label: 'Round' }, drop: { label: 'Drop' }, star: { label: 'Star' }, heart: { label: 'Heart' } };
 export const KRATHONG_TYPES = {
   marigold: { label: 'Marigold', tint: '#F59A1E' }, lotus: { label: 'Lotus', tint: '#F38BB0' },
   orchid: { label: 'Orchid', tint: '#B47AE0' }, jasmine: { label: 'Jasmine', tint: '#F4EEDC' },

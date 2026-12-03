@@ -4,9 +4,10 @@ import { startRecording, micSupported, micErrorHelp, MAX_RECORDING_SEC, clock } 
 import { requireLogin } from './auth.js';
 import { moodsFor, playVoice, moodShow } from './voicefx.js';
 import { CANDLES, FLAMES, FLAME_SHAPES, miniCandle, styleCandle } from './cake.js';
-import { ITEM_COLORS, FLOWER_TYPES, SNACK_TYPES, ENVELOPE_TYPES, KRATHONG_TYPES } from './item-options.js';
+import { ITEM_COLORS, FLOWER_TYPES, SNACK_TYPES, ENVELOPE_TYPES, KRATHONG_TYPES, BULB_SHAPES } from './item-options.js';
 import { envelopeKey, miniEnvelope } from './lixi.js';
 import { krathongKey, miniKrathong } from './krathong.js';
+import { bulbKey, miniBulb } from './xmas-tree.js';
 import { DISHES, dishKey, miniDish } from './tumpeng.js';
 import { miniFlower, SHAPES as WRAP_SHAPES } from './bouquet.js';
 import { snacksFor, snackKey, miniSnack } from './local.js';
@@ -27,7 +28,9 @@ let flowerStyle = { type: 'round', color: 'pink' }, lanternStyle = { color: 'gol
 let itemStyle = { type: 'red' };
 const ITEM_PICKS = {
   lixi: { types: ENVELOPE_TYPES, key: envelopeKey, mini: (k) => miniEnvelope(k, 42) },
-  krathong: { types: KRATHONG_TYPES, key: krathongKey, mini: (k) => miniKrathong(k, 44, gift.cake?.shape) }
+  krathong: { types: KRATHONG_TYPES, key: krathongKey, mini: (k) => miniKrathong(k, 44, gift.cake?.shape) },
+  // Christmas tree: the bulb's shape here, its colour in a second row (message.item = { type, color })
+  xmastree: { types: BULB_SHAPES, key: (_, i) => bulbKey({}, i).type, mini: (k) => miniBulb({ type: k, color: itemStyle.color }, 40) }
 };
 const itemPick = () => ITEM_PICKS[t?.scene];
 
@@ -126,7 +129,7 @@ async function load() {
   if (treat() === 'snack') flowerStyle.snack = snackKey('', count, gift.cake?.local);
   lanternStyle = { color: defaultColor };
   dishStyle = { type: dishKey('', count) };
-  if (itemPick()) itemStyle = { type: itemPick().key('', count) };
+  if (itemPick()) itemStyle = t.scene === 'xmastree' ? bulbKey({}, count) : { type: itemPick().key('', count) };
   first = t.callName(gift.recipient);
   document.title = t.inviteTitle(first);
   $('#invitedBy').textContent = `For ${first}`;
@@ -418,7 +421,7 @@ let ac = null, buffer = null, playing = null, raf = 0, seenWords = [], seenScene
 const isCake = () => typeof seenScene?.setCandleStyle === 'function';
 
 // The colour of this friend's item (their avatar wears it).
-const itemColor = () => t.scene === 'bouquet' ? ITEM_COLORS[flowerStyle.color].hex : t.scene === 'lanterns' ? ITEM_COLORS[lanternStyle.color].hex : t.scene === 'tumpeng' ? DISHES[dishStyle.type].tint : itemPick() ? itemPick().types[itemStyle.type].tint : colorFor(count);
+const itemColor = () => t.scene === 'bouquet' ? ITEM_COLORS[flowerStyle.color].hex : t.scene === 'lanterns' ? ITEM_COLORS[lanternStyle.color].hex : t.scene === 'tumpeng' ? DISHES[dishStyle.type].tint : t.scene === 'xmastree' ? ITEM_COLORS[itemStyle.color].hex : itemPick() ? itemPick().types[itemStyle.type].tint : colorFor(count);
 
 // The gift as the recipient will find it, with this friend's item ready to be tapped.
 function showSeenScene() {
@@ -576,7 +579,7 @@ function buildTwist() {
   $('#twistSub').textContent = 'Tap one to hear it';
   // the second tab is this gift's own item: a candle, a flower, a dish, an envelope…
   const item = isCake() ? ['candle', 'Candle'] : t.scene === 'tumpeng' ? ['bowl', 'Dish'] : t.scene === 'lanterns' ? ['lantern', 'Lantern']
-    : t.scene === 'lixi' ? ['envelope', 'Envelope'] : t.scene === 'krathong' ? ['flower', 'Light']
+    : t.scene === 'lixi' ? ['envelope', 'Envelope'] : t.scene === 'krathong' ? ['flower', 'Light'] : t.scene === 'xmastree' ? ['tree', 'Bulb']
     : t.scene === 'bouquet' && treat() === 'snack' ? ['gift', 'Snack'] : t.scene === 'bouquet' && !treat() ? ['flower', 'Flower'] : null;
   $('#itemTab').hidden = !item;
   if (item) { $('#itemTabIco').innerHTML = icon[item[0]](20); $('#itemTabLabel').textContent = item[1]; }
@@ -602,8 +605,15 @@ function buildTwist() {
   if (itemPick()) {
     $('#itemPickLabel').textContent = t.pickLabel;
     const p = itemPick();
-    pickRow($('#itemRow'), Object.entries(p.types).map(([k, v]) => [k, (b) => b.append(p.mini(k), h('span', {}, v.label))]), (k) => k === itemStyle.type, (k) => {
-      itemStyle = { type: k }; seenScene.setItemStyle(count, itemStyle); seenScene.light(count); seenScene.setActive(count); $('#seenAvatar').style.background = itemColor();
+    const tree = t.scene === 'xmastree';
+    const shapeRow = () => pickRow($('#itemRow'), Object.entries(p.types).map(([k, v]) => [k, (b) => b.append(p.mini(k), h('span', {}, v.label))]), (k) => k === itemStyle.type, (k) => {
+      itemStyle = tree ? { ...itemStyle, type: k } : { type: k }; seenScene.setItemStyle(count, itemStyle); seenScene.light(count); seenScene.setActive(count); $('#seenAvatar').style.background = itemColor();
+    });
+    shapeRow();
+    // the tree's bulb also has a colour; a new colour repaints the shapes above in it
+    $('#bulbColorRow').hidden = !tree;
+    if (tree) pickRow($('#bulbColorRow'), Object.entries(ITEM_COLORS).map(([k, c]) => [k, (b) => b.append(h('i', { class: 'item-color', style: { background: c.hex } }), h('span', {}, c.label))]), (k) => k === itemStyle.color, (k) => {
+      itemStyle = { ...itemStyle, color: k }; seenScene.setItemStyle(count, itemStyle); seenScene.light(count); seenScene.setActive(count); $('#seenAvatar').style.background = itemColor(); shapeRow();
     });
   }
   if (t.scene === 'tumpeng') pickRow($('#dishRow'), Object.entries(DISHES).map(([k, d]) => [k, (b) => b.append(miniDish(k, 40), h('span', {}, d.label))]), (k) => k === dishStyle.type, (k) => {

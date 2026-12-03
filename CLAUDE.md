@@ -3,7 +3,7 @@
 ## What this is
 A web app where friends record short voice messages for someone. The organizer sends the recipient
 their link when they want the surprise to start (e.g. at 00:00 on a birthday); it opens as a scene where every voice is one item: a cake with
-candles, a tumpeng with side dishes, a bouquet of flowers, lanterns, an angpao tree, river lights or a gift box with a little present per voice. Built for
+candles, a tumpeng with side dishes, a bouquet of flowers, lanterns, an angpao tree, river lights, a gift box with a little present per voice or a Christmas tree with a light per voice. Built for
 Taiwan Mobile's AI team: every message gives **Indonesian speech + the caption the speaker
 corrected** — labeled data for our Indonesian ASR (~70% accurate today). The UX is the product;
 the data is the side effect. This is a **prototype**: keep it simple and readable.
@@ -46,7 +46,7 @@ the data is the side effect. This is a **prototype**: keep it simple and readabl
 | URL | File | Who |
 | --- | --- | --- |
 | `/` | `index.html` | home, logged in only (else `/login`), **one scrolling page** (2026-12-02): top bar (logo + avatar → `/account`); hero with the 3D gift (`hero-gift.js`, 2026-12-03: a black box with an orange ribbon, CSS 3D; it opens now and then and on a tap, voices come out, visual only), "Make a gift" → `/new`, "Open a gift" (paste the link in a sheet); Quick start carousel (`TEMPLATES` in `themes.js`: Birthday cake, Graduation bouquet, Wedding lanterns, Lebaran ketupat, Imlek angpao; tap = `/new?occasion=&gift=&style=`); Your gifts (`#gifts`); Thank-you notes (`#thanksArchive`; the one-time pop-up stays); footer Profile · Log out + giant wordmark. Shared lists: `assets/mine.js` (`renderGifts`, `renderThanks`). `/gifts` is a 302 to `/#gifts` (`vercel.json` + `dev.mjs`) |
-| `/new` | `create.html` + `assets/create.js` | organizer, **one screen in three numbered steps** (2026-11-28): 1 What's it for? = a sliding row of 11 occasion tiles (Thank you, Just because, New business are `retired: true` since 2026-12-01: hidden, old gifts keep their words) (`#occasions`; "Other" shows a "What" box for its own title), 2 Pick a look = a carousel of all seven gifts for every occasion (`#kinds`; the occasion's `suggest` gifts first; until a gift is picked, an occasion brings its usual one; decided 2026-11-28: any gift with any occasion, no "more" button), 3 Who is it for? = For/From + PIN chip + "Customize" + slide "Create gift" (slide only, a tap does nothing: `swipeButton(btn, { slideOnly: true })`). Any gift with any occasion. Customize (`data-screen="decorate"`) is its own page: the big gift with the styles before and after peeking in at the sides (swipe it or tap a peek = style; dots under the name), icon tabs (Style · Color · Accent · Pattern · Topper · Greens · Text · Stickers · Draw · Music · Backdrop · Local), one tool at a time, "Save" goes back. `?edit=slug&k=` opens Customize; its Save ("Save changes") saves and goes to `/m/…`; once a real voice exists the gift is locked (only it shows in the carousel) |
+| `/new` | `create.html` + `assets/create.js` | organizer, **one screen in three numbered steps** (2026-11-28): 1 What's it for? = a sliding row of 11 occasion tiles (Thank you, Just because, New business are `retired: true` since 2026-12-01: hidden, old gifts keep their words) (`#occasions`; "Other" shows a "What" box for its own title), 2 Pick a look = a carousel of all eight gifts for every occasion (`#kinds`; the occasion's `suggest` gifts first; until a gift is picked, an occasion brings its usual one; decided 2026-11-28: any gift with any occasion, no "more" button), 2's title has a round Customize button at its right (2026-12-03). 3 Who is it for? = For/From + slide "Create gift" (no PIN here since 2026-12-03: a random one is made, the organizer sees and changes it under Send on `/m/`) (slide only, a tap does nothing: `swipeButton(btn, { slideOnly: true })`). Any gift with any occasion. Customize (`data-screen="decorate"`) is its own page: the big gift with the styles before and after peeking in at the sides (swipe it or tap a peek = style; dots under the name), icon tabs (Style · Color · Accent · Pattern · Topper · Greens · Text · Stickers · Draw · Music · Backdrop · Local), one tool at a time, "Save" goes back. `?edit=slug&k=` opens Customize; its Save ("Save changes") saves and goes to `/m/…`; once a real voice exists the gift is locked (only it shows in the carousel) |
 | `/signup`, `/login`, `/account` | `account.html` + `assets/account.js` | everyone: "Continue with Google". `/account` = Profile only (avatar, name, voices/gifts tiles, edit profile, log out), back to `/` |
 | `/g/:slug` | `record.html` + `assets/record.js` | friend, **one page** (2026-12-02): log in, then the form (name from the account, consent) + the mic on top, recording in place; below appear the caption card (the page's one live scene "How <name> will see it", check your words, twist, Record again · Send) and the done card. The form locks while a voice exists |
 | `/m/:slug?k=key` | `manage.html` + `assets/manage.js` | the gift's one page for the organizer (only with the key): the gift + Edit (top right), who recorded as faces, three big actions that each open a sheet: Invite (link + share), Voices (names, not content; demo voices), Send (recipient link + PIN) |
@@ -57,7 +57,7 @@ Older designed screens: `design/screens/*.jpg` (the journey still holds; the loo
 
 ## Gifts and occasions (themes)
 - **Two free choices** (decided 2026-11-27: "a wedding, but with a cake" must work; no choice hides another):
-  the **gift** `gift.cake.family` = `cake | tumpeng | bouquet | lanterns | angpao | river | giftbox` (the drawing, its items, how it opens)
+  the **gift** `gift.cake.family` = `cake | tumpeng | bouquet | lanterns | angpao | river | giftbox | tree` (the drawing, its items, how it opens)
   and the **occasion** `gift.occasion` = `birthday | graduation | wedding | anniversary | lebaran | imlek | thanks | justbecause | christmas | teacher | valentine | newyear | business | custom`
   (the words: greeting, inscription, sample wish, stickers first, recipient naming). A gift never writes occasion words itself.
   Added 2026-11-28: Christmas, New business, and **Other** (`custom`): the organizer types the occasion (`gift.customTitle`, ≤ 60
@@ -83,7 +83,13 @@ Older designed screens: `design/screens/*.jpg` (the journey still holds; the loo
   `river` → river; graduation → bouquet; wedding → lanterns; else cake. Occasion `other` → just because.
 - Naming: a recipient with `&`, `and`, `dan` or `+` is always called by the full name; else the occasion's rule (wedding,
   anniversary, lebaran, imlek: full; the others: first name).
-- Scenes: `cake.js`, `tumpeng.js`, `bouquet.js`, `lanterns.js`, `lixi.js`, `krathong.js`, `gift-box.js`, all built on `stage.js`
+- Scenes: `cake.js`, `tumpeng.js`, `bouquet.js`, `lanterns.js`, `lixi.js`, `krathong.js`, `gift-box.js`, `xmas-tree.js`, all built on `stage.js`
+- Christmas tree (`xmas-tree.js`, 2026-12-03, spec `docs/superpowers/specs/2026-12-03-christmas-tree-design.md`): a tree in a pot with a string
+  of lights wound round it (swags across the front, `bulbSpots(n, shape)`: evenly along the string, index 0 at the bottom, 22-40 px, up to 40).
+  Every voice is a bulb the friend picks: shape (`BULB_SHAPES` round/drop/star/heart) + colour (`ITEM_COLORS`), saved as `item {type, color}`.
+  The opening lights them up the string; finale "Light the star" (`finaleStart` = `.starlit`: the star shines, a twinkle chases up, snow).
+  Decorate: tree `SHAPES` classic/slim/plump/cone, colour `FLAVORS`, skirt `ACCENTS`, unlit decorations `PATTERNS`, `TOPPERS` (star by default).
+  Tests: `tests/tree-data.mjs` (node), `tests/tree-scene.mjs` (layout 1-40 on every shape), e2e case `tree`.
 - Gift box (`gift-box.js`, 2026-11-28): a big wrapped box (paper `FLAVORS`, box `SHAPES` classic/tall/wide/hatbox, ribbon `ACCENTS`,
   print `PATTERNS`, `TOPPERS` incl. age) with a little present per voice around it (an arc over the box, then piles at both sides, up to 40;
   colour `colorFor(i)`, no pick for the friend). Finale "Open the box": `finaleStart()` (lid flies off, a beam of light), then each present
@@ -128,7 +134,7 @@ Older designed screens: `design/screens/*.jpg` (the journey still holds; the loo
   capiz strings, red-gold swags). Scenes take it as `opts.local` and `setLocal(k)`. The tumpeng gets a cloth under its tray (2026-12-01).
   Lanterns add `hoian` (finale: down onto a river, not up), `capiz`, `xi`. Never: flags, maps, real banknote designs, royal/religious symbols, brands.
 - Angpao tree and river lights (wedding kinds, 2026-11-26, on trial): the friend picks their envelope design (`ENVELOPE_TYPES`) or the
-  flowers on their light (`KRATHONG_TYPES`), saved as `item {type}` on the message (`cleanItem` in `lib/gifts.js`; scene method `setItemStyle`).
+  flowers on their light (`KRATHONG_TYPES`), saved as `item {type}` on the message (`cleanItem` in `lib/gifts.js`, which also takes the tree's `{type, color}` bulb; scene method `setItemStyle`).
   Finales: "Open the envelopes" (a gold coin pops out of each), "Float the lights".
 - The opening and finales (2026-11-26, "WOW"): the reveal dims the room around the gift (`.cine`), counts 3-2-1, and each item lights with
   its friend's first name rising from it (`nameRise`) and a short vibration (`buzz`). While a voice plays, an analyser on the output sets

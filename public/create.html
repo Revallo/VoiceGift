@@ -40,17 +40,25 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
 
     <h1 class="make-title">Make a gift</h1>
 
+    <!-- The steps in two groups (2026-12-03): on a phone they read 1, 2, 3 down the page; from 900 px the gift (2) sits
+         on the left and the questions (1 and 3) on the right. -->
+    <div class="make-cols">
+    <div class="make-side">
+    <div class="make-occ">
     <!-- 1. the occasion: only the words, stickers and colours (filled in by create.js) -->
     <h2 class="make-step"><b>1</b>What’s it for?</h2>
     <div class="occ-row" id="occasions" role="radiogroup" aria-label="Occasion"></div>
     <label class="pill-field" id="customTitleField" hidden><span>What</span><input class="input" id="customTitle" maxlength="60" autocomplete="off" placeholder="e.g. Get well soon"></label>
+    </div>
 
     <!-- 2. the gift: slide, the one in the middle is it. Every gift goes with every occasion -->
     <!-- Customize sits as a round button at the right of this title (2026-12-03) -->
+    <div class="make-look">
     <h2 class="make-step"><b>2</b>Pick a look<button type="button" class="icon-btn small make-custom" id="customizeBtn" aria-label="Customize" data-icon="palette"></button></h2>
     <div class="kind-carousel" id="kinds" role="radiogroup" aria-label="Gift"></div>
     <p class="kind-name" id="kindName" aria-live="polite"></p>
     <p class="small muted center kind-lock" id="kindLock" hidden></p>
+    </div>
 
     <!-- 3. the names. No PIN here (2026-12-03): a random one is made, the organizer sees and changes it under Send -->
     <form id="whoForm" class="stack make-form" novalidate>
@@ -61,6 +69,8 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
       <p class="small err" id="createError" hidden></p>
       <button class="btn" type="submit" id="createBtn"><span>Create gift</span></button>
     </form>
+    </div>
+    </div>
   </section>
 
   <!-- Customize: its own page over the first one; Save (or back) returns -->

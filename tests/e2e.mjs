@@ -407,7 +407,7 @@ async function runGift(occasion, c) {
 
   // the friend's next login: the thank-you pops up once on home (with the voice), then waits in the Dashboard for 7 days
   const t = await page();
-  await t.goto(`${BASE}/`);
+  await t.goto(`${BASE}/login?next=%2F`); // the home is open to guests since 2026-12-03, so log in from the login page
   await t.waitForSelector('[data-screen="auth"]:not([hidden])');
   await logInHere(t, 'Budi', `friend.${occasion}.0.${RUN}@example.com`);
   await t.waitForSelector('.bottom-sheet .thanks-card.big');
@@ -439,7 +439,8 @@ async function accountFlow(occasion, recipientLink) {
   if (st !== 401) errors.push(`creating a gift without an account: ${st}`);
 
   const a = await page();
-  await a.goto(`${BASE}/`); // the home page needs an account: logged out it goes to log in
+  await a.goto(`${BASE}/`); // the home is open to guests (2026-12-03): "Log in" at the top takes them to log in
+  await a.click('.login-pill');
   await a.waitForSelector('[data-screen="auth"]:not([hidden])');
   if (new URL(a.url()).pathname !== '/login') errors.push('"Log in" went to ' + a.url());
   await logInHere(a, 'Sari', email); // the same account on another phone

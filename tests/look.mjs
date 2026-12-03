@@ -138,7 +138,7 @@ await visibleH1();
       word: vis(document.querySelector('.site-foot .word')),
       avatar: vis(bar?.querySelector('a[href="/account"]')),
       sticky: bar ? getComputedStyle(bar).position : null,
-      gift3d: !!document.querySelector('[data-screen="home"] .hero-gift .lid'),
+      gift3d: !!document.querySelector('[data-screen="home"] .hero-gift .hg-lid'),
       // Safari sizes the hero from its own min-content (an old aspect-ratio in app.css made it ~1300 px): it must fit the screen
       heroMin: (() => {
         const hero = document.querySelector('.home-hero');
@@ -179,10 +179,10 @@ await visibleH1();
 }
 // the 3D gift opens on a tap, and its voices never make the page scroll sideways
 if (await p.$('.hero-gift')) {
-  await p.waitForFunction(() => !document.querySelector('.hero-gift .open'), null, { timeout: 9000 }).catch(() => {}); // let an idle opening finish
+  await p.waitForFunction(() => !document.querySelector('.hero-gift .hg-open'), null, { timeout: 9000 }).catch(() => {}); // let an idle opening finish
   await p.click('.hero-gift');
   await p.waitForTimeout(700);
-  const g = await p.evaluate(() => ({ open: !!document.querySelector('.hero-gift .open'), doc: [document.documentElement.scrollWidth, document.documentElement.clientWidth] }));
+  const g = await p.evaluate(() => ({ open: !!document.querySelector('.hero-gift .hg-open'), doc: [document.documentElement.scrollWidth, document.documentElement.clientWidth] }));
   if (!g.open) errors.push('home: tapping the 3D gift does not open it');
   if (g.doc[0] > g.doc[1]) errors.push(`home: the page scrolls sideways while the gift is open ${JSON.stringify(g.doc)}`);
   await shot('home-gift-open');

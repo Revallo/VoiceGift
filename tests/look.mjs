@@ -365,7 +365,7 @@ await p.waitForSelector('[data-screen="me"]:not([hidden])');
     const slide = document.querySelector('#createBtn');
     return {
       titles: titles.map((t) => cs(t).fontFamily),
-      ring: on ? cs(on).boxShadow + ' | ' + cs(on).borderColor : null,
+      ring: on ? cs(on).boxShadow + ' | ' + cs(on).borderColor + ' | ' + (on.querySelector('img') ? cs(on.querySelector('img')).outlineColor : '') : null, // photo tiles (2026-12-03): the ring is the photo's outline
       track: slide ? cs(slide).backgroundColor : null,
       body: cs(document.body).backgroundColor,
       doc: [document.documentElement.scrollWidth, document.documentElement.clientWidth]

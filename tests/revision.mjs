@@ -97,6 +97,16 @@ try {
     }
     await c.close();
   }
+  // ---------- Task 5: the home stays light for a first visit ----------
+  {
+    const c = await ctx(390, 844), p = await c.newPage();
+    let bytes = 0;
+    p.on('response', async (r) => { const u = new URL(r.url()); if (/fonts\.(googleapis|gstatic)\.com/.test(u.host)) return; try { bytes += (await r.body()).length; } catch {} });
+    await p.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+    check(bytes < 400000, `home: a first visit loads ${Math.round(bytes / 1024)} KB (budget 400 KB)`);
+    console.log('home first load', Math.round(bytes / 1024), 'KB');
+    await c.close();
+  }
 } finally {
   await browser.close();
 }

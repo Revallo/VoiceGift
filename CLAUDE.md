@@ -21,8 +21,8 @@ the data is the side effect. This is a **prototype**: keep it simple and readabl
   something needs a surface). Type roles: display 900 caps, title 800 caps, label 700 caps, button 800 caps, body 500,
   numbers 900 tabular. The gifts are drawn **cute, like stickers** (2026-11-27, `soft.css` "The cute look"): flat colours,
   a warm brown outline (`--ol`; pieces cut with clip-path go in an `.ol-wrap`), a face on most cakes (each shape's `face` spot, `faceSvg` in `cake.js`) and on the tumpeng (`coneFace`), thin outlines (`--olt`) on dishes, envelopes and river lights, and
-  **no card behind a gift**: the stage has no colour unless a backdrop is picked; a backdrop (and the river's night) sits in a **wooden picture
-  frame** (`soft.css`, 2026-12-01, replacing the blurry fade). Garden = a flower garden with a picket fence, Blue sky = cartoon clouds + sun (SVG in `BACKDROPS`).
+  **no card behind a gift**: the stage has no colour unless a backdrop is picked; a backdrop (and the river's night) is a plain
+  rounded picture: no frame, no blurry fade (`soft.css`, 2026-12-03). Garden = a flower garden with a picket fence, Blue sky = cartoon clouds + sun (SVG in `BACKDROPS`).
 - **Recordings: up to 90 seconds** (2026-11-28, was 15): `MAX_RECORDING_SEC` in `recorder.js` (friends and the recipient's thank-you)
   and `lib/gifts.js` (`api/message.js`, `api/thanks.js` refuse > 92 s, < 0.8 s). 90 s of WAV ≈ 2.9 MB (upload limit 4 MB in `lib/http.js`,
   Vercel 4.5 MB). Times read m:ss (`clock()`). A long caption (> 40 words) on the recipient's page scrolls in its own box, following the voice.

@@ -492,7 +492,8 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .home-brand span { color: var(--orange); }
 .ava-btn { background: linear-gradient(135deg, var(--amber), var(--orange)); color: var(--ink); font-weight: 700; font-size: 15px; text-decoration: none; }
 .ava-btn:hover:not(:disabled) { opacity: 1; background: linear-gradient(135deg, var(--amber), var(--orange)); }
-.home-hero { display: flex; flex-direction: column; align-items: center; text-align: center; }
+/* aspect-ratio: auto cancels app.css's old 2.4 hero ratio: Safari took width = height × 2.4 (~1300 px) and pushed the hero off screen */
+.home-hero { display: flex; flex-direction: column; align-items: center; text-align: center; aspect-ratio: auto; }
 .home-hero .burst { max-width: 360px; }
 .home-hero .burst > .mini { width: 56%; pointer-events: none; }
 .home-hero h1 { position: relative; margin: -34px 0 0; max-width: 11ch; font-size: clamp(32px, 9.6vw, 40px); text-shadow: 0 4px 24px rgba(0, 0, 0, 0.5); }

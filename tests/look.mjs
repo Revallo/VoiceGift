@@ -139,6 +139,15 @@ await visibleH1();
       avatar: vis(bar?.querySelector('a[href="/account"]')),
       sticky: bar ? getComputedStyle(bar).position : null,
       burst: vis(document.querySelector('[data-screen="home"] .burst .stage-wrap')),
+      // Safari sizes the hero from its own min-content (an old aspect-ratio in app.css made it ~1300 px): it must fit the screen
+      heroMin: (() => {
+        const hero = document.querySelector('.home-hero');
+        if (!hero) return null;
+        hero.style.width = 'min-content';
+        const w = hero.getBoundingClientRect().width;
+        hero.style.width = '';
+        return [Math.round(w), document.documentElement.clientWidth];
+      })(),
       logo: (() => { // the wordmark in the bar: one line, nothing drawn over it (no ring, no icon)
         const a = bar?.querySelector('a[href="/"]');
         if (!a) return null;
@@ -166,6 +175,7 @@ await visibleH1();
   if (!r.avatar) errors.push('home: the top bar has no avatar link to /account');
   if (r.sticky !== 'sticky') errors.push(`home: the top bar is ${r.sticky}, not sticky`);
   if (!r.burst) errors.push('home: the hero has no live gift on the burst');
+  if (!r.heroMin || r.heroMin[0] > r.heroMin[1]) errors.push(`home: the hero's min-content width ${JSON.stringify(r.heroMin)} is wider than the screen (Safari pushes it off to the right)`);
 }
 await p.evaluate(() => document.querySelector('.site-foot')?.scrollIntoView({ block: 'end' }));
 await p.waitForTimeout(300);

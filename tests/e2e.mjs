@@ -216,11 +216,8 @@ async function runGift(occasion, c) {
   await p.waitForSelector('[data-screen="who"]:not([hidden])');
   await p.waitForTimeout(500);
   if ((await p.getAttribute('#kinds .on', 'data-v')) !== c.gift) errors.push(`${occasion}: after Customize the carousel lost the gift`);
-  // Create gift is slide-only (2026-12-01): a tap must do nothing, then slide the knob across
+  // Create gift is one tap (2026-12-03)
   await p.click('#createBtn');
-  await p.waitForTimeout(600);
-  if (/\/m\//.test(p.url())) errors.push(`${occasion}: tapping Create gift created it (it should need a slide)`);
-  await slide(p, '#createBtn');
   // "Create" opens the gift's one page: the gift, invite friends, who recorded, send it
   await p.waitForURL(/\/m\/.+\?k=/);
   await p.waitForSelector('[data-screen="main"]:not([hidden])');

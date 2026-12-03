@@ -1,4 +1,4 @@
-import { $, $$, h, api, icon, showScreen, addStars, toast, openSheet, closeSheet, swipeButton } from './common.js';
+import { $, $$, h, api, icon, showScreen, addStars, toast, openSheet, closeSheet } from './common.js';
 import { BRUSHES, NAME_FONTS, DEFAULT_FONT, BACKDROPS } from './stage.js';
 import { TUNES, playTune } from './music.js';
 import { OCCASIONS, GIFT_INFO, GIFT_KEYS, theme as themeOf, normalize, createScene, applyTheme as applyThemeOf } from './themes.js';
@@ -63,7 +63,7 @@ window.addEventListener('popstate', (e) => {
 $$('[data-back]').forEach((b) => b.addEventListener('click', () => history.back()));
 
 // ---------- the first screen ----------
-swipeButton($('#createBtn'), { slideOnly: true });
+// Create gift is one tap (2026-12-03, was slide-only); saveGift() ignores a second tap while it saves.
 const sampleName = () => t.recipientPlaceholder.replace(/^e\.g\.\s*/, '');
 const recipientOr = () => $('#recipient').value.trim() || sampleName();
 const candlesFor = (family) => (family === 'cake' ? 6 : 8);

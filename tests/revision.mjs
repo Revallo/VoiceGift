@@ -66,6 +66,22 @@ try {
     check(quickH >= hgt - bar - 2, `${w}x${hgt}: Quick start is shorter than a screen (${Math.round(quickH)})`);
     await c.close();
   }
+  // ---------- Task 3a: Create gift in one tap, never twice ----------
+  {
+    const c = await ctx(390, 844), p = await c.newPage();
+    await login(p);
+    await p.goto(`${BASE}/new?occasion=birthday&gift=cake`);
+    await p.waitForSelector('#recipient');
+    await p.fill('#recipient', 'Dimas');
+    check(!(await p.$('#createBtn .knob')), 'create: Create gift still has a slide knob');
+    let posts = 0;
+    p.on('request', (r) => { if (r.method() === 'POST' && new URL(r.url()).pathname === '/api/gifts') posts++; });
+    await p.dblclick('#createBtn');
+    await p.waitForURL(/\/m\//, { timeout: 15000 }).catch(() => {});
+    check(/\/m\//.test(p.url()), `create: one tap did not create the gift (${p.url()})`);
+    check(posts === 1, `create: a double tap sent ${posts} gifts`);
+    await c.close();
+  }
 } finally {
   await browser.close();
 }

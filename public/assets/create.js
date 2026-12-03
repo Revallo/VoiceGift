@@ -39,12 +39,11 @@ const state = {
   nameTouched: false,
   sel: -1,
   created: null,
-  verifyPin: String(1000 + Math.floor(Math.random() * 9000)), // the organizer can change it
+  verifyPin: String(1000 + Math.floor(Math.random() * 9000)), // random; the organizer sees and changes it under Send on /m/
   accent: '', pattern: '', topper: 'none', greens: 'leaf', age: 21, backdrop: 'party', music: 'none',
   local: detectLocal(), // the country's touches (local.js); a guess from the phone, changed in the decorate step
   sketch: false
 };
-$('#deliverySummaryVal').textContent = state.verifyPin;
 let t = theme(state.occasion, state.shape, state.family);
 const MAX_STICKERS = 30;
 
@@ -190,26 +189,6 @@ $('#recipient').addEventListener('input', () => {
 me().then((u) => {
   if (!u) return location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search));
   if (!$('#organizer').value.trim()) $('#organizer').value = u.name;
-});
-
-// The recipient's PIN: exactly 4 digits.
-$('#openDeliverySheetBtn').addEventListener('click', () => {
-  const pinIn = h('input', { class: 'input pin-input', type: 'text', inputmode: 'numeric', pattern: '[0-9]{4}', maxlength: 4, autocomplete: 'off', value: state.verifyPin, placeholder: '1234',
-    oninput: () => { pinIn.value = pinIn.value.replace(/\D/g, '').slice(0, 4); } });
-  const errEl = h('p', { class: 'small err', hidden: true });
-  const form = h('form', { class: 'stack', style: { gap: '12px' }, onsubmit: (ev) => {
-    ev.preventDefault();
-    const pin = pinIn.value.replace(/\D/g, '');
-    if (pin.length !== 4) { errEl.textContent = 'The PIN needs 4 digits.'; errEl.hidden = false; return; }
-    state.verifyPin = pin;
-    $('#deliverySummaryVal').textContent = pin;
-    closeSheet();
-    toast('PIN saved');
-  } },
-    pinIn, errEl,
-    h('button', { type: 'submit', class: 'btn' }, 'Save'));
-  openSheet({ title: 'PIN', subtitle: 'Send it with their link. It opens the gift.', content: form });
-  setTimeout(() => pinIn.focus(), 60);
 });
 
 // Names first: both are needed before the gift is made.
@@ -719,7 +698,7 @@ if (editSlug && editKey) {
     setOccasion(n.occasion);
     $('#recipient').value = gift.recipient || '';
     $('#organizer').value = gift.organizer || '';
-    if (/^\d{4}$/.test(gift.verifyPin || '')) { state.verifyPin = gift.verifyPin; $('#deliverySummaryVal').textContent = gift.verifyPin; }
+    if (/^\d{4}$/.test(gift.verifyPin || '')) state.verifyPin = gift.verifyPin;
     if (gift.cake) {
       for (const k of ['flavor', 'font', 'accent', 'pattern', 'topper', 'greens', 'backdrop', 'music']) if (gift.cake[k]) state[k] = gift.cake[k];
       state.local = localKey(gift.cake.local); // older gifts: no country

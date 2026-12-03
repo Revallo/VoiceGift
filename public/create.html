@@ -46,20 +46,17 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
     <label class="pill-field" id="customTitleField" hidden><span>What</span><input class="input" id="customTitle" maxlength="60" autocomplete="off" placeholder="e.g. Get well soon"></label>
 
     <!-- 2. the gift: slide, the one in the middle is it. Every gift goes with every occasion -->
-    <h2 class="make-step"><b>2</b>Pick a look</h2>
+    <!-- Customize sits as a round button at the right of this title (2026-12-03) -->
+    <h2 class="make-step"><b>2</b>Pick a look<button type="button" class="icon-btn small make-custom" id="customizeBtn" aria-label="Customize" data-icon="palette"></button></h2>
     <div class="kind-carousel" id="kinds" role="radiogroup" aria-label="Gift"></div>
     <p class="kind-name" id="kindName" aria-live="polite"></p>
     <p class="small muted center kind-lock" id="kindLock" hidden></p>
 
-    <!-- 3. the names; Customize and the PIN are optional -->
+    <!-- 3. the names. No PIN here (2026-12-03): a random one is made, the organizer sees and changes it under Send -->
     <form id="whoForm" class="stack make-form" novalidate>
       <h2 class="make-step"><b>3</b>Who is it for?</h2>
       <label class="pill-field"><span id="recipientLabel">For</span><input class="input" id="recipient" maxlength="40" autocomplete="off" placeholder="e.g. Dimas" required></label>
       <label class="pill-field"><span>From</span><input class="input" id="organizer" maxlength="40" autocomplete="name" placeholder="e.g. Sari" required></label>
-      <div class="make-actions">
-        <button type="button" class="soft-btn" id="customizeBtn"><i data-icon="palette"></i><span>Customize</span></button>
-        <button type="button" class="soft-btn" id="openDeliverySheetBtn" aria-label="PIN for the gift"><i data-icon="key"></i><span>PIN <b id="deliverySummaryVal">1234</b></span></button>
-      </div>
       <p class="small err" id="whoError" hidden></p>
       <p class="small err" id="createError" hidden></p>
       <button class="btn emerald-track" type="submit" id="createBtn"><span>Create gift</span></button>

@@ -378,7 +378,7 @@ await p.waitForSelector('[data-screen="me"]:not([hidden])');
   // Customize: dark round icon tabs, orange when active
   await p.goto(`${BASE}/new?occasion=birthday&gift=cake`);
   await p.waitForSelector('#recipient');
-  await p.evaluate(() => { const b = [...document.querySelectorAll('button,a')].find((e) => /customi[sz]e/i.test(e.textContent) && e.getClientRects().length); if (b) b.click(); });
+  await p.click('#customizeBtn'); // a round icon button by "Pick a look" since 2026-12-03
   await p.waitForSelector('[data-screen="decorate"]:not([hidden])');
   await p.waitForTimeout(900);
   const tabsSel = '#toolTabs .tool-tab';

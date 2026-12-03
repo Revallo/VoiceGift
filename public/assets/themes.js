@@ -10,6 +10,7 @@ import { createBouquet, WRAPS, SHAPES as WRAP_SHAPES, SWATCH as WRAP_SWATCH, ACC
 import { createLanterns, LIGHTS, SHAPES as LIGHT_SHAPES, SWATCH as LIGHT_SWATCH, ACCENTS as STRINGS, PATTERNS as MOTIFS, TOPPERS as LIGHT_TOPPERS } from './lanterns.js';
 import { createTumpeng, FLAVORS as RICES, SHAPES as CONES, SWATCH as RICE_SWATCH, ACCENTS as TRAYS, PATTERNS as GARNISH, TOPPERS as TIPS } from './tumpeng.js';
 import { createLixi, FLAVORS as BLOSSOMS, SHAPES as POTS, SWATCH as BLOSSOM_SWATCH, ACCENTS as POT_COLORS, PATTERNS as TREE_EXTRAS, TOPPERS as TREE_TOPS } from './lixi.js';
+import { createXmasTree, FLAVORS as TREE_COLORS, SHAPES as TREE_SHAPES, SWATCH as TREE_SWATCH, ACCENTS as TREE_SKIRTS, PATTERNS as TREE_DECOR, TOPPERS as XMAS_TOPS } from './xmas-tree.js';
 import { createGiftBox, FLAVORS as PAPERS, SHAPES as BOX_SHAPES, SWATCH as PAPER_SWATCH, ACCENTS as BOX_RIBBONS, PATTERNS as BOX_PATTERNS, TOPPERS as BOX_TOPPERS } from './gift-box.js';
 import { createKrathong, FLAVORS as NIGHTS, SHAPES as FLOATS, SWATCH as NIGHT_SWATCH, ACCENTS as BANKS, PATTERNS as SKIES, TOPPERS as SKY_MARKS } from './krathong.js';
 
@@ -178,7 +179,7 @@ export const OCCASIONS = {
   },
 
   christmas: {
-    key: 'christmas', label: 'Christmas', bg: '#F8FAF6', emoji: '🎄', suggest: ['giftbox', 'cake', 'lanterns'], sample: 'Selamat Natal, damai selalu!',
+    key: 'christmas', label: 'Christmas', bg: '#F8FAF6', emoji: '🎄', suggest: ['tree', 'giftbox', 'cake'], sample: 'Selamat Natal, damai selalu!',
     who: { one: 'friend', many: 'friends' },
     callName: firstName, people: (n) => count(n, 'person', 'people'),
     recipientLabel: 'Their name', recipientPlaceholder: 'e.g. Maria',
@@ -312,7 +313,8 @@ export const GIFT_INFO = {
   lanterns: { label: 'Lanterns', emoji: '🏮', icon: 'lantern' },
   angpao: { label: 'Angpao tree', emoji: '🧧', icon: 'envelope' },
   river: { label: 'River lights', emoji: '🪷', icon: 'sparkle' },
-  giftbox: { label: 'Gift box', emoji: '🎁', icon: 'gift' }
+  giftbox: { label: 'Gift box', emoji: '🎁', icon: 'gift' },
+  tree: { label: 'Christmas tree', emoji: '🎄', icon: 'tree' }
 };
 export const GIFT_KEYS = Object.keys(GIFT_INFO);
 
@@ -470,6 +472,30 @@ const GIFTS = {
     finaleBtn: 'Open the box', finaleTitle: 'Open the box!',
     finaleSub: (n) => (n === 1 ? 'One last surprise inside.' : `One last surprise from all ${n} ${w.many}.`),
     finaleAction: 'Tap to open', finaleHint: 'Every wish comes out at once.'
+  }),
+
+  // A Christmas tree (2026-12-03) with a string of lights wound round it: every voice is a bulb. The opening lights
+  // them one by one up the string; the finale lights the star and it snows.
+  tree: (w) => ({
+    scene: 'xmastree', item: 'light', items: 'lights', itemsOn: 'on',
+    pickLabel: 'Your light on the tree',
+    decorate: { shapeLabel: 'Tree', shapes: TREE_SHAPES, swatchLabel: 'Colour', swatches: TREE_COLORS, swatch: TREE_SWATCH, flavor: 'pine', accentLabel: 'Skirt', accents: TREE_SKIRTS, patternLabel: 'Decorations', patterns: TREE_DECOR, topperLabel: 'On top', toppers: XMAS_TOPS, topper: 'star', draw: false,
+      stickers: ['🎄', '⛄', '❄️', '🦌', '🍪', '🔔', '🎅', '🎁'] },
+    countLine: (n) => (n ? `${count(n, `${w.one} has`, `${w.many} have`)} hung a light` : 'Be the first to hang a light'),
+    doneTitle: 'Your light is on the tree',
+    doneCount: (n) => `${count(n, 'light', 'lights')} · yours is the one circled`,
+    reveal: { readyTitle: 'A tree full of lights,\njust for you.', readySub: `Every light on the string holds a ${w.one}’s wish, in their own voice.`,
+      libraryTitle: 'The people behind the lights', idleTitle: 'There’s a voice in every light.', idleSub: 'Tap a light or a name below. Their words will appear here.' },
+    lightingTitle: `Your ${w.many} are lighting up the tree…`,
+    lightingSub: `Every light is one ${w.one}.`,
+    gaveLine: (n) => `${count(n, 'person', 'people')} hung a light for you.`,
+    progress: (i, n) => (i === n ? `All ${n} ${n === 1 ? 'light is' : 'lights are'} on` : `${i} of ${n} lights on`),
+    tapHint: `Every light is a ${w.one}. Tap one to hear them.`,
+    idleTitle: 'Tap a light to hear who hung it',
+    allHeard: 'You heard everyone. Now light the star.',
+    finaleBtn: 'Light the star', finaleTitle: 'Light the star!',
+    finaleSub: (n) => (n === 1 ? 'One last light, just for you.' : `The star, and all ${n} lights with it.`),
+    finaleAction: 'Tap to light', finaleHint: 'And let it snow.'
   })
 };
 
@@ -587,7 +613,7 @@ export const TEMPLATES = [
   { occasion: 'imlek', gift: 'angpao', label: 'Imlek angpao' }
 ];
 
-const SCENES = { giftbox: createGiftBox, cake: createCake, tumpeng: createTumpeng, bouquet: createBouquet, lanterns: createLanterns, lixi: createLixi, krathong: createKrathong };
+const SCENES = { xmastree: createXmasTree, giftbox: createGiftBox, cake: createCake, tumpeng: createTumpeng, bouquet: createBouquet, lanterns: createLanterns, lixi: createLixi, krathong: createKrathong };
 
 export function createScene(host, gift, opts = {}) {
   const cake = gift.cake || {};

@@ -38,7 +38,7 @@ function setPhase(next) {
 
 const later = (fn, ms) => { const tm = setTimeout(fn, ms); timers.push(tm); return tm; };
 const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
-const messageColor = (i) => ITEM_COLORS[messages[i]?.flower?.color || messages[i]?.lantern?.color]?.hex || DISH_TYPES[messages[i]?.dish?.type]?.tint || (ENVELOPE_TYPES[messages[i]?.item?.type] || KRATHONG_TYPES[messages[i]?.item?.type])?.tint || colorFor(i);
+const messageColor = (i) => ITEM_COLORS[messages[i]?.flower?.color || messages[i]?.lantern?.color || messages[i]?.item?.color]?.hex || DISH_TYPES[messages[i]?.dish?.type]?.tint || (ENVELOPE_TYPES[messages[i]?.item?.type] || KRATHONG_TYPES[messages[i]?.item?.type])?.tint || colorFor(i);
 const fmtDur = (s) => { s = Math.round(s); return s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`; };
 
 function header(eyebrow, title, sub, italic = false) {
@@ -673,7 +673,7 @@ function startBlow() {
 // Every scene but the cake: one tap, everyone together.
 function startTap() {
   const ring = h('button', { type: 'button', class: 'holdbtn', 'aria-label': t.finaleAction, style: { background: 'rgba(255,255,255,0.14)' } });
-  const inner = h('span', { html: t.scene === 'bouquet' ? (t.caps ? icon.cap(32) : icon.flower(30)) : t.scene === 'tumpeng' ? KNIFE : t.scene === 'lixi' ? ENVELOPE : t.scene === 'giftbox' ? icon.gift(30) : icon.sparkle(30) });
+  const inner = h('span', { html: t.scene === 'bouquet' ? (t.caps ? icon.cap(32) : icon.flower(30)) : t.scene === 'tumpeng' ? KNIFE : t.scene === 'lixi' ? ENVELOPE : t.scene === 'giftbox' ? icon.gift(30) : t.scene === 'xmastree' ? icon.tree(30) : icon.sparkle(30) });
   inner.append(h('span', {}, t.finaleAction));
   ring.append(inner);
   setBottom(ring, h('p', { class: 'small muted center', style: { margin: '0' } }, t.finaleHint));

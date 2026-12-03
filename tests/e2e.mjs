@@ -105,6 +105,8 @@ const CASES = {
   // added 2026-11-28: "Other" with a typed title on the new gift box, and Christmas on a cake
   other: { occasion: 'custom', customTitle: 'Get well soon', gift: 'giftbox', style: 'round', recipient: 'Raka', swatch: 2, friends: [['Dewi', 'Cepat sembuh ya Raka, kita kangen main bareng.'], ['Pak Ari', 'Semoga lekas pulih, semangat terus!']] },
   christmas: { occasion: 'christmas', gift: 'cake', style: 'classic', recipient: 'Maria', swatch: 3, friends: [['Yosef', 'Selamat Natal Maria, damai selalu.'], ['Lina', 'Merry Christmas, sehat terus ya!']] },
+  // added 2026-12-03: the Christmas tree (every voice a bulb on the string)
+  tree: { occasion: 'christmas', gift: 'tree', style: 'slim', recipient: 'Maria', swatch: 2, friends: [['Yosef', 'Selamat Natal Maria, damai selalu.'], ['Lina', 'Merry Christmas, sehat terus ya!']] },
   // added 2026-12-01: Teachers' Day on a bouquet, New Year on lanterns (Valentine's uses the same words machinery)
   teacher: { occasion: 'teacher', gift: 'bouquet', style: 'classic', recipient: 'Bu Sari', swatch: 2, friends: [['Rafi', 'Terima kasih, Bu Sari, sudah sabar mengajar kami.'], ['Tika', 'Selamat Hari Guru, Bu!']] },
   newyear: { occasion: 'newyear', gift: 'lanterns', style: 'classic', recipient: 'Dimas', swatch: 2, friends: [['Budi', 'Selamat tahun baru, Dimas, sukses terus!'], ['Ayu', 'Happy New Year, semoga makin bahagia!']] },
@@ -132,9 +134,9 @@ async function runGift(occasion, c) {
   } else if (await p.isVisible('#customTitle')) errors.push(`${occasion}: the title box shows for ${c.occasion}`);
   await p.fill('#recipient', c.recipient);
   await p.fill('#organizer', 'Sari');
-  // the gifts: a carousel of all seven live gifts for every occasion (its usual ones first); the one in the middle is the gift
+  // the gifts: a carousel of all eight live gifts (the Christmas tree since 2026-12-03) for every occasion (its usual ones first); the one in the middle is the gift
   await p.waitForTimeout(300);
-  if ((await p.$$('#kinds .kind')).length !== 7) errors.push(`${occasion}: the carousel does not show all seven gifts`);
+  if ((await p.$$('#kinds .kind')).length !== 8) errors.push(`${occasion}: the carousel does not show all eight gifts`);
   const lastKind = await p.$eval('#kinds', (b) => b.lastElementChild.dataset.v);
   await p.click(`#kinds [data-v="${lastKind}"]`);
   await p.waitForTimeout(700);

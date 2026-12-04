@@ -1,6 +1,7 @@
-// Quick start on home (2026-12-04): a card per template. The front shows the gift, drawn live in the template's design;
-// now and then a card turns to show another occasion on its back ("Same cake, any moment.") — gift and occasion are two
-// free choices. A tap opens /new with that gift and the occasion the card shows.
+// Quick start on home (2026-12-04): a card per template. The front is the gift alone (drawn live, its name: "Bouquet");
+// now and then a card turns to show an occasion on its back ("For Valentine's"): gift and occasion are two free choices.
+// Every card is the same box (home.css), and a card rests between turns, so nothing jumps.
+// A tap opens /new with that gift and the occasion the card shows (the front: the template's own).
 import { h, icon } from './common.js';
 import { theme, createScene, TEMPLATES, OCCASIONS, OCCASION_KEYS, GIFT_INFO } from './themes.js';
 
@@ -19,24 +20,27 @@ function scene(host, tp, name) {
   return s;
 }
 
-// The occasion's name as big as fits the card on one line ("Anniversary" gets smaller than "Imlek").
-function fitName(el, text) {
+// A name as big as fits its card on one line ("Anniversary" gets smaller than "Imlek").
+function fitName(el, text, max = wide() ? 34 : 40, room = el.parentElement.clientWidth - 2 * 24) {
   el.textContent = text;
-  const room = el.parentElement.clientWidth - 2 * 24;
-  let size = wide() ? 34 : 40;
+  let size = max;
   el.style.fontSize = size + 'px';
-  while (size > 16 && room > 0 && el.scrollWidth > room) el.style.fontSize = (size -= 1) + 'px';
+  while (size > 12 && room > 0 && el.scrollWidth > room) el.style.fontSize = (size -= 1) + 'px';
 }
+const SHORT = { angpao: 'Angpao' }; // a card has room for one short word
+const giftName = (tp) => SHORT[tp.gift] || GIFT_INFO[tp.gift].label;
+let refit = null; // the row on screen now fits its names again when the window changes
+addEventListener('resize', () => refit?.());
 
 const label = (card) => {
   const tp = TEMPLATES[card.dataset.i];
   return card.classList.contains('flipped')
-    ? `Make a ${GIFT_INFO[tp.gift].label.toLowerCase()} for ${OCCASIONS[card.dataset.back].label}`
-    : `Make a ${tp.label.toLowerCase()}`;
+    ? `Make a ${giftName(tp).toLowerCase()} for ${OCCASIONS[card.dataset.back].label}`
+    : `Make a ${giftName(tp).toLowerCase()}`;
 };
 
 export function setBack(card, occ) {
-  const o = OCCASIONS[occ], tp = TEMPLATES[card.dataset.i];
+  const o = OCCASIONS[occ];
   card.dataset.back = occ;
   const back = card.querySelector('.flip-back');
   back.querySelector('.flip-big').innerHTML = icon[o.icon](34); // static icon markup
@@ -52,12 +56,10 @@ export function hrefFor(card) {
 
 export function drawCards(row, dots, { name, onOpen }) {
   row.replaceChildren(...TEMPLATES.map((tp, i) => {
-    const o = OCCASIONS[tp.occasion];
     const mini = h('div', { class: 'mini', inert: true });
     const front = h('span', { class: 'flip-face flip-front' },
       h('span', { class: 'flip-art' }, mini),
-      h('b', { class: 'flip-label' }, tp.label),
-      h('span', { class: 'flip-tag' }, h('i', { html: icon[o.icon](14) }), o.label),
+      h('b', { class: 'flip-label' }, giftName(tp)),
       h('span', { class: 'flip-go', html: icon.arrow(20) }));
     const back = h('span', { class: 'flip-face flip-back', 'aria-hidden': 'true' },
       h('span', { class: 'flip-big' }), h('span', { class: 'flip-for' }, 'For'), h('b', { class: 'occ-name' }),
@@ -69,7 +71,17 @@ export function drawCards(row, dots, { name, onOpen }) {
     scene(mini, tp, name);
     return card;
   }));
-  for (const card of row.children) setBack(card, FLIP_TO.find((k) => k !== TEMPLATES[card.dataset.i].occasion));
+  const fit = () => {
+    // one size for every gift's name in the row: the biggest that fits the longest of them
+    const names = [...row.children].map((card) => card.querySelector('.flip-label'));
+    for (const el of names) fitName(el, el.textContent, 22, el.clientWidth);
+    const size = Math.min(...names.map((el) => parseFloat(el.style.fontSize)));
+    for (const el of names) el.style.fontSize = size + 'px';
+    for (const card of row.children) setBack(card, card.dataset.back || FLIP_TO.find((k) => k !== TEMPLATES[card.dataset.i].occasion));
+  };
+  fit();
+  document.fonts?.ready.then(fit); // the wide display font measures wider than the fallback
+  refit = fit;
   dots.replaceChildren(...TEMPLATES.map((tp, i) => h('button', { type: 'button', class: i === 0 ? 'on' : '', 'aria-label': tp.label, onclick: () => {
     const c = row.children[i];
     row.scrollTo({ left: c.offsetLeft - (row.clientWidth - c.offsetWidth) / 2, behavior: 'smooth' });
@@ -84,18 +96,23 @@ export function drawCards(row, dots, { name, onOpen }) {
 }
 
 // Now and then one card turns to show a random occasion, stays 2.6 s, turns back. Returns stop().
+const TURN_MS = 700;  // home.css .flip-inner
+const REST_MS = 1200; // the front shows at least this long before the same card turns again
 export function startFlips(row) {
   if (still()) return () => {};
   let timer = 0, alive = true;
   const turn = () => {
-    const pool = [...row.children].filter((c) => !c.classList.contains('flipped') && !c.matches(':hover') && (wide() || c.classList.contains('on')));
+    // a card that is turning, or has only just turned back, is left alone: changing it mid-turn made it jump
+    const pool = [...row.children].filter((c) => !c._busy && !c.matches(':hover') && (wide() || c.classList.contains('on')));
     const card = pool[Math.floor(Math.random() * pool.length)];
     if (card && !document.hidden) {
-      const choices = FLIP_TO.filter((k) => k !== card.dataset.back && k !== TEMPLATES[card.dataset.i].occasion);
+      const choices = FLIP_TO.filter((k) => k !== card.dataset.back);
       setBack(card, choices[Math.floor(Math.random() * choices.length)]);
+      card._busy = true;
       card.classList.add('flipped');
       card.setAttribute('aria-label', label(card));
       setTimeout(() => { card.classList.remove('flipped'); card.setAttribute('aria-label', label(card)); }, 2600);
+      setTimeout(() => { card._busy = false; }, 2600 + TURN_MS + REST_MS);
     }
   };
   const next = () => { timer = setTimeout(() => { if (!alive) return; turn(); next(); }, wide() ? 1900 + Math.random() * 1200 : 3200 + Math.random() * 1400); };

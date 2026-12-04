@@ -6,6 +6,8 @@ import { h, api, icon, initials, colorFor, toast } from './common.js';
 export const loadFriends = () => api('/api/account?friends=1').then((d) => d.friends || []);
 export const addFriend = (who) => api('/api/account', { method: 'POST', json: { action: 'friend-add', who } }).then((d) => d.friend);
 export const removeFriend = (username) => api('/api/account', { method: 'POST', json: { action: 'friend-remove', username } });
+export const blockFriend = (username) => api('/api/account', { method: 'POST', json: { action: 'block', username } });
+export const unblockFriend = (username) => api('/api/account', { method: 'POST', json: { action: 'unblock', username } });
 
 const face = (p, i = 0) => h('span', { class: 'avatar', style: { background: colorFor(i) }, 'aria-hidden': 'true' }, initials(p.name || p.username));
 
@@ -43,12 +45,13 @@ export function whoBox({ label = 'Add', onSubmit }) {
 }
 
 // Friends as chips to tap (in the Invite and Send sheets). `onPick(person, chip)` does the work; while it runs the
-// chip waits. `done` = usernames already handled: their chip shows a tick and can't be tapped again.
-export function friendChips(friends, { onPick, done = [], doneLabel = 'Invited' }) {
+// chip waits. `done` = usernames already handled: their chip shows a tick. A ticked chip can't be tapped again, unless
+// there is an `onTicked(person)` (Remind, in the Invite sheet).
+export function friendChips(friends, { onPick, onTicked, done = [], doneLabel = 'Invited' }) {
   const row = h('div', { class: 'friend-chips' });
   const mark = (chip, p) => {
     chip.classList.add('on');
-    chip.disabled = true;
+    chip.disabled = !onTicked;
     chip.setAttribute('aria-label', `${p.name}: ${doneLabel.toLowerCase()}`);
     chip.querySelector('.chip-face').innerHTML = icon.check(14, 3);
   };
@@ -56,14 +59,15 @@ export function friendChips(friends, { onPick, done = [], doneLabel = 'Invited' 
     const chip = h('button', { type: 'button', class: 'chip friend-chip', title: '@' + p.username },
       h('i', { class: 'chip-face', style: { background: colorFor(i) } }, initials(p.name || p.username)), h('span', {}, p.name));
     chip.onclick = async () => {
+      const ticked = chip.classList.contains('on');
       chip.disabled = true;
       try {
-        if ((await onPick(p, chip)) !== false) mark(chip, p);
-        else chip.disabled = false;
+        if (ticked) await onTicked(p, chip);
+        else if ((await onPick(p, chip)) !== false) mark(chip, p);
       } catch (e) {
-        chip.disabled = false;
         toast(e.message);
       }
+      chip.disabled = chip.classList.contains('on') && !onTicked;
     };
     if (done.includes(p.username)) mark(chip, p);
     row.append(chip);
@@ -78,3 +82,7 @@ export function friendChips(friends, { onPick, done = [], doneLabel = 'Invited' 
   };
   return row;
 }
+
+// A Gmail that has no account yet, as a quiet chip: what was sent waits for their first login. Nothing to tap.
+export const waitingChip = (email) => h('span', { class: 'chip friend-chip waiting', title: 'Waits for their first login' },
+  h('i', { class: 'chip-face', 'aria-hidden': 'true' }, '@'), h('span', {}, email));

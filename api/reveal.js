@@ -8,6 +8,7 @@ import { route, send, query, jsonBody, cleanText, HttpError } from '../lib/http.
 import { loadGift, saveGift, publicGift, canOpen, checkVerifyPin, loadMessages, loadThanksVoices, deleteThanksVoice, friendsOf } from '../lib/gifts.js';
 import { requireUser, addThanks } from '../lib/accounts.js';
 import { evenWords } from '../lib/asr.js';
+import { notify } from '../lib/push.js';
 
 const isOrganizer = (gift, user) => Boolean(gift.ownerId && user.id === gift.ownerId);
 
@@ -76,7 +77,10 @@ export default route({
     if (!text && !ready.size) throw new HttpError(400, 'Please record or write a short thank-you.');
     gift.thanks = { text: text || forAll?.finalText || '', at, byUserId: user.id, voices: [...ready.keys()] };
     await saveGift(gift);
-    await Promise.all(notes.map(([id, note]) => addThanks(id, note)));
+    await Promise.all(notes.map(async ([id, note]) => {
+      await addThanks(id, note);
+      await notify(id, { title: `${gift.recipient} thanked you`, body: 'It’s on your Voice Gift home.', url: '/' });
+    }));
     // recordings never finished (no caption) are removed; finished ones stay as training data
     await Promise.all(voices.filter((v) => !v.finalText).map((v) => deleteThanksVoice(v._path, v)));
     send(res, 200, { sent: notes.length });

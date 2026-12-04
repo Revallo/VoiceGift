@@ -81,8 +81,8 @@ try {
     let posts = 0;
     p.on('request', (r) => { if (r.method() === 'POST' && new URL(r.url()).pathname === '/api/gifts') posts++; });
     await p.dblclick('#createBtn');
-    await p.waitForURL(/\/m\//, { timeout: 15000 }).catch(() => {});
-    check(/\/m\//.test(p.url()), `create: one tap did not create the gift (${p.url()})`);
+    await p.waitForURL(/\/g\//, { timeout: 15000 }).catch(() => {}); // 2026-12-05: the friends' page, as "Gift ready"
+    check(/\/g\//.test(p.url()), `create: one tap did not create the gift (${p.url()})`);
     check(posts === 1, `create: a double tap sent ${posts} gifts`);
     await c.close();
   }

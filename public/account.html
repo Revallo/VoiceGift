@@ -67,12 +67,18 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
           <div class="stat-tile alt"><b class="t-num" id="acctGiftCount">0</b><span>Gifts</span><i data-icon="gift"></i></div>
         </div>
         <button type="button" class="soft-btn me-logout" id="logout"><i data-icon="lock"></i><span>Log out</span></button>
+        <a class="me-privacy" href="/privacy">Privacy</a>
       </div>
       <div class="voices-box friends-box">
         <div class="voices-head"><h2>Friends</h2><span class="friends-count t-num" id="friendCount"></span></div>
         <p class="small muted friends-lead">Add someone by username or Gmail. Then invite them to record, or send them a gift, in one tap.</p>
         <div id="friendAdd"></div>
         <div class="who-list" id="friendList"></div>
+        <!-- who you blocked: quiet, only when there is someone -->
+        <div class="blocked-box" id="blockedBox" hidden>
+          <h3 class="blocked-head">Blocked</h3>
+          <div class="who-list" id="blockedList"></div>
+        </div>
       </div>
     </div>
   </section>

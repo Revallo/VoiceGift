@@ -42,6 +42,13 @@ try {
     for (const id of ['#heroSec', '#howSec', '#quickSec']) check((await p.$eval(id, (e) => e.getBoundingClientRect().height)) >= 844 - 1, `${id} is shorter than a screen`);
     check((await p.$$('.flip-card')).length === 5, 'not five quick-start cards');
     check(await p.$$eval('.flip-card .flip-front .mini', (m) => m.every((x) => x.children.length > 0)), 'a card front has no gift drawn');
+    // 2026-12-05: every card is the same box, both faces fill it, the front names the gift alone in one size
+    const boxes = await p.$$eval('.flip-card', (cs) => cs.map((c) => [c.offsetWidth, c.offsetHeight, c.querySelector('.flip-front').offsetHeight, c.querySelector('.flip-back').offsetHeight, c.querySelector('.flip-art').offsetHeight].join('x')));
+    check(new Set(boxes).size === 1, `quick-start cards differ in size: ${[...new Set(boxes)].join(', ')}`);
+    check(await p.$$eval('.flip-card', (cs) => cs.every((c) => c.offsetHeight === c.querySelector('.flip-front').offsetHeight && c.offsetHeight === c.querySelector('.flip-back').offsetHeight)), 'a card face does not fill its card');
+    check((await p.$$eval('.flip-label', (ls) => ls.map((l) => l.textContent).join('|'))) === 'Cake|Bouquet|Lanterns|Tumpeng|Angpao', `card fronts: ${await p.$$eval('.flip-label', (ls) => ls.map((l) => l.textContent).join('|'))}`);
+    check(await p.$$eval('.flip-label', (ls) => new Set(ls.map((l) => l.style.fontSize)).size === 1 && ls.every((l) => l.scrollWidth <= l.clientWidth)), 'the gift names on the cards differ in size or are cut off');
+    check(!(await p.$('.flip-front .flip-tag')), 'a card front names an occasion again');
     check((await p.$eval('.home-grain', (e) => [getComputedStyle(e).position, getComputedStyle(e).pointerEvents].join())) === 'fixed,none', 'grain');
     check((await sideways(p)) <= 0, 'guest 390: scrolls sideways');
     await p.click('#scrollHint'); await p.waitForTimeout(1200);

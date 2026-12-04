@@ -138,7 +138,11 @@ let organizerBack = ''; // came from the gift's own page: done goes straight bac
 async function load() {
   const user = await requireLogin(); // friends log in, then their name is already filled in
   if (!user) return;
-  try {
+  // straight from "Create gift" (create.js showReady): the gift is known already, and this page is its "Gift ready"
+  let fresh = null;
+  try { fresh = JSON.parse(sessionStorage.getItem(`vg-new:${slug}`) || 'null'); sessionStorage.removeItem(`vg-new:${slug}`); } catch { /* private mode */ }
+  if (fresh) gift = { ...fresh, slug };
+  else try {
     const data = await api(`/api/gift?slug=${encodeURIComponent(slug)}`);
     gift = data.gift;
     count = data.count;
@@ -164,10 +168,7 @@ async function load() {
   $('#recEyebrow').textContent = `For ${first}`;
   setStage('idle');
   $('#startBtn').innerHTML = icon.mic(48);
-  $$('[data-private]').forEach((p) => { p.innerHTML = icon.lock(14); p.append(` Only you and ${first} can hear this voice.`); });
   $('#name').value = user.name;
-  $('#signedIn').textContent = `Logged in as ${user.email}`;
-  $('#signedIn').hidden = false;
   // came from the gift's own page (its "Record yours"): back goes there, not home (manage.js)
   const back = sessionStorage.getItem(`vg-back:${slug}`);
   organizerBack = back?.startsWith('/m/') ? back : '';
@@ -175,6 +176,17 @@ async function load() {
     $$('.top-bar a.icon-btn[href="/"]').forEach((a) => { a.href = back; a.setAttribute('aria-label', 'Back to your gift'); });
     const own = $('[data-screen="done"] a.btn[href="/new"]');
     if (own) { own.href = back; own.textContent = 'Back to your gift'; }
+    if (gift.organizer) $('#name').value = gift.organizer; // the "From" they gave the gift
+  }
+  if (fresh && organizerBack) { // "Gift ready": the tick and the mic, or skip to inviting
+    $('#invitedBy').textContent = 'Gift ready';
+    $('#invitedBy').style.textTransform = '';
+    $('#inviteTitle').replaceChildren('Add your ', h('em', {}, 'voice'));
+    $('#name').closest('.pill-field').hidden = true; // they typed "From" a moment ago
+    $('#skipLink').href = organizerBack;
+    $('#skipFold').hidden = false;
+    // the arrow is the plain way out (the gift's page); Skip is the one that opens Invite
+    $$('.top-bar a.icon-btn').forEach((a) => { a.href = organizerBack.replace('&open=invite', ''); });
   }
   block('loading').hidden = true; // the top of the one page; the blocks under it start hidden
   block('invite').hidden = false;
@@ -224,6 +236,7 @@ function showLeft(s) {
   const left = Math.max(0, MAX_RECORDING_SEC - Math.floor(s));
   $('#recBar').style.width = `${Math.min(100, (s / MAX_RECORDING_SEC) * 100)}%`;
   $('#recLeft').textContent = left >= 60 ? `${clock(left)} left` : left === 1 ? '1 second left' : `${left} seconds left`;
+  $('#recLeft').hidden = left > 10; // the time and the bar say it until the end is near
   $('[data-screen="record"]').classList.toggle('ending', left <= 3);
 }
 
@@ -357,6 +370,7 @@ function showMicHelp(e) {
   showScreen('mic');
 }
 $('#retryMic').addEventListener('click', beginRecording);
+$('#micBack').addEventListener('click', () => { block('mic').hidden = true; resetBlocks(); });
 $('#stopBtn').addEventListener('click', finishRecording);
 
 async function finishRecording() {

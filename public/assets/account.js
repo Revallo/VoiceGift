@@ -1,7 +1,8 @@
 // /signup and /login: "Continue with Google". /account: your profile: name, @username, your numbers and your friends.
 import { $, $$, h, api, icon, showScreen, toast, openSheet, closeSheet, copyText, initials } from './common.js';
 import { me, logOut, loginBox, remember } from './auth.js';
-import { loadFriends, addFriend, removeFriend, personRow, whoBox } from './friends.js';
+import { addFriend, removeFriend, blockFriend, unblockFriend, personRow, whoBox } from './friends.js';
+import { pushRow } from './push.js';
 
 $$('[data-icon]').forEach((el) => (el.innerHTML = icon[el.dataset.icon]()));
 
@@ -66,23 +67,48 @@ function openEditProfileSheet() {
 $('#rowEditProfile').addEventListener('click', openEditProfileSheet);
 $('#meHandle').addEventListener('click', () => copyText('@' + currentUser.username, 'Username copied'));
 
-// Friends: add by @username or Gmail (instant, both ways), remove with the ×.
+// Friends: add by @username or Gmail (instant, both ways). The × offers Remove or Block; who you blocked is listed
+// under your friends, each with Unblock.
 let friends = [];
+let blocked = [];
 function drawFriends() {
   $('#friendCount').textContent = friends.length || '';
   $('#friendList').replaceChildren(...(friends.length
-    ? friends.map((p, i) => personRow(p, i, h('button', { type: 'button', class: 'del', 'aria-label': `Remove ${p.name}`, html: icon.x(12), onclick: () => unfriend(p) })))
+    ? friends.map((p, i) => personRow(p, i, h('button', { type: 'button', class: 'del', 'aria-label': `Remove or block ${p.name}`, html: icon.x(12), onclick: () => friendSheet(p) })))
     : [h('p', { class: 'small muted empty' }, 'No friends yet.')]));
+  $('#blockedBox').hidden = !blocked.length;
+  $('#blockedList').replaceChildren(...blocked.map((p, i) => personRow(p, i,
+    h('button', { type: 'button', class: 'unblock-btn', onclick: (ev) => act(ev.currentTarget, () => unblockFriend(p.username), () => {
+      blocked = blocked.filter((b) => b.username !== p.username);
+      toast(`${p.name} is unblocked`);
+    }) }, 'Unblock'))));
 }
-async function unfriend(p) {
-  if (!confirm(`Remove ${p.name} from your friends?`)) return;
+// Runs `call` (the server) from a button, then `done` (this page); a failure is shown and changes nothing.
+async function act(btn, call, done) {
+  btn.disabled = true;
   try {
-    await removeFriend(p.username);
-    friends = friends.filter((f) => f.username !== p.username);
+    await call();
+    done();
     drawFriends();
   } catch (e) {
     toast(e.message);
+    btn.disabled = false;
   }
+}
+const sheetRow = (iconName, title, note, cls, onclick) => h('button', { type: 'button', class: `nav-row ${cls}`, onclick },
+  h('span', { class: 'nav-ico', html: icon[iconName]() }), h('div', { class: 'nav-info' }, h('b', {}, title), h('small', {}, note)));
+function friendSheet(p) {
+  const gone = () => { friends = friends.filter((f) => f.username !== p.username); closeSheet(); };
+  openSheet({ title: p.name, subtitle: '@' + p.username, content: h('div', { class: 'stack friend-acts' },
+    sheetRow('user', 'Remove', 'They can add you again.', '', (ev) => act(ev.currentTarget, () => removeFriend(p.username), () => {
+      gone();
+      toast(`${p.name} is removed`);
+    })),
+    sheetRow('shield', 'Block', 'They can’t find you or send you anything. They aren’t told.', 'danger', (ev) => act(ev.currentTarget, () => blockFriend(p.username), () => {
+      gone();
+      blocked = [...blocked, p].sort((a, b) => a.name.localeCompare(b.name));
+      toast(`${p.name} is blocked`);
+    }))) });
 }
 $('#friendAdd').append(whoBox({ label: 'Add', onSubmit: async (who) => {
   const p = await addFriend(who);
@@ -100,7 +126,13 @@ function showAccount(user) {
   if (location.hash === '#settings') openEditProfileSheet();
   // the server's copy has the username even when this tab remembered an account from before usernames
   api('/api/account').then((d) => { if (d.user) { populateUserUI(d.user); remember(d.user); } }).catch(() => {});
-  loadFriends().then((list) => { friends = list; drawFriends(); }).catch(() => {});
+  api('/api/account?friends=1').then((d) => { friends = d.friends || []; blocked = d.blocked || []; drawFriends(); }).catch(() => {});
+  // notifications on this browser (assets/push.js): only where Web Push works and the server has a key
+  pushRow().then((row) => {
+    if (!row) return;
+    row.classList.add('me-push');
+    $('#logout').before(row);
+  }).catch(() => {});
   api('/api/account?gifts=1').then(({ gifts = [], stats = {} }) => {
     $('#acctHeroVal').textContent = stats.totalRecordings ?? 0;
     $('#acctGiftCount').textContent = gifts.length;

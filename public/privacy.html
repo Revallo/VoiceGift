@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0A09">
+<meta name="robots" content="noindex">
+<title>Privacy · Voice Gift</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/gifts.css">
+<link rel="stylesheet" href="/assets/look.css">
+<script src="/assets/vt.js"></script>
+<script type="speculationrules">
+{"prerender": [{"where": {"href_matches": ["/", "/new", "/new?*", "/account"]}, "eagerness": "moderate"}],
+ "prefetch": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/api/*"}}]}, "eagerness": "moderate"}]}
+</script>
+</head>
+<body>
+<main class="app" id="app">
+  <!-- /privacy (2026-12-05): what the app keeps and who can hear a voice, written from the code as it is. Static text; the one script draws the back arrow. -->
+  <section data-screen="privacy">
+    <header class="top-bar">
+      <a class="icon-btn" id="privacyBack" href="/" aria-label="Back"></a>
+      <span class="top-pill">Privacy</span>
+      <span class="icon-btn ghost" aria-hidden="true"></span>
+    </header>
+    <div class="page-head">
+      <span class="eyebrow">How Voice Gift works</span>
+      <h1 class="page-title">Your <em>privacy</em></h1>
+    </div>
+    <p class="lead privacy-lead">What Voice Gift keeps, who can hear your voice, and what you can delete, as the app works today.</p>
+
+    <article class="privacy-text">
+      <section>
+        <h2>What we keep</h2>
+        <ul>
+          <li>Your account: the name and Gmail address Google shares when you continue with Google, Google’s id for your account, your @username, and when you joined and last logged in.</li>
+          <li>Each voice you add: the recording, the name you typed, the words the speech recognition heard, the words you saved, the look and mood you picked, when you recorded, and the browser details your device sends.</li>
+          <li>Each gift you make: who it is for, your name, the occasion, its design, its PIN, and who you invited or sent it to in the app.</li>
+          <li>Your friends, the people you blocked, and the invites and gifts others sent you in the app.</li>
+          <li>If you turn on notifications: the address your browser gives us to reach it.</li>
+          <li>A login cookie that keeps you logged in. We store only a scrambled copy of it.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Who can hear a voice</h2>
+        <ul>
+          <li>Whoever opens the gift while logged in, with both its link and its 4-digit PIN. The person who made the gift sends both to the person it is for.</li>
+          <li>You, while you record and check your words.</li>
+          <li>The speech recognition service and the team behind Voice Gift, to improve speech recognition (see the next part).</li>
+          <li>Not the person who made the gift, even with the link and the PIN. Their dashboard shows your name, when you recorded and how long it is.</li>
+          <li>When the person who got the gift thanks everyone with their voice, each friend who recorded hears the thank-you meant for them.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Helping Indonesian speech recognition</h2>
+        <p>Voice Gift is built to make Indonesian speech recognition better. Your recording, with the words you checked and corrected, shows it what was really said.</p>
+        <p>This needs your tick before you record. The box reads:</p>
+        <blockquote>Save my voice &amp; caption for this gift and to improve Indonesian speech recognition.</blockquote>
+        <ul>
+          <li>Without the tick, you can’t record.</li>
+          <li>Your recording goes to a speech recognition service, which writes the words down. While you record, your browser may stream your voice straight to it, so the words show as you speak.</li>
+          <li>When you save, your corrected words go to it too. It keeps the recording and the words.</li>
+          <li>The team behind Voice Gift can export recordings with both sets of words to train speech recognition.</li>
+          <li>A thank-you voice is used the same way, after its own tick.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>What others see of you</h2>
+        <ul>
+          <li>Other people only ever see your name and @username, never your email.</li>
+          <li>Anyone who knows your username or your Gmail address can add you as a friend. It is instant and works both ways.</li>
+          <li>A friend can invite you to record or send you a gift. It shows on your Voice Gift home, and as a notification if you turned them on.</li>
+          <li>On a gift, the name you type when you record goes with your voice.</li>
+          <li>If someone types your Gmail before you have an account, their invite or gift waits for your first login. Until then, that gift’s dashboard shows the address they typed. Once you log in, it shows your name and username instead, and you become friends.</li>
+          <li>If you block someone, they can’t find you, add you, invite you or send you a gift, and they aren’t told. You can unblock them on your profile.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Deleting</h2>
+        <ul>
+          <li>While you record, Record again deletes that try.</li>
+          <li>A recording you never add to the gift is cleared out after 30 minutes.</li>
+          <li>The person who made a gift can delete any voice on it, or the whole gift with every voice and recording.</li>
+          <li>That removes them from Voice Gift’s storage. The speech recognition service keeps its own copy, and copies already exported for training stay.</li>
+          <li>You can remove or block a friend, take an invite off your home, and turn notifications off.</li>
+          <li>There is no button yet to delete your account, or a voice you already added to someone’s gift.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>How long things stay</h2>
+        <ul>
+          <li>You stay logged in for 30 days, or until you log out.</li>
+          <li>A thank-you note waits on your home. It is deleted 7 days after you first open it, and until then only you can play the voice in it.</li>
+          <li>The thank-you voice itself stays with the gift, like the other voices.</li>
+          <li>An invite or a gift waiting for your Gmail waits until you first log in.</li>
+          <li>Nothing else has an end date yet.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Other services</h2>
+        <ul>
+          <li>Voice Gift runs on Vercel and keeps its data in an Upstash database.</li>
+          <li>Logging in goes through Google, and pages load their fonts from Google.</li>
+          <li>Voice Gift sends no emails, asks for no phone number, and has no ads or tracking scripts.</li>
+        </ul>
+      </section>
+
+      <p class="privacy-date">Updated 5 December 2026</p>
+    </article>
+  </section>
+</main>
+<script type="module">
+// Back goes where they came from on this site (the profile, the login box, home's footer); from outside, home.
+import { icon } from '/assets/common.js';
+const back = document.querySelector('#privacyBack');
+back.innerHTML = icon.back(18);
+back.addEventListener('click', (e) => {
+  if (!document.referrer.startsWith(location.origin + '/') || history.length < 2) return;
+  e.preventDefault();
+  history.back();
+});
+</script>
+</body>
+</html>

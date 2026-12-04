@@ -8,6 +8,7 @@ import { loadGift, loadMessages, createMessage, findMessage, updateMessage, dele
 import { transcribe, asrProvider, evenWords, computeCorrections, syncCorrection } from '../lib/asr.js';
 import { requireUser } from '../lib/accounts.js';
 import { dismissInbox } from '../lib/social.js';
+import { notify } from '../lib/push.js';
 import { LIMITS, countRecording, countLive } from '../lib/limits.js';
 import { twmConfigured, twmLiveUrl, twmTaskText } from '../lib/twm-asr.js';
 import { cleanFlower, cleanLantern, cleanDish, cleanItem } from '../lib/gifts.js';
@@ -115,6 +116,7 @@ export default route({
     const { msg, path } = await authorized(body);
     const text = cleanText(body.text, 2000);
     if (!text) throw new HttpError(400, 'The caption is empty.');
+    const first = !msg.finalText; // the voice joins the gift now (later saves only fix the words)
     msg.finalText = text;
     msg.edited = text !== (msg.asrText || '').trim();
     msg.corrections = computeCorrections(msg.asrText, text, msg.asrTypos);
@@ -132,6 +134,11 @@ export default route({
     await updateMessage(path, msg);
     // their voice is in: the invite to record leaves their home (never at the cost of the save)
     if (msg.userId) await dismissInbox(msg.userId, 'invite', body.slug).catch(() => {});
+    // the organizer hears of a new voice (not of their own)
+    const gift = first && (await loadGift(body.slug));
+    if (gift?.ownerId && gift.ownerId !== msg.userId) {
+      await notify(gift.ownerId, { title: `A new voice for ${gift.recipient}`, body: `${msg.sender} added their voice.`, url: '/#gifts' });
+    }
     send(res, 200, { ok: true, edited: msg.edited, corrections: msg.corrections });
   },
 

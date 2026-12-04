@@ -45,6 +45,10 @@
     {
       "source": "/admin/asr",
       "destination": "/asr.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
     }
   ],
   "functions": {

@@ -71,13 +71,15 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
         </div>
 
       <form class="stack" id="inviteForm" novalidate>
-        <label class="pill-field"><span>You</span><input class="input" id="name" maxlength="40" autocomplete="given-name" placeholder="Your name" required></label>
-        <p class="small muted wrap signed-in" id="signedIn" hidden></p>
-        <label class="check">
-          <input type="checkbox" id="consent">
-          <span>Save my voice &amp; caption for this gift and to improve Indonesian speech recognition.</span>
-        </label>
-        <p class="small err" id="inviteError" hidden></p>
+        <!-- what is asked before the first tap; it folds away once the voice starts (look.css .fold) -->
+        <div class="fold"><div class="fold-in">
+          <label class="pill-field"><span>You</span><input class="input" id="name" maxlength="40" autocomplete="given-name" placeholder="Your name" required></label>
+          <label class="check">
+            <input type="checkbox" id="consent">
+            <span>Save my voice &amp; caption for this gift and to improve Indonesian speech recognition.</span>
+          </label>
+          <p class="small err" id="inviteError" hidden></p>
+        </div></div>
         <button class="mic-big" type="submit" id="startBtn" aria-label="Start recording"></button>
         <p class="center small muted" id="micHint" style="margin:-4px 0 0">Tap to record · up to 1:30 · in Indonesian</p>
 
@@ -88,7 +90,6 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
           <div class="rec-progress" aria-hidden="true"><i id="recBar"></i></div>
           <p class="center small muted" id="recLeft" style="margin:0" aria-live="polite">1:30 left</p>
           <div class="meter" id="meter" aria-hidden="true"></div>
-          <p class="center small muted" style="margin:0">Tap to finish</p>
         </div>
       </form>
 
@@ -101,6 +102,10 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
         <!-- what the ASR hears, live, while they speak (assets/live-asr.js); hidden when there is no live stream -->
         <p class="live-words" id="liveWords" aria-live="polite" hidden></p>
         <p class="say-sample" id="saySample" hidden></p>
+        <!-- straight from "Create gift": the organizer may skip their own voice (record.js, vg-new) -->
+        <div class="fold" id="skipFold" hidden><div class="fold-in">
+          <a class="btn ghost skip-link" id="skipLink" href="#"><span>Skip, invite friends</span><i data-icon="arrow"></i></a>
+        </div></div>
 
         <!-- 1 the words (check them, OK) · 2 the twist (the words read-only, tap one to fix it) -->
         <div class="rec-card" data-screen="caption" hidden>
@@ -185,14 +190,14 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
           <a class="btn ghost" href="/new">Make your own gift</a>
         </div>
 
-        <p class="private-note" data-private></p>
       </div>
     </div>
   </section>
 
   <section data-screen="mic" hidden>
     <header class="top-bar">
-      <a class="icon-btn" href="/" aria-label="Back to home" data-icon="back"></a>
+      <!-- back to the recorder on this page, not away from the gift -->
+      <button type="button" class="icon-btn" id="micBack" aria-label="Back" data-icon="back"></button>
     </header>
     <div class="head">
       <h1>Mic needed</h1>

@@ -216,12 +216,13 @@ async function runGift(occasion, c) {
   if ((await p.getAttribute('#kinds .on', 'data-v')) !== c.gift) errors.push(`${occasion}: after Customize the carousel lost the gift`);
   // Create gift is one tap (2026-12-03)
   await p.click('#createBtn');
-  // "Create" (2026-12-04): the gift is ready: add your voice or skip; the address is already the gift's page
-  await p.waitForSelector('[data-screen="ready"]:not([hidden])', { timeout: 15000 });
-  if (!/\/m\/.+\?k=/.test(p.url())) errors.push(`${occasion}: the ready screen's address is ${p.url()}, not the gift's page`);
+  // "Create" (2026-12-05): the friends' page opens as "Gift ready": the mic records in place, or skip (tests/ready.mjs records)
+  await p.waitForURL(/\/g\/[^/?]+$/, { timeout: 15000 });
+  await p.waitForSelector('#skipFold:not([hidden])', { timeout: 15000 });
+  if ((await p.textContent('#invitedBy')) !== 'Gift ready') errors.push(`${occasion}: after Create the capsule says "${await p.textContent('#invitedBy')}"`);
   await p.waitForTimeout(600);
   await shot(p, P('02b-ready'));
-  await p.click('#readySkip');
+  await p.click('#skipLink');
   await p.waitForSelector('.bottom-sheet #invitePanel:not([hidden])', { timeout: 15000 }); // skip = invite friends: the sheet is open
   await p.keyboard.press('Escape');
   await p.waitForSelector('[data-screen="main"]:not([hidden])');
@@ -470,12 +471,15 @@ async function accountFlow(occasion, recipientLink) {
   await shot(a, 'account-02-me', true);
 
   await a.goto(`${BASE}/g/${slug}`);
-  await a.waitForSelector('#signedIn:not([hidden])');
+  await a.waitForSelector('[data-screen="invite"]:not([hidden]) #startBtn');
   if ((await a.inputValue('#name')) !== 'Sari') errors.push(`friends' page name for a logged-in organizer: ${await a.inputValue('#name')}`);
   await a.waitForTimeout(400);
   await shot(a, 'account-03-friend-page');
+  // /new has no Profile icon since 2026-12-05 (a focused flow has one way out): the bar must not offer it
   await a.goto(`${BASE}/new`);
-  await a.click('[data-screen="who"] a[aria-label="Profile"]');
+  await a.waitForSelector('[data-screen="who"]:not([hidden])');
+  if (await a.locator('[data-screen="who"] .top-bar a[aria-label="Profile"]').count()) errors.push('/new still shows a Profile icon in its bar');
+  await a.goto(`${BASE}/account`);
   await a.waitForSelector('[data-screen="me"]:not([hidden])');
   await a.click('#logout');
   await a.waitForSelector('[data-screen="auth"]:not([hidden])');

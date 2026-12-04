@@ -49,8 +49,21 @@ export function forgetMe() {
 }
 
 export async function logOut() {
+  await pushGone();
   await api('/api/account', { method: 'POST', json: { action: 'logout' } });
   forgetMe();
+}
+
+// This browser's notifications belong to the account that is leaving: without this, the next person to log in on a
+// shared browser would keep getting them (push.js turns them on again for whoever asks).
+async function pushGone() {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    const sub = await reg?.pushManager?.getSubscription();
+    if (!sub) return;
+    await api('/api/account', { method: 'POST', json: { action: 'push-off', endpoint: sub.endpoint } }).catch(() => {});
+    await sub.unsubscribe();
+  } catch { /* no service worker here: nothing to turn off */ }
 }
 
 // Gifts this browser made before it had an account (the home page's "Your gifts") move into the account.
@@ -87,7 +100,8 @@ export function loginBox({ onDone }) {
   const err = h('p', { class: 'small err', role: 'alert', hidden: true });
   const fail = (msg) => { err.textContent = msg; err.hidden = !msg; };
   const slot = h('div', { class: 'google-box' }, h('div', { class: 'google-btn' }, h('div', { class: 'spinner' })));
-  const note = h('p', { class: 'small muted center', style: { margin: 0 } }, 'New here? The same button makes your account. We only use your name and email.');
+  // what is kept is on /privacy (the name and email from Google, and Google's id for the account)
+  const note = h('p', { class: 'small muted center', style: { margin: 0 } }, 'New here? The same button makes your account. ', h('a', { href: '/privacy' }, 'Privacy'));
   const box = h('div', { class: 'card stack', id: 'loginBox', style: { gap: '14px' } }, slot, err, note);
 
   async function logIn(json) {

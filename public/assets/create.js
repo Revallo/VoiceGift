@@ -643,7 +643,7 @@ async function saveGift() {
     } else {
       state.created = await api('/api/gifts', { method: 'POST', json: body }); // listed on the account page
     }
-    // editing: back to the gift's page. New: "add your voice or skip" first (showReady), then the gift's page.
+    // editing: back to the gift's page. New: the friends' page as "Gift ready" (showReady), then the gift's page.
     if (editing) return location.replace(`/m/${state.created.slug}?k=${state.created.manageKey}`);
     return showReady(body);
   } catch (e) {
@@ -659,26 +659,19 @@ async function saveGift() {
 }
 
 // ---------- the gift is made: your voice first, or skip to inviting ----------
-// The page's address becomes the gift's own (a reload or Back lands there, never on a second "Create gift").
+// One page for that (2026-12-05): the friends' page opens as "Gift ready", with the mic that records in place and
+// "Skip, invite friends" (record.js reads vg-new). It replaces this page, so Back or a reload never makes a second gift.
 function showReady(body) {
   const { slug, manageKey } = state.created;
-  const manage = `/m/${slug}?k=${manageKey}`;
-  history.replaceState({ screen: 'ready' }, '', manage);
-  window.addEventListener('popstate', () => location.replace(manage)); // an older /new step: go to the gift instead
-  stopPreview();
-  const name = t.callName(body.recipient);
-  $('#readyTitle').replaceChildren('For ', h('em', {}, name));
-  const host = $('#readyGift');
-  host.textContent = '';
-  const s = createScene(host, { ...body, slug });
-  s.setCandles(0, { spots: 1 });
-  // the gift's page, Invite open; the friends' page (in organizer mode) comes back to the same place
-  const next = `${manage}&open=invite`;
-  try { sessionStorage.setItem(`vg-back:${slug}`, next); } catch {}
-  $('#readyRecord').href = `/g/${slug}`;
-  $('#readyRecord .mic-big').innerHTML = icon.mic(46);
-  $('#readySkip').href = next;
-  showScreen('ready');
+  const next = `/m/${slug}?k=${manageKey}&open=invite`; // the gift's page, Invite open: after the voice, or on Skip
+  try {
+    sessionStorage.setItem(`vg-back:${slug}`, next);
+    // what that page needs to draw at once, without asking the server for the gift we just made
+    sessionStorage.setItem(`vg-new:${slug}`, JSON.stringify({ recipient: body.recipient, organizer: body.organizer, occasion: body.occasion, customTitle: body.customTitle, cake: body.cake }));
+  } catch {
+    return location.replace(next); // private mode: no way back from the friends' page, so straight to the gift
+  }
+  location.replace(`/g/${slug}`);
 }
 
 // ---------- account (only when logged out) ----------

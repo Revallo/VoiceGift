@@ -1,7 +1,8 @@
 // GET  /api/account               → { user: { name, email } | null, googleClientId, devLogin }: who is logged in on this browser
+//                                    (logged in: + pushKey, the Web Push public key or null)
 // GET  /api/account?gifts=1       → also the gifts they made, each with its dashboard key + ASR stats
 // GET  /api/account?thanks=1      → also the thank-you notes this account received
-// GET  /api/account?friends=1     → also their friends: [{ name, username }]
+// GET  /api/account?friends=1     → also their friends and the people they blocked: friends, blocked [{ name, username }]
 // GET  /api/account?inbox=1       → also their inbox (lib/social.js): invites to record, gifts sent to them (with k + pin)
 // PATCH /api/account { name?, bio?, prefs?, username? }           → edit the profile (a taken username: 409)
 // POST /api/account { action: "google", credential }             → "Continue with Google" (an ID token): logged in for 30 days
@@ -12,12 +13,18 @@
 //                   { action: "thanks-read", slug? }             → a thank-you note was opened (its 7 days start)
 //                   { action: "friend-add", who }                → { friend: { name, username } }: who = @username, username or email
 //                   { action: "friend-remove", username }
+//                   { action: "block", username }                → no longer friends, their items leave my home, and to them
+//                                                                   I look like no one (lib/social.js)
+//                   { action: "unblock", username }
+//                   { action: "push-on", sub } / { action: "push-off", endpoint } → notifications on / off for a browser
 //                   { action: "inbox-dismiss", kind, slug }      → takes an invite or a gift off their home
+// A login also moves what waited for that email (invites, a gift) onto its home (claimWaiting).
 import { route, send, query, jsonBody, HttpError } from '../lib/http.js';
 import { loadGift, saveGift, loadMessages } from '../lib/gifts.js';
 import { startSession, endSession, currentUser, requireUser, publicUser, updateProfile, addGifts, forgetGift, giftSlugs, listThanks, markThanksRead, googleSignIn } from '../lib/accounts.js';
 import { googleClientId, verifyGoogleToken, devLogin, devProfile } from '../lib/google.js';
-import { addFriend, removeFriend, listFriends, listInbox, dismissInbox } from '../lib/social.js';
+import { addFriend, removeFriend, listFriends, listBlocked, block, unblock, listInbox, dismissInbox, claimWaiting } from '../lib/social.js';
+import { pushPublicKey, savePushSub, dropPushSub } from '../lib/push.js';
 
 // The account's gifts, newest first. Gifts deleted since are skipped (and forgotten).
 async function giftsAndStatsOf(user) {
@@ -106,39 +113,12 @@ export default route({
     const user = await currentUser(req);
     if (!user) return send(res, 200, { user: null, googleClientId, devLogin });
     const q = query(req);
-    if (q.export === '1') {
-      const lines = [];
-      for (const slug of await giftSlugs(user.id)) {
-        const msgs = await loadMessages(slug).catch(() => []);
-        for (const m of msgs) {
-          if (!m.finalText || m.demo) continue;
-          lines.push(JSON.stringify({
-            gift: slug,
-            id: m.id,
-            sender: m.sender,
-            durationSec: m.durationSec,
-            speechStartSec: m.speechStartSec || 0,
-            speechEndSec: m.speechEndSec || m.durationSec,
-            asrProvider: m.asrProvider,
-            asrText: m.asrText,
-            finalText: m.finalText,
-            edited: m.edited,
-            corrections: m.corrections || [],
-            consentVersion: m.consentVersion,
-            createdAt: m.createdAt
-          }));
-        }
-      }
-      return send(res, 200, lines.join('\n') + (lines.length ? '\n' : ''), {
-        'Content-Type': 'application/x-ndjson; charset=utf-8',
-        'Content-Disposition': 'attachment; filename="voice-gift-asr-corpus.jsonl"',
-        'Cache-Control': 'no-store'
-      });
-    }
-    const out = { user: publicUser(user), googleClientId, devLogin };
+    // (?export=1 is gone, 2026-12-05: it gave an organizer the words of every voice on their own gifts, which only the
+    // recipient may read. No page used it. The team's export is /api/export, behind ADMIN_KEY.)
+    const out = { user: publicUser(user), googleClientId, devLogin, pushKey: pushPublicKey() };
     if (q.gifts) Object.assign(out, await giftsAndStatsOf(user));
     if (q.thanks) out.thanks = (await listThanks(user.id)).map(({ path, ...note }) => note);
-    if (q.friends) out.friends = await listFriends(user);
+    if (q.friends) Object.assign(out, { friends: await listFriends(user), blocked: await listBlocked(user) });
     if (q.inbox) out.inbox = await listInbox(user);
     send(res, 200, out);
   },
@@ -156,6 +136,8 @@ export default route({
     if (b.action === 'google' || b.action === 'dev-login') {
       const profile = b.action === 'google' ? await verifyGoogleToken(b.credential) : devProfile(b);
       const user = await googleSignIn(profile);
+      // what waited for this email lands on their home; a failure never stops the login (the next one tries again)
+      await claimWaiting(user).catch((e) => console.error(e));
       await startSession(req, res, user);
       return send(res, 200, { user: publicUser(user) });
     }
@@ -178,6 +160,18 @@ export default route({
     }
     if (b.action === 'friend-remove') {
       await removeFriend(await requireUser(req), b.username);
+      return send(res, 200, { ok: true });
+    }
+    if (b.action === 'push-on') {
+      await savePushSub((await requireUser(req)).id, b.sub);
+      return send(res, 200, { ok: true });
+    }
+    if (b.action === 'push-off') {
+      await dropPushSub((await requireUser(req)).id, b.endpoint);
+      return send(res, 200, { ok: true });
+    }
+    if (b.action === 'block' || b.action === 'unblock') {
+      await (b.action === 'block' ? block : unblock)(await requireUser(req), b.username);
       return send(res, 200, { ok: true });
     }
     if (b.action === 'inbox-dismiss') {

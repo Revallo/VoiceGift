@@ -3,7 +3,7 @@ import { createScene, applyTheme, itemCap } from './themes.js';
 import { clock } from './recorder.js';
 import { friendUrl, recipientUrl, shareRow, linkbox } from './share.js';
 import { me } from './auth.js';
-import { loadFriends, friendChips, whoBox } from './friends.js';
+import { loadFriends, friendChips, whoBox, waitingChip } from './friends.js';
 
 $$('[data-logo]').forEach((el) => (el.innerHTML = icon.gift(14)));
 $$('[data-icon]').forEach((el) => (el.innerHTML = icon[el.dataset.icon]()));
@@ -133,41 +133,65 @@ PIN: ${pin}`, url));
     status.sentAt = new Date().toISOString();
     api('/api/manage', { method: 'POST', json: { slug, key, action: 'mark-sent' } }).then(() => { reloadOnClose = true; }).catch(() => {});
   };
-  drawInApp(name, status, n);
+  drawInApp(name, status, n, data);
   showScreen('main');
   if (arrive.added) { arrive.added = false; toast('Your voice is on the gift'); }
   if (arrive.open === 'invite') { arrive.open = null; sheetFor($('#invitePanel'), 'Invite'); }
 }
 
 // In the app (2026-12-04): friends are invited with a tap, and the finished gift can go straight to the recipient's
-// account, by @username or Gmail. Both land on that person's home ("For you"). Only for a logged-in organizer:
-// a dashboard opened with the key alone keeps the links.
+// account, by @username or Gmail. Both land on that person's home ("For you"); a Gmail with no account yet waits for
+// their first login. Only for a logged-in organizer: a dashboard opened with the key alone keeps the links.
 const post = (json) => api('/api/manage', { method: 'POST', json: { slug, key, ...json } });
-const invitedKey = `vg-invited:${slug}`;
-const invitedNow = () => { try { return JSON.parse(sessionStorage.getItem(invitedKey) || '[]'); } catch { return []; } };
-async function drawInApp(name, status, voices) {
+async function drawInApp(name, status, voices, data) {
   const user = await me();
   $('#inviteApp').hidden = $('#sendApp').hidden = !user;
   if (!user) return;
   const friends = await loadFriends().catch(() => []);
 
-  // invite: a chip per friend, or type someone new (they become a friend)
-  const invite = async (who) => {
+  // invite: a chip per friend and per person invited (the server remembers who), or type someone new (they become a
+  // friend). A tick = invited; tapping it offers a reminder until they recorded. Gmails with no account: quiet chips.
+  const invited = data.invited || [];
+  const waiting = new Set(data.invitedPending || []);
+  const people = [...friends, ...invited.filter((p) => !friends.some((f) => f.username === p.username))];
+  const inviteChips = friendChips(people, { done: invited.map((p) => p.username), doneLabel: 'Invited',
+    onPick: (p) => invite('@' + p.username), onTicked: remind });
+  const drawWaiting = () => {
+    inviteChips.querySelectorAll('.waiting').forEach((c) => c.remove());
+    inviteChips.append(...[...waiting].map(waitingChip));
+  };
+  async function invite(who) {
     const r = await post({ action: 'invite', to: [who] });
+    if (r.waiting?.length) {
+      waiting.add(r.waiting[0]);
+      drawWaiting();
+      toast('It waits for their first login');
+      return false;
+    }
     if (!r.invited?.length) throw new Error(r.failed?.[0]?.error || 'Could not invite them.');
     const p = r.invited[0];
-    try { sessionStorage.setItem(invitedKey, JSON.stringify([...new Set([...invitedNow(), p.username])])); } catch { /* private mode */ }
+    if (!invited.some((i) => i.username === p.username)) invited.push({ ...p, recorded: false, remindedAt: null });
     toast(`${p.name} is invited`);
     return p;
-  };
-  const inviteChips = friendChips(friends, { done: invitedNow(), doneLabel: 'Invited', onPick: (p) => invite('@' + p.username) });
+  }
+  async function remind(p) {
+    const info = invited.find((i) => i.username === p.username);
+    if (info?.recorded) return toast(`${p.name} recorded already`);
+    if (!confirm(`Remind ${p.name} to record?`)) return;
+    await post({ action: 'remind', to: p.username });
+    toast(`${p.name} is reminded`);
+  }
+  drawWaiting();
   $('#inviteChips').replaceChildren(inviteChips);
-  $('#inviteWho').replaceChildren(whoBox({ label: 'Invite', onSubmit: async (who) => { inviteChips.addPerson(await invite(who), true); } }));
+  $('#inviteWho').replaceChildren(whoBox({ label: 'Invite', onSubmit: async (who) => {
+    const p = await invite(who);
+    if (p) inviteChips.addPerson(p, true);
+  } }));
 
-  // send: the gift goes to one account. Asked first, because they can open it straight away.
-  const showSent = (p) => {
-    $('#sentTo').hidden = !p;
-    if (p) $('#sentTo').replaceChildren(h('i', { html: icon.check(12, 3.4) }), `Sent to ${p.name} (@${p.username})`);
+  // send: the gift goes to one account (or waits for a Gmail's first login). Asked first: they can open it straight away.
+  const showSent = (s) => {
+    $('#sentTo').hidden = !s;
+    if (s) $('#sentTo').replaceChildren(h('i', { html: icon.check(12, 3.4) }), s.pending ? `Waits for ${s.email} to log in` : `Sent to ${s.name} (@${s.username})`);
   };
   const send = async (who, label) => {
     if (!confirm(voices ? `Send this gift to ${label}? They can open it right away.` : `Nobody has recorded yet. Send the empty gift to ${label} anyway?`)) return false;
@@ -177,12 +201,13 @@ async function drawInApp(name, status, voices) {
     reloadOnClose = true;
     showSent(sentTo);
     drawSendChips();
-    toast(`Sent to ${sentTo.name}`);
+    toast(sentTo.pending ? 'It waits for their first login' : `Sent to ${sentTo.name}`);
     return sentTo;
   };
   const drawSendChips = () => {
-    const list = status.sentTo && !friends.some((f) => f.username === status.sentTo.username) ? [status.sentTo, ...friends] : friends;
-    $('#sendChips').replaceChildren(friendChips(list, { done: status.sentTo ? [status.sentTo.username] : [], doneLabel: 'Sent',
+    const to = status.sentTo?.pending ? null : status.sentTo;
+    const list = to && !friends.some((f) => f.username === to.username) ? [to, ...friends] : friends;
+    $('#sendChips').replaceChildren(friendChips(list, { done: to ? [to.username] : [], doneLabel: 'Sent',
       onPick: async (p) => ((await send('@' + p.username, `${p.name} (@${p.username})`)) ? undefined : false) }));
   };
   showSent(status.sentTo);

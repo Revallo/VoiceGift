@@ -251,7 +251,8 @@ await fctx.addInitScript(() => sessionStorage.setItem('vg-vt-off', '1'));
     if (r.doc[0] > r.doc[1] || (r.app && r.app[0] > r.app[1])) errors.push(`/g/ ${when}: the page scrolls sideways ${JSON.stringify(r)}`);
   };
   const box = (sel) => f.evaluate((s) => { const el = document.querySelector(s); if (!el || !el.getClientRects().length) return null; const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; }, sel);
-  const shown = (sel) => f.evaluate((s) => { const el = document.querySelector(s); return !!el && !el.closest('[hidden]') && el.getClientRects().length > 0; }, sel);
+  // seen on screen: laid out, not hidden, and not folded away (the form folds to no height and visibility: hidden, 2026-12-05)
+  const shown = (sel) => f.evaluate((s) => { const el = document.querySelector(s); return !!el && !el.closest('[hidden]') && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'; }, sel);
   const mics = () => f.evaluate(() => window.__mics);
   // the form can't change or start anything while a voice is on screen: name + consent locked, Enter does nothing
   const locked = async (when) => {

@@ -354,7 +354,9 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .sheet-sub { color: var(--mute); font-size: 13.5px; text-transform: none; letter-spacing: 0; font-weight: 500; }
 
 /* ---------- Toast, badges, loaders ---------- */
-.toast { background: var(--paper); color: var(--ink); font-weight: 600; box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.8); z-index: 120; } /* over a sheet (100): Copy, Invite and Send speak from inside one */
+.toast { background: var(--paper); color: var(--ink); font-weight: 600; box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.8); z-index: 120; animation-name: toast-in; } /* over a sheet (100): Copy, Invite and Send speak from inside one */
+/* its own slide-up: the shared one (vg-slideup) ends on translateY(0), which dropped the toast's translateX(-50%), so every toast sat right of the middle */
+@keyframes toast-in { from { transform: translate(-50%, 8px); } to { transform: translate(-50%, 0); } }
 .badge-pill { border: 0; background: var(--ink-3); box-shadow: none; color: var(--paper); font-weight: 700; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; }
 .badge-pill.gold, .badge-pill.green { background: var(--sel); color: var(--orange); }
 /* 3D gifts rapid-cycling loader: clean icon only, no background gradient, centred */
@@ -629,11 +631,8 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 /* ==================== The friend's page (/g/…) ==================== */
 .calm-page { gap: 18px; padding-top: 0; }
 .calm-title { font-size: clamp(30px, 9vw, 38px); }
-.signed-in { margin: -2px 0 0 20px; font-size: 12.5px; color: var(--mute); }
 .say-sample { margin: 2px 0 0; text-align: center; font-size: 13.5px; color: var(--soft); text-wrap: pretty; }
 .say-sample q { color: var(--paper); font-weight: 600; }
-.private-note { display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 500; color: var(--mute); --ico-fill: transparent; }
-.private-note .ico { flex-shrink: 0; }
 
 /* The one big button: an orange circle with an ink mic and two soft orange rings */
 .mic-big {
@@ -675,8 +674,6 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .rec-inline .meter { height: 64px; overflow: hidden; }
 .rec-inline .meter i { max-height: 100%; }
 /* the privacy line: the lock sits with the words, also when a long name wraps them */
-.record-page .private-note { display: block; text-align: center; text-wrap: pretty; }
-.record-page .private-note .ico { display: inline-block; vertical-align: -2px; margin-right: 4px; }
 /* the blocks under the mic */
 .friend-block { margin-top: 22px; scroll-margin-top: 12px; }
 .friend-block.surface { padding: 18px 16px; border-radius: 24px; gap: 18px; }
@@ -1184,10 +1181,8 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .rec-card .check-head { gap: 4px; }
 .rec-card .caption-editor > .row > label { display: none; } /* "Check your words" already says it */
 .rec-card .caption-editor > .row:not(:has(> button:not([hidden]))) { display: none; }
-/* after the first tap: only the voice matters, the form above goes */
-[data-stage]:not([data-stage="idle"]) #inviteForm > :is(.pill-field, .signed-in, .check, #inviteError) { display: none; }
+/* after the first tap: only the voice matters, the form above folds away (.fold, further down) */
 [data-stage]:not([data-stage="idle"]):not([data-stage="rec"]) .say-sample { display: none; }
-[data-stage="done"] .private-note { display: none; }
 /* the twist: one card, two rows, one-colour icons */
 .record-page .twist { display: flex; flex-direction: column; gap: 14px; padding-top: 16px; border-top: 1px solid var(--ink-3); }
 .record-page .twist[hidden] { display: none; }
@@ -1237,31 +1232,32 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
   .make-look { grid-row: 1 / span 3; align-self: center; position: relative; top: auto; --kind-w: min(66cqi, 420px); }
 }
 
-.ready { display: flex; flex-direction: column; align-items: center; gap: 18px; padding-top: var(--s3); text-align: center; }
-.ready-gift #readyGift { width: min(72vw, 300px); }
-.ready-gift .glow-rings { width: min(150%, 92vw, 620px); }
-.ready-acts { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; }
-.ready-mic { display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--paper); text-decoration: none; -webkit-tap-highlight-color: transparent; }
-.ready-mic .mic-big { display: grid; place-items: center; border-radius: 50%; margin: 10px auto 18px; transition: transform 0.15s ease; }
-.ready-mic:hover .mic-big { transform: scale(1.04); }
-.ready-mic:active .mic-big { transform: scale(0.96); }
-.ready-mic b { white-space: nowrap; font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 20px; text-transform: uppercase; letter-spacing: -0.005em; }
-.ready-acts .btn.ghost { width: auto; padding-inline: 22px 18px; gap: 8px; color: var(--paper); }
-.ready-acts .btn.ghost i { display: grid; place-items: center; }
-@media (min-width: 900px) {
-  .app > section[data-screen="ready"]:not([hidden]) { max-width: 1120px; }
-  .ready {
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 72px; row-gap: 28px;
-    align-content: center; text-align: left; min-height: calc(100svh - var(--bar-top) - var(--bar-h) - var(--s2) - 48px); padding-top: 0;
-  }
-  .ready-head { grid-column: 1; grid-row: 1; align-self: end; text-align: left; }
-  .ready-head .page-title { margin: 0; }
-  .ready-acts { grid-column: 1; grid-row: 2; align-self: start; flex-direction: row; justify-content: flex-start; gap: 28px; }
-  .ready-mic { flex-direction: row; gap: 18px; }
-  .ready-mic .mic-big { margin: 0; }
-  .ready-gift { grid-column: 2; grid-row: 1 / span 2; }
-  .ready-gift #readyGift { width: min(100%, 420px); }
+/* ---------- The friends' page, one frame in motion (2026-12-05) ----------
+   "Gift ready" is this page too (record.js, vg-new): the mic records in place. Leaving the idle stage, what was asked
+   before the tap (.fold: the name, the tick, "Skip, invite friends") folds away and the recorder comes in. */
+.fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.35s ease, opacity 0.22s ease, margin 0.35s ease, visibility 0s; }
+.fold[hidden] { display: none; }
+.fold > .fold-in { min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px; }
+[data-stage]:not([data-stage="idle"]) .fold { grid-template-rows: 0fr; opacity: 0; visibility: hidden; pointer-events: none; transition: grid-template-rows 0.35s ease, opacity 0.22s ease, margin 0.35s ease, visibility 0s 0.35s; }
+/* a folded part still counts as an item: take its gap back */
+[data-stage]:not([data-stage="idle"]) #inviteForm > .fold { margin-bottom: -12px; }
+[data-stage]:not([data-stage="idle"]) #skipFold { margin-top: -18px; }
+.skip-link { align-self: center; }
+.rec-inline:not([hidden]) { animation: rec-in 0.35s ease both; }
+.record-page .live-words:not([hidden]) { animation: rec-in 0.3s ease both; }
+@keyframes rec-in { from { opacity: 0; transform: translateY(10px); } }
+/* a phone while the voice is recorded: the title folds away too, so the words being heard stay on screen */
+@media (max-width: 899px) {
+  .rec-side > .page-head { max-height: 220px; overflow: hidden; transition: max-height 0.35s ease, opacity 0.22s ease, margin 0.35s ease; }
+  :is([data-stage="rec"], [data-stage="wait"]) .rec-side > .page-head { max-height: 0; opacity: 0; margin-bottom: -18px; }
 }
+@media (min-width: 900px) { [data-stage]:not([data-stage="idle"]) #skipFold { margin-top: -16px; } }
+@media (prefers-reduced-motion: reduce) {
+  .fold, .rec-side > .page-head { transition: none !important; }
+  .rec-inline:not([hidden]), .record-page .live-words:not([hidden]) { animation: none; }
+}
+/* the login box's small print: its Privacy link */
+#loginBox .small a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 
 /* ==================== Profile, username and friends (2026-12-04) ==================== */
 /* the @username under the name: a pill, a tap copies it */
@@ -1325,3 +1321,40 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .sent-to i { display: grid; place-items: center; width: 22px; height: 22px; flex: 0 0 auto; border-radius: 50%; background: var(--orange); }
 .sent-to svg path { stroke: var(--ink); }
 
+
+/* ==================== Waiting Gmails, Block, notifications, Privacy (2026-12-05) ==================== */
+/* a Gmail with no account yet (Invite sheet): a quiet dashed chip, nothing to tap */
+.friend-chip.waiting { cursor: default; background: transparent !important; color: var(--mute); box-shadow: none; border: 1.5px dashed rgba(244, 239, 232, 0.26); }
+.friend-chip.waiting .chip-face { background: transparent; color: var(--mute); }
+.friend-chip.waiting > span { text-transform: none; }
+/* the × on a friend: Remove or Block, in a sheet */
+.friend-acts { gap: 0 !important; }
+.friend-acts .nav-row { min-height: 68px; }
+.friend-acts .nav-info small { white-space: normal; text-wrap: pretty; }
+/* who you blocked: under the friends, quiet */
+.blocked-box { margin-top: var(--s4); }
+.blocked-head { margin: 0; font-size: var(--t-label); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mute); }
+.blocked-box .who-row { opacity: 0.75; }
+.unblock-btn {
+  flex: 0 0 auto; height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--ink-3); color: var(--soft);
+  font: 600 13px/1 var(--body); cursor: pointer;
+}
+.unblock-btn:hover { color: var(--paper); }
+.unblock-btn:disabled { opacity: 0.55; cursor: default; }
+/* the profile's side column: notifications (assets/push.js) and Log out, then the Privacy link (phone: after the friends) */
+.me-cols .me-push, .me-cols .me-privacy { order: 3; }
+.me-push { align-self: center; min-height: 44px; padding: 0 18px; --ico-fill: transparent; }
+.me-push svg { width: 16px; height: 16px; }
+.me-privacy { align-self: center; color: var(--mute); font-size: var(--t-small); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--ring); }
+.me-privacy:hover { color: var(--paper); }
+/* /privacy: the page head, then plain short sections in the site's column */
+.privacy-lead { margin: 0 auto; max-width: 38ch; text-align: center; }
+.privacy-text { display: flex; flex-direction: column; gap: var(--s6); padding: var(--s3) 0 var(--s6); }
+.privacy-text section { display: flex; flex-direction: column; gap: var(--s3); }
+.privacy-text h2 { margin: 0; font-size: 17px; }
+.privacy-text h2::before { content: ''; display: block; width: 28px; height: 4px; margin-bottom: 12px; border-radius: 4px; background: var(--orange); }
+.privacy-text p, .privacy-text li { margin: 0; font-size: var(--t-body); line-height: 1.55; color: var(--soft); text-wrap: pretty; }
+.privacy-text ul { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: var(--s2); }
+.privacy-text li::marker { color: var(--orange); }
+.privacy-text blockquote { margin: 0; padding: 14px 18px; border-radius: var(--r-md); background: var(--ink-2); color: var(--paper); font-weight: 600; line-height: 1.45; }
+.privacy-date { color: var(--mute) !important; font-size: var(--t-small) !important; text-align: center; }

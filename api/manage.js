@@ -5,16 +5,20 @@
 //                                            action "add-demo" + count (5 or 15): demo items from the bundled TTS recordings
 //                                            action "remove-demo": takes the demo voices out again
 //                                            action "mark-sent": the organizer copied / shared the recipient's link (once)
-//                                            action "invite" + to: [who, …] (logged in): friends find it on their home
-//                                              → { ok, invited: [{ name, username }], failed: [{ who, error }] }
+//                                            action "invite" + to: [who, …] (logged in): friends find it on their home; a Gmail
+//                                              with no account waits for its first login
+//                                              → { ok, invited: [{ name, username }], waiting: [email], failed: [{ who, error }] }
 //                                            action "send-to" + to: who (logged in): the recipient finds the gift (key + PIN)
-//                                              on their home → { ok, sentTo: { name, username } }
-// GET also returns status {sentAt, openedAt, thankedAt, sentTo} and mine (the logged-in account has its own voice here)
+//                                              on their home → { ok, sentTo: { name, username } | { pending: true, email } }
+//                                            action "remind" + to: username (logged in): the invite again, once a day
+//                                              (404 not invited, 409 already recorded, 429 reminded in the last 24 hours)
+// GET also returns status {sentAt, openedAt, thankedAt, sentTo}, mine (the logged-in account has its own voice here),
+// invited [{ name, username, recorded, remindedAt }] and invitedPending [email]
 import { route, send, query, jsonBody, HttpError } from '../lib/http.js';
 import { loadGift, saveGift, publicGift, loadMessages, findMessage, deleteMessage, deleteGift } from '../lib/gifts.js';
 import { DEMO_COUNTS, demoCount, isDemoId, hasDemo } from '../lib/demo.js';
-import { forgetGift, currentUser, requireUser, loadUser, publicPerson } from '../lib/accounts.js';
-import { lookUp, befriend, deliver, dismissInbox, inboxItem } from '../lib/social.js';
+import { forgetGift, currentUser, requireUser, loadUser, publicPerson, userByUsername, normUsername } from '../lib/accounts.js';
+import { reach, befriend, deliver, holdFor, dismissInbox, inboxItem } from '../lib/social.js';
 
 // Demo voices (lib/demo.js) are not stored: adding them is one gift.json write. Adding again brings back the ones
 // taken out one by one. Demo messages stored by older versions are cleared first, so nothing is doubled.
@@ -36,41 +40,82 @@ async function removeStoredDemos(gift) {
   return stored.length;
 }
 
-// Invites people to record: each becomes the organizer's friend and finds the invite on their home. A name that finds
-// no one lands in `failed`; the others still go.
+// Invites people to record: each becomes the organizer's friend and finds the invite on their home (gift.invited).
+// A Gmail with no account yet waits for them (gift.invitedPending). Someone invited already is left as is: Remind
+// sends it again. A name that finds no one lands in `failed`; the others still go.
 async function invite(gift, me, to) {
   if (!Array.isArray(to) || !to.length || to.length > 20) throw new HttpError(400, 'Invite 1 to 20 people at a time.');
-  const invited = [], failed = [], seen = new Set([me.id]); // yourself is skipped
+  const invited = [], waiting = [], failed = [], seen = new Set([me.id]); // yourself is skipped
+  gift.invited ||= [];
+  gift.invitedPending ||= [];
   for (const who of to) { // one at a time: each one writes the organizer's own friends list
     try {
-      const other = await lookUp(me, who);
-      if (seen.has(other.id)) continue;
-      seen.add(other.id);
+      const { user: other, email } = await reach(me, who);
+      if (seen.has(other?.id || email)) continue;
+      seen.add(other?.id || email);
+      if (email) {
+        if (!gift.invitedPending.includes(email)) {
+          await holdFor(email, inboxItem('invite', gift, me));
+          gift.invitedPending.push(email);
+        }
+        waiting.push(email);
+        continue;
+      }
       await befriend(me, other);
-      await deliver(other.id, inboxItem('invite', gift, me));
+      if (!gift.invited.some((i) => i.id === other.id)) {
+        await deliver(other.id, inboxItem('invite', gift, me), { title: `${me.name} asks for your voice`, body: `A few words for ${gift.recipient}`, url: '/' });
+        gift.invited.push({ id: other.id, at: new Date().toISOString() });
+      }
       invited.push(publicPerson(other));
     } catch (e) {
       if (!(e instanceof HttpError)) throw e;
       failed.push({ who: String(who ?? ''), error: e.message });
     }
   }
-  return { ok: true, invited, failed };
+  if (invited.length || waiting.length) await saveGift(gift);
+  return { ok: true, invited, waiting, failed };
 }
 
 // Hands the gift to its recipient in the app: its key + PIN land on their home, what the organizer would otherwise send
-// by WhatsApp. The organizer can never open their own gift, so neither they nor the gift's owner can be sent it.
-// Sent to someone else later, it leaves the first person's home.
+// by WhatsApp. A Gmail with no account yet: it waits for them (sentTo { pending, email }). The organizer can never open
+// their own gift, so neither they nor the gift's owner can be sent it. Sent to someone else later, it leaves the first
+// person's home (a waiting copy is dropped when they log in: claimWaiting checks sentTo).
 async function sendTo(gift, me, who) {
-  const other = await lookUp(me, who);
-  if (other.id === me.id) throw new HttpError(400, 'You can’t send your own gift to yourself.');
-  if (other.id === gift.ownerId) throw new HttpError(400, 'The person who made this gift can’t open it.');
-  await befriend(me, other);
-  if (gift.sentToId && gift.sentToId !== other.id) await dismissInbox(gift.sentToId, 'gift', gift.slug);
-  const sentTo = publicPerson(other);
-  Object.assign(gift, { sentAt: gift.sentAt || new Date().toISOString(), sentToId: other.id, sentTo });
+  const { user: other, email } = await reach(me, who);
+  if (other?.id === me.id) throw new HttpError(400, 'You can’t send your own gift to yourself.');
+  if (other && other.id === gift.ownerId) throw new HttpError(400, 'The person who made this gift can’t open it.');
+  if (other) await befriend(me, other);
+  if (gift.sentToId && gift.sentToId !== other?.id) await dismissInbox(gift.sentToId, 'gift', gift.slug);
+  delete gift.sentToId;
+  const sentTo = other ? publicPerson(other) : { pending: true, email };
+  Object.assign(gift, { sentAt: gift.sentAt || new Date().toISOString(), sentTo }, other && { sentToId: other.id });
   await saveGift(gift);
-  await deliver(other.id, inboxItem('gift', gift, me));
+  const item = inboxItem('gift', gift, me);
+  if (other) await deliver(other.id, item, { title: 'A gift for you', body: `From ${me.name}`, url: '/' });
+  else await holdFor(email, item);
   return { ok: true, sentTo };
+}
+
+// Who was invited in the app, for the Invite sheet: { name, username, recorded, remindedAt }. Accounts gone are left out.
+async function invitedPeople(gift, messages) {
+  const people = await Promise.all((gift.invited || []).map(async ({ id, remindedAt }) => {
+    const user = await loadUser(id);
+    return user && { ...publicPerson(user), recorded: messages.some((m) => m.userId === id && m.finalText), remindedAt: remindedAt || null };
+  }));
+  return people.filter(Boolean);
+}
+
+// Someone invited who has not recorded yet finds the invite on their home again (a new pop-up there), once a day at most.
+async function remind(gift, me, username) {
+  const other = await userByUsername(normUsername(username));
+  const entry = other && (gift.invited || []).find((i) => i.id === other.id);
+  if (!entry) throw new HttpError(404, 'They weren’t invited to this gift.');
+  if ((await loadMessages(gift.slug)).some((m) => m.userId === other.id && m.finalText)) throw new HttpError(409, 'They already recorded.');
+  if (entry.remindedAt && Date.now() - Date.parse(entry.remindedAt) < 864e5) throw new HttpError(429, 'You reminded them today already.');
+  entry.remindedAt = new Date().toISOString();
+  await saveGift(gift);
+  await deliver(other.id, inboxItem('invite', gift, me), { title: `${me.name} still asks for your voice`, body: `A few words for ${gift.recipient}`, url: '/' });
+  return { ok: true, remindedAt: entry.remindedAt };
 }
 
 async function authed(slug, key) {
@@ -107,7 +152,9 @@ export default route({
       demoAvailable: await hasDemo(gift.occasion), // no recordings yet for the newer occasions
       messages,
       mine: Boolean(user && all.some((m) => !m.demo && m.finalText && m.userId === user.id)),
-      status: { sentAt: gift.sentAt || null, openedAt: gift.openedAt || null, thankedAt: gift.thanks?.at || null, sentTo: gift.sentTo || null }
+      status: { sentAt: gift.sentAt || null, openedAt: gift.openedAt || null, thankedAt: gift.thanks?.at || null, sentTo: gift.sentTo || null },
+      invited: await invitedPeople(gift, all),
+      invitedPending: gift.invitedPending || [] // the Gmails the organizer typed, waiting for a first login
     });
   },
 
@@ -127,6 +174,8 @@ export default route({
       return send(res, 200, await invite(gift, await requireUser(req), b.to));
     } else if (b.action === 'send-to') {
       return send(res, 200, await sendTo(gift, await requireUser(req), b.to));
+    } else if (b.action === 'remind') {
+      return send(res, 200, await remind(gift, await requireUser(req), b.to));
     } else if (b.action === 'mark-sent') {
       if (!gift.sentAt) { gift.sentAt = new Date().toISOString(); await saveGift(gift); }
     } else if (b.action === 'delete') {

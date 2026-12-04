@@ -36,7 +36,7 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
     <header class="top-bar">
       <a class="icon-btn" id="whoBack" href="/" aria-label="Back" data-icon="back"></a>
       <span class="top-pill" id="whoPill">New gift</span>
-      <a class="icon-btn" href="/account" aria-label="Profile" data-icon="user"></a>
+      <span class="icon-btn ghost" aria-hidden="true"></span>
     </header>
 
     <!-- The steps in two groups (2026-12-03): on a phone they read 1, 2, 3 down the page; from 900 px the gift (2) sits
@@ -107,26 +107,6 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
       <div class="tool-pane" data-tool="music"><div class="row"><div class="wheel" id="tunes"></div><button type="button" class="icon-btn dark" id="musicPlay" aria-label="Listen to this music"></button></div></div>
       <div class="tool-pane" data-tool="backdrop"><div class="wheel" id="backdrops"></div></div>
       <div class="tool-pane" data-tool="local"><div class="wheel" id="locals" aria-label="Local touches: stickers, backdrop and money from this country"></div></div>
-    </div>
-  </section>
-
-  <!-- The gift is made (2026-12-04): add your own voice first, or skip to inviting friends. Either way the next page is
-       the gift's own (/m/), so nobody has to come back here. -->
-  <section data-screen="ready" hidden>
-    <header class="top-bar">
-      <span class="icon-btn ghost" aria-hidden="true"></span>
-      <span class="top-pill" id="readyPill">Gift ready</span>
-      <span class="icon-btn ghost" aria-hidden="true"></span>
-    </header>
-    <div class="ready">
-      <div class="page-head ready-head">
-        <h1 class="page-title" id="readyTitle"></h1>
-      </div>
-      <div class="glow-stage ready-gift"><span class="glow-rings" aria-hidden="true"><i></i><i></i><i></i></span><div id="readyGift"></div></div>
-      <div class="ready-acts">
-        <a class="ready-mic" id="readyRecord" href="#"><span class="mic-big" aria-hidden="true" data-icon="mic"></span><b>Add your voice</b></a>
-        <a class="btn ghost" id="readySkip" href="#"><span>Skip, invite friends</span><i data-icon="arrow"></i></a>
-      </div>
     </div>
   </section>
 

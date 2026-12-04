@@ -64,42 +64,6 @@ export function toast(msg, ms = 2600) {
   toastTimer = setTimeout(() => el.remove(), ms);
 }
 
-// The "›››" buttons: slide the knob to the right (or just tap). Sliding most of the way presses the button.
-// slideOnly: a tap does nothing, the knob must be slid (Create gift, asked 2026-12-01); Enter on a keyboard still works.
-export function swipeButton(btn, { slideOnly = false } = {}) {
-  if (!btn || btn.querySelector('.knob')) return;
-  const knob = h('i', { class: 'knob', 'aria-hidden': 'true', html: icon.chevrons(18) });
-  btn.prepend(knob);
-  let x0 = null, dx = 0, max = 0, skipClick = false;
-  const press = () => { skipClick = false; press.on = true; try { btn.form ? btn.form.requestSubmit(btn) : btn.click(); } finally { press.on = false; } };
-  const reset = () => { x0 = null; knob.style.transition = ''; knob.style.transform = ''; };
-  btn.addEventListener('pointerdown', (e) => {
-    if (btn.disabled) return;
-    skipClick = false;
-    x0 = e.clientX;
-    dx = 0;
-    max = btn.clientWidth - knob.offsetWidth - 12;
-    knob.style.transition = 'none';
-    btn.setPointerCapture?.(e.pointerId);
-  });
-  btn.addEventListener('pointermove', (e) => {
-    if (x0 === null) return;
-    dx = Math.max(0, Math.min(max, e.clientX - x0));
-    knob.style.transform = `translateX(${dx}px)`;
-  });
-  btn.addEventListener('pointerup', () => {
-    if (x0 === null) return;
-    if (dx > 8) skipClick = true; // a slide, not a tap: the browser's own click is ignored
-    const far = dx > max * 0.55;
-    reset();
-    if (far) setTimeout(press, 0);
-  });
-  btn.addEventListener('pointercancel', reset);
-  btn.addEventListener('click', (e) => {
-    const tapped = slideOnly && e.detail > 0 && !press.on; // a pointer tap (keyboard clicks have detail 0)
-    if (skipClick || tapped) { skipClick = false; e.preventDefault(); e.stopImmediatePropagation(); }
-  }, true);
-}
 
 export function showScreen(name) {
   for (const s of $$('[data-screen]')) s.hidden = s.dataset.screen !== name;
@@ -155,20 +119,6 @@ export function addStars(root, n = 24, maxTop = 70) {
   root.prepend(box);
 }
 
-// The bar at the top of a page: a round back button, a title or a small pill in the middle, a round button
-// on the right (usually the profile). back: a URL or a function; right: a Node, or {href, icon, label}.
-export function topBar({ back = null, title = '', right = null, backLabel = 'Back' } = {}) {
-  const circle = (opts) => {
-    const tag = opts.href ? 'a' : 'button';
-    return h(tag, { class: 'icon-btn', href: opts.href, type: opts.href ? undefined : 'button', 'aria-label': opts.label, id: opts.id, onclick: opts.onclick, html: icon[opts.icon](20) });
-  };
-  const left = back
-    ? circle(typeof back === 'function' ? { icon: 'back', label: backLabel, onclick: back } : { icon: 'back', label: backLabel, href: back })
-    : h('span', { class: 'icon-btn ghost', 'aria-hidden': 'true' });
-  const mid = title instanceof Node ? title : h('b', { class: 'top-title' }, title);
-  const r = right instanceof Node ? right : right ? circle(right) : h('span', { class: 'icon-btn ghost', 'aria-hidden': 'true' });
-  return h('header', { class: 'top-bar' }, left, mid, r);
-}
 
 let activeSheet = null;
 export function closeSheet() {

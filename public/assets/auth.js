@@ -3,7 +3,6 @@
 // Google blocks its login inside apps' own browsers (Instagram, Line, Facebook…: "Error 403: disallowed_useragent"),
 // so there the button is replaced by a hint to open the page in Chrome or Safari. WhatsApp opens a real browser.
 import { h, api, icon, toast, fmtAgo, initials, redirect, openSheet, closeSheet } from './common.js';
-import { theme } from './themes.js';
 
 let current, account;
 const askServer = () => (account ||= api('/api/account').then((data) => {
@@ -168,28 +167,4 @@ export function openLoginSheet({ why = '', onDone }) {
     h('h2', {}, 'Log in'),
     why && h('p', { class: 'login-why' }, why),
     loginBox({ onDone: async (user) => { closeSheet(); await onDone(user); } })) });
-}
-
-// One row of "Your gifts" ({ slug, key, recipient, occasion, createdAt? }): opens its dashboard; × deletes the
-// whole gift (every message and recording) with its manage key, then onDeleted(g).
-export function giftItem(g, onDeleted) {
-  const t = theme(g.occasion);
-  async function remove() {
-    if (!confirm(`Delete the gift for ${g.recipient}, with every message and recording? This can't be undone.`)) return;
-    try {
-      await api('/api/manage', { method: 'POST', json: { slug: g.slug, key: g.key, action: 'delete-gift' } });
-    } catch (e) {
-      if (!/not found/i.test(e.message)) return toast(e.message); // already gone: just forget it
-    }
-    onDeleted(g);
-  }
-  const count = typeof g.count === 'number' ? `${g.count} ${g.count === 1 ? 'voice' : 'voices'}` : '';
-  const sub = [count, g.createdAt ? fmtAgo(g.createdAt) : ''].filter(Boolean).join(' · ');
-  const ico = g.occasion === 'tumpeng' ? 'bowl' : t.icon || 'gift'; // the occasion's icon
-  return h('div', { class: 'gift-item', 'data-occasion': g.occasion },
-    h('span', { class: 'gift-item-ava', html: icon[ico](24) }),
-    h('a', { class: 'gift-item-open', href: `/m/${g.slug}?k=${g.key}`, 'aria-label': `Open the gift for ${g.recipient}` },
-      h('b', {}, g.recipient), h('span', {}, sub)),
-    h('button', { type: 'button', class: 'gift-item-del', 'aria-label': `Delete the gift for ${g.recipient}`, html: icon.trash(16), onclick: remove })
-  );
 }

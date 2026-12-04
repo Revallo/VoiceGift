@@ -283,7 +283,7 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .pill-field .input:focus { box-shadow: none; }
 
 /* ---------- Surfaces: ink-2 tiles, no borders, no shadows ---------- */
-.card, .panel, .stat-card, .settings-group, .gift-item, .thanks-card, .choice, .twist, .check, .linkbox,
+.card, .panel, .stat-card, .settings-group, .thanks-card, .choice, .twist, .check, .linkbox,
 .recipient-pill, .list .item, .inapp-hint, .diff-line, .pin-row, .nav-list, .nav-row {
   border: 0 !important;
   box-shadow: none;
@@ -569,21 +569,6 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .stat-tile b { font-family: var(--display); font-weight: 900; font-size: 38px; line-height: 1; letter-spacing: -0.02em; color: var(--amber); font-variant-numeric: tabular-nums; }
 .stat-tile span { font-weight: 700; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mute); margin-top: auto; }
 .stat-tile i { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--ink-3); color: var(--paper); }
-.list:has(> .gift-item), #gifts { display: flex; flex-direction: column; gap: 10px; }
-.gift-item {
-  display: flex; flex-direction: row; align-items: center; gap: 14px; padding: 10px 12px 10px 10px; border-radius: 18px; background: var(--ink-2);
-}
-.gift-item-ava { flex: 0 0 52px; height: 52px; border-radius: 14px; background: radial-gradient(circle at 50% 60%, var(--orange), #6B1E07 78%); color: var(--paper); --ico-fill: rgba(255, 255, 255, 0.25); display: grid; place-items: center; }
-.gift-item[data-occasion="graduation"] .gift-item-ava { background: radial-gradient(circle at 50% 60%, var(--amber), #5E3A05 78%); }
-.gift-item[data-occasion="wedding"] .gift-item-ava { background: radial-gradient(circle at 50% 60%, #F23C7A, #5A0F2A 78%); }
-.gift-item-open {
-  flex: 1; min-width: 0; height: auto; margin: 0; padding: 4px 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
-  border-radius: 0; background: none !important; color: var(--paper); text-decoration: none;
-}
-.gift-item-open b { font-weight: 700; font-size: 15px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gift-item-open span { color: var(--mute); font-size: 13px; font-weight: 500; }
-.gift-item-del { flex: 0 0 40px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--ink-3); color: var(--mute); }
-.gift-item-del:hover { color: var(--danger); background: rgba(255, 90, 80, 0.14); }
 .nav-row.danger { color: var(--danger); }
 .nav-row.danger .nav-ico { background: rgba(255, 90, 80, 0.14); color: var(--danger); --ico-fill: transparent; }
 .nav-row.danger b { color: var(--danger); }

@@ -174,7 +174,7 @@ await visibleH1();
   if (!r.gifts) errors.push('home: no #gifts list');
   if (!r.word) errors.push('home: no .site-foot .word wordmark');
   if (!r.avatar) errors.push('home: the top bar has no avatar link to /account');
-  if (r.sticky !== 'sticky') errors.push(`home: the top bar is ${r.sticky}, not sticky`);
+  if (r.sticky !== 'fixed') errors.push(`home: the top bar is ${r.sticky}, not fixed`); // a floating capsule since 2026-12-04
   if (!r.gift3d) errors.push('home: the hero has no 3D gift');
   if (!r.heroMin || r.heroMin[0] > r.heroMin[1]) errors.push(`home: the hero's min-content width ${JSON.stringify(r.heroMin)} is wider than the screen (Safari pushes it off to the right)`);
 }

@@ -25,7 +25,8 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 }
 .home-brand:hover { opacity: 1; }
 /* the ● stays in the text; drawn as a dot that breathes like a live mic */
-.home-brand span { display: inline-block; width: 7px; height: 7px; overflow: hidden; border-radius: 50%; background: var(--orange); color: transparent; font-size: 7px; line-height: 7px; animation: home-live 2.4s ease-out infinite; }
+.home-brand span { position: relative; color: transparent; }
+.home-brand span::after { content: ''; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--orange); animation: home-live 2.4s ease-out infinite; }
 @keyframes home-live { 0% { box-shadow: 0 0 0 0 rgba(255, 90, 31, 0.6); } 70% { box-shadow: 0 0 0 7px rgba(255, 90, 31, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 90, 31, 0); } }
 .bar-chip {
   display: inline-flex; align-items: center; gap: var(--s2); height: 42px; padding: 0 var(--s4) 0 5px; border: 0; border-radius: 999px;
@@ -61,8 +62,6 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 .acc-glow { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 90, 31, 0.26), rgba(255, 90, 31, 0.08) 45%, rgba(255, 90, 31, 0) 72%); }
 .acc-glow.amber { background: radial-gradient(closest-side, rgba(255, 176, 32, 0.18), rgba(255, 176, 32, 0.05) 45%, rgba(255, 176, 32, 0) 72%); }
 .acc-word { position: absolute; font-family: var(--display); font-stretch: 125%; font-weight: 900; text-transform: uppercase; line-height: 0.8; letter-spacing: -0.03em; white-space: nowrap; color: transparent; -webkit-text-stroke: 1.5px rgba(244, 239, 232, 0.07); }
-.acc-sticker { position: absolute; font-size: 28px; opacity: 0.45; animation: acc-float 7s ease-in-out infinite; }
-@keyframes acc-float { 50% { transform: translateY(-14px) rotate(6deg); } }
 .acc-rings { position: absolute; aspect-ratio: 1; }
 .acc-rings b { position: absolute; border-radius: 50%; border: 1px solid rgba(244, 239, 232, 0.055); }
 .acc-rings i { position: absolute; inset: 22%; border-radius: 50%; border: 1.5px solid rgba(255, 90, 31, 0.28); opacity: 0; animation: acc-wave 6.5s linear infinite; }
@@ -212,7 +211,7 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 .login-sheet #loginBox { width: 100%; }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-brand span, .acc-sticker, .acc-rings i, .scroll-hint i { animation: none !important; }
+  .home-brand span::after, .acc-rings i, .scroll-hint i { animation: none !important; }
 }
 
 /* ---------- typography (2026-12-04): one scale, balanced headings, no orphans; no hint text on the 3D box ---------- */

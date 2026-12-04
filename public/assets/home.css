@@ -237,3 +237,18 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
   .home-actions { margin-top: var(--s4); }
 }
 @media (max-width: 400px) { .home-actions .btn { padding-inline: var(--s3); gap: 6px; font-size: 14px; } }
+
+/* ---------- the hero's two buttons (2026-12-05): rectangles, not pills. Make a gift carries an arrow in a dark box
+   that slides on hover (and nudges by itself now and then: a phone has no hover); Open a gift is a quiet text
+   link beside it (no underline). ---------- */
+#makeGift { border-radius: 10px; justify-content: space-between; padding-inline: var(--s5) 6px; gap: var(--s4); }
+#makeGift .mk-arrow { flex: none; width: 40px; height: 40px; border-radius: 7px; background: var(--ink); color: var(--orange); display: grid; place-items: center;
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); animation: mk-nudge 4.5s 2s infinite; }
+#makeGift:hover .mk-arrow { transform: translateX(3px) rotate(-45deg); animation: none; }
+@keyframes mk-nudge { 0%, 86%, 100% { transform: none; } 91% { transform: translateX(5px); } 96% { transform: translateX(-1px); } }
+.home-actions { align-items: center; }
+.home-actions #openToggle { flex: 0 0 auto; min-width: 0; height: auto; min-height: 0; background: none; box-shadow: none; border: 0; border-radius: 0;
+  padding: 4px 2px; margin-inline: var(--s3); color: var(--paper); transition: color 0.2s; }
+.home-actions #openToggle:hover { color: var(--orange); }
+@media (max-width: 899px) { .home-actions #makeGift { flex: 1 1 auto; } }
+@media (prefers-reduced-motion: reduce) { #makeGift .mk-arrow { animation: none; } }

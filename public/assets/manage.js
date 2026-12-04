@@ -44,6 +44,7 @@ async function load() {
   $('#inviteActSub').textContent = `Share the link with your ${friends}`;
   $('#inviteLead').textContent = `Send it to ${friends}. Keep it secret from ${name}!`;
   $('#friendLink').textContent = friend.replace(/^https?:\/\//, '');
+  $('#recordAct').href = new URL(friend).pathname; // the friends' page: the organizer records like everyone else
   const b = $('#copyFriend');
   b.innerHTML = icon.copy(14);
   b.append(h('span', {}, 'Copy'));
@@ -69,15 +70,16 @@ async function load() {
 
   // Demo messages: the server says how many there are; "more" brings back ones deleted one by one.
   const demos = messages.filter((m) => m.demo).length;
-  const demoMax = data.demoCount || 5;
+  // 5 or 15 demo voices (2026-12-04), to see how the gift looks with a few or with many
+  const [few, many] = data.demoCounts || [5, 15];
   const demoBtn = $('#demoBtn');
   demoBtn.hidden = !demos && data.demoAvailable === false; // no recordings yet for this occasion
-  demoBtn.textContent = demos ? `Remove demos` : `+ ${demoMax} demo voices`;
-  demoBtn.onclick = () => demoAction(demos ? 'remove-demo' : 'add-demo', demoBtn);
+  demoBtn.textContent = demos ? `Remove demos` : `+ ${few} demo voices`;
+  demoBtn.onclick = () => demoAction(demos ? 'remove-demo' : 'add-demo', demoBtn, few);
   const moreDemos = $('#demoMoreBtn');
-  moreDemos.hidden = !(demos > 0 && demos < demoMax);
-  moreDemos.textContent = `+ ${demoMax - demos} more demos`;
-  moreDemos.onclick = () => demoAction('add-demo', moreDemos);
+  moreDemos.hidden = demos >= many || (!demos && data.demoAvailable === false);
+  moreDemos.textContent = demos ? `+ ${many - demos} more demos` : `+ ${many} demo voices`;
+  moreDemos.onclick = () => demoAction('add-demo', moreDemos, many);
 
   // 3. send it to the recipient: their link + the PIN
   const pin = gift.verifyPin || '1234';
@@ -116,12 +118,12 @@ $('#pinRow').addEventListener('click', () => {
   setTimeout(() => pinIn.focus(), 60);
 });
 
-async function demoAction(action, btn) {
+async function demoAction(action, btn, count) {
   if (action === 'remove-demo' && !confirm('Take the demo voices out of this gift?')) return;
   btn.disabled = true;
   btn.textContent = action === 'add-demo' ? 'Adding demo voices…' : 'Removing…';
   try {
-    const r = await api('/api/manage', { method: 'POST', json: { slug, key, action } });
+    const r = await api('/api/manage', { method: 'POST', json: { slug, key, action, count } });
     toast(action === 'add-demo' ? `${r.added} demo voices added` : 'Demo voices removed');
   } catch (e) {
     toast(e.message);

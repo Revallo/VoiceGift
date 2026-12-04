@@ -2,23 +2,25 @@
 // POST /api/manage { slug, key, action }    → action "update-delivery": change the PIN
 //                                            action "delete" + id: removes that message and its audio from storage
 //                                            action "delete-gift": removes the whole gift from storage
-//                                            action "add-demo": DEMO_COUNT demo items from the bundled TTS recordings
+//                                            action "add-demo" + count (5 or 15): demo items from the bundled TTS recordings
 //                                            action "remove-demo": takes the demo voices out again
 import { route, send, query, jsonBody, HttpError } from '../lib/http.js';
 import { loadGift, saveGift, publicGift, loadMessages, findMessage, deleteMessage, deleteGift } from '../lib/gifts.js';
-import { DEMO_COUNT, isDemoId, hasDemo } from '../lib/demo.js';
+import { DEMO_COUNTS, demoCount, isDemoId, hasDemo } from '../lib/demo.js';
 import { forgetGift } from '../lib/accounts.js';
 
 // Demo voices (lib/demo.js) are not stored: adding them is one gift.json write. Adding again brings back the ones
 // taken out one by one. Demo messages stored by older versions are cleared first, so nothing is doubled.
-async function addDemo(gift) {
-  const hidden = gift.demo ? (gift.demo.hidden || []).length : DEMO_COUNT;
-  if (!hidden) throw new HttpError(400, 'The demo voices are already in this gift.');
+// count: 5 or 15; never fewer than the gift already has.
+async function addDemo(gift, count) {
+  const want = Math.max(DEMO_COUNTS.includes(Number(count)) ? Number(count) : DEMO_COUNTS[0], gift.demo ? demoCount(gift) : 0);
+  const shown = gift.demo ? demoCount(gift) - (gift.demo.hidden || []).length : 0;
+  if (shown >= want) throw new HttpError(400, 'The demo voices are already in this gift.');
   if (!(await hasDemo(gift.occasion))) throw new HttpError(400, 'There are no demo voices for this occasion yet.');
   await removeStoredDemos(gift);
-  gift.demo = { at: gift.demo?.at || new Date().toISOString(), hidden: [] };
+  gift.demo = { at: gift.demo?.at || new Date().toISOString(), hidden: [], count: want };
   await saveGift(gift);
-  return hidden;
+  return want - shown;
 }
 
 async function removeStoredDemos(gift) {
@@ -54,7 +56,8 @@ export default route({
         verifyPin: gift.verifyPin || '1234'
       },
       openKey: gift.openKey,
-      demoCount: DEMO_COUNT,
+      demoCount: demoCount(gift),
+      demoCounts: DEMO_COUNTS,
       demoAvailable: await hasDemo(gift.occasion), // no recordings yet for the newer occasions
       messages
     });
@@ -79,9 +82,9 @@ export default route({
       await deleteGift(gift.slug);
       if (gift.ownerId) await forgetGift(gift.ownerId, gift.slug); // off the organizer's account page too
     } else if (b.action === 'add-demo') {
-      return send(res, 200, { ok: true, added: await addDemo(gift) });
+      return send(res, 200, { ok: true, added: await addDemo(gift, b.count) });
     } else if (b.action === 'remove-demo') {
-      const shown = gift.demo ? DEMO_COUNT - (gift.demo.hidden || []).length : 0;
+      const shown = gift.demo ? demoCount(gift) - (gift.demo.hidden || []).length : 0;
       const stored = await removeStoredDemos(gift);
       if (gift.demo) {
         delete gift.demo;

@@ -165,7 +165,9 @@ export function miniCandle(style, color, { h = 40, only = '' } = {}) {
 const W = 390, H = 300;
 const CX = 195, CY = 90; // centre of the top tier's top surface
 
-export const CANDLES_PER_PAGE = 6;
+// Up to 12 candles stand on one cake (2026-12-04, was 6 a page); voices after the 12th are little stars round the gift
+// (stars.js), so there is only ever one page. More than 6 stand in two rows.
+export const CANDLES_PER_PAGE = 12;
 
 // Each group has its own spaced front arc. Logical indices still address every voice.
 export function candleSpots(n) {
@@ -174,6 +176,12 @@ export function candleSpots(n) {
   for (let i = 0; i < n; i++) {
     const page = Math.floor(i / CANDLES_PER_PAGE), start = page * CANDLES_PER_PAGE;
     const count = Math.min(CANDLES_PER_PAGE, n - start), at = i - start;
+    if (count > 6) { // two rows: a shorter one at the back, a wider one in front
+      const back = Math.floor(count / 2), row = at < back ? 0 : 1, k = row ? at - back : at, m = row ? count - back : back;
+      const u = m <= 1 ? 0 : -1 + 2 * k / (m - 1), d = Math.sqrt(Math.max(0, 1 - u * u));
+      spots.push({ i, page, x: CX + (row ? 170 : 116) * u / 2, base: CY - 6 + (row ? 18 : 0) + 7 * d, d, w: 8, h: 30 + (i % 3) * 3 });
+      continue;
+    }
     const span = count <= 1 ? 0 : count <= 3 ? 80 : 150;
     const u = count <= 1 ? 0 : -1 + 2 * at / (count - 1);
     const d = Math.sqrt(Math.max(0, 1 - u * u));

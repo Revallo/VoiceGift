@@ -442,7 +442,7 @@ await fctx.addInitScript(() => sessionStorage.setItem('vg-vt-off', '1'));
     });
     if (!r.title || r.title.border > 0 || r.title.bg !== 'rgba(0, 0, 0, 0)' || r.title.cut) errors.push(`/m/: the title is not a plain display title ${JSON.stringify(r.title)}`);
     if (r.back !== '/#gifts') errors.push(`/m/: the back link goes to ${r.back}, not /#gifts`);
-    if (r.acts.length !== 3) errors.push(`/m/: ${r.acts.length} actions, not 3`);
+    if (r.acts.length !== 4) errors.push(`/m/: ${r.acts.length} actions, not 4 (Record yours since 2026-12-04)`);
     for (const a of r.acts) {
       if (a.w < r.width * 0.9 || a.h < 64) errors.push(`/m/ #${a.id}: not a large row (${Math.round(a.w)}×${Math.round(a.h)} of ${Math.round(r.width)})`);
       if (a.bg !== INK2) errors.push(`/m/ #${a.id}: background ${a.bg}, not ink-2`);

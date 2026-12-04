@@ -295,7 +295,11 @@ generic HTTP API (TWM wins, then this, then Groq; adapt `fromProvider()` to its 
 - Never return message audio/text without a logged-in account, the recipient's key **and** the gift's 4-digit PIN (`canOpen` in `lib/gifts.js`,
   enforced in `api/`, not just the UI). Being logged in alone never opens a gift, and the organizer can never open their own gift.
   Only the speaker and the recipient can hear a voice (the friend's page said so in a line until 2026-12-05; the line is gone, the promise is not): keep that true. No email delivery.
-  Friends know the slug (`/g/<slug>`), so the slug alone must never be enough. No unlock time: the
+  Friends know the slug (`/g/<slug>`), so the slug alone must never be enough.
+  **The one open gift is the sample** (2026-12-05, home's "Hear a sample gift" → `/r/sample`): `SAMPLE_SLUG` in `lib/demo.js`, not in storage,
+  its only messages are the demo recordings (TTS, no person's voice). `GET /api/reveal?slug=sample` and `GET /api/audio?slug=sample&id=demoNN`
+  answer without an account; no other slug can take that path (a made slug always ends in `-xxxx`). On the page: capsule "Sample gift", no PIN,
+  no thank-you, the voices start by themselves once the candles are lit (Play all, once), the keepsake ends in "Make a gift like this". Keep it demo-only: never point it at a stored gift. No unlock time: the
   organizer decides when to send the link. (Old gifts without `openKey` fall back to their `unlockAt`.)
 - Consent checkbox on every recording; store `consentVersion`. Accounts are Google only. No phone numbers.
 - Never send `googleSub`, session tokens or `ownerId` to a page (`publicUser`, `publicGift`). Another person is only `{ name, username }` (`publicPerson`): never their email. One exception: a Gmail the gift's owner typed themself shows back to that owner on `/m/` while it waits (masked for everyone else).

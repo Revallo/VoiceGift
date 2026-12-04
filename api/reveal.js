@@ -9,13 +9,34 @@ import { loadGift, saveGift, publicGift, canOpen, checkVerifyPin, loadMessages, 
 import { requireUser, addThanks } from '../lib/accounts.js';
 import { evenWords } from '../lib/asr.js';
 import { notify } from '../lib/push.js';
+import { SAMPLE_SLUG, sampleGift, sampleMessages } from '../lib/demo.js';
 
 const isOrganizer = (gift, user) => Boolean(gift.ownerId && user.id === gift.ownerId);
 
+// One message as the recipient's page gets it.
+function forPage(m) {
+  const text = m.finalText || m.asrText;
+  return {
+    id: m.id,
+    sender: m.sender,
+    text,
+    words: (m.finalWords && m.finalWords.length ? m.finalWords : null) || evenWords(text, m.durationSec),
+    durationSec: m.durationSec,
+    mood: m.mood || 'normal',
+    candle: m.candle || null,
+    flower: m.flower || null,
+    lantern: m.lantern || null,
+    dish: m.dish || null,
+    item: m.item || null
+  };
+}
+
 export default route({
   async GET(req, res) {
-    const user = await requireUser(req, 'Please log in to open this gift.');
     const { slug, k, pin } = query(req);
+    // the sample gift (home's "Hear a sample"): demo recordings only, open to anyone, nothing to thank
+    if (slug === SAMPLE_SLUG) return send(res, 200, { gift: sampleGift(), messages: (await sampleMessages()).map(forPage), friends: [], thanked: false, sample: true });
+    const user = await requireUser(req, 'Please log in to open this gift.');
     const gift = await loadGift(slug);
     if (k && k === gift.openKey && pin && !checkVerifyPin(gift, pin)) {
       throw new HttpError(403, 'That PIN isn’t right. Please try again.');
@@ -29,22 +50,7 @@ export default route({
     const all = await loadMessages(gift.slug, gift);
     const messages = all
       .filter((m) => m.finalText || m.asrText) // skip recordings abandoned before the caption step
-      .map((m) => {
-        const text = m.finalText || m.asrText;
-        return {
-          id: m.id,
-          sender: m.sender,
-          text,
-          words: (m.finalWords && m.finalWords.length ? m.finalWords : null) || evenWords(text, m.durationSec),
-          durationSec: m.durationSec,
-          mood: m.mood || 'normal',
-          candle: m.candle || null,
-          flower: m.flower || null,
-          lantern: m.lantern || null,
-          dish: m.dish || null,
-          item: m.item || null
-        };
-      });
+      .map(forPage);
     send(res, 200, {
       gift: publicGift(gift),
       messages,

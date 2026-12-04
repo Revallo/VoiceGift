@@ -16,6 +16,8 @@ $$('[data-icon]').forEach((el) => (el.innerHTML = icon[el.dataset.icon]()));
 const slug = slugFromPath();
 const searchParams = new URLSearchParams(location.search);
 const openKey = searchParams.get('k') || '';
+// /r/sample (2026-12-05): home's "Hear a sample". Demo recordings only, so no account, key or PIN, and nobody to thank.
+const sample = slug === 'sample';
 let verifiedAnswer = '';
 const NOTES = [392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760];
 const el = { eyebrow: $('#eyebrow'), title: $('#title'), sub: $('#sub'), panel: $('#panel'), bottom: $('#bottom') };
@@ -42,7 +44,7 @@ const messageColor = (i) => ITEM_COLORS[messages[i]?.flower?.color || messages[i
 const fmtDur = (s) => { s = Math.round(s); return s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`; };
 
 function header(eyebrow, title, sub, italic = false) {
-  el.eyebrow.textContent = eyebrow;
+  el.eyebrow.textContent = sample ? 'Sample gift' : eyebrow; // the capsule says so all the way through
   $('#birthdayEyebrow').textContent = eyebrow;
   el.title.textContent = title;
   if (t?.reveal && title === t.greeting(first)) {
@@ -72,7 +74,7 @@ async function unlockAndShow(pin = '') {
   t = applyTheme(gift.occasion, gift.cake?.shape, gift.cake?.family, gift.customTitle);
   first = t.callName(gift.recipient);
   document.title = `A voice gift for ${first}`;
-  if ($('#revealAccessBadge')) $('#revealAccessBadge').textContent = '✓ PIN';
+  if ($('#revealAccessBadge')) $('#revealAccessBadge').textContent = sample ? 'Sample' : '✓ PIN';
   if (!scene) scene = createScene($('#cake'), gift);
   showScreen('scene');
   messages = data.messages;
@@ -119,6 +121,10 @@ pinBoxes.forEach((box, idx) => {
 });
 
 async function load() {
+  if (sample) {
+    try { return await unlockAndShow(); }
+    catch (e) { $('#errorText').textContent = e.message; return showScreen('error'); }
+  }
   // The recipient's link carries the key; then they type the 4-digit PIN. Without the key: the link isn't complete.
   if (!openKey) {
     $('#errorText').textContent = 'This link isn’t complete. Ask the person who sent it for the whole link.';
@@ -357,6 +363,8 @@ function enterScene() {
     play(queue.shift(), true);
   } });
   playAll.id = 'playAllBtn';
+  // The sample plays by itself the first time: a guest should hear Mama, Papa and the friends without finding a button.
+  if (sample && !played.size) later(() => { if (phase === 'cake' && !current) playAll.click(); }, 900);
   const finaleBtn = btn(t.finaleBtn, { onclick: startFinale });
   finaleBtn.id = 'blowBtn';
   if (t.reveal) {
@@ -803,6 +811,10 @@ function showKeepsake() {
   thank.disabled = thanked;
   save.classList.add('ghost');
   if (thanked) thank.classList.add('ghost');
+  if (sample) { // nobody real to thank and nothing of theirs to keep: the way on is their own gift
+    const make = h('a', { class: 'btn', href: '/new', id: 'sampleMake' }, h('span', {}, 'Make a gift like this'));
+    return setBottom(h('div', { class: 'eyebrow' }, 'With love from'), names, make, again);
+  }
   setBottom(h('div', { class: 'eyebrow' }, 'With love from'), names, thank, h('div', { class: 'row even' }, save, share), again);
 }
 

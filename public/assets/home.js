@@ -6,6 +6,7 @@ import { me, logOut, openLoginSheet } from './auth.js';
 import { renderGifts, renderThanks, renderInbox } from './mine.js';
 import { firstName } from './themes.js';
 import { heroGift3d } from './hero-gift.js';
+import { howItWorks } from './home-how.js';
 import { drawCards, startFlips } from './home-cards.js';
 
 const GUEST_NAME = 'Dimas';
@@ -14,7 +15,7 @@ let stopFlips = () => {};
 
 $('#openIco').innerHTML = icon.gift(20); // static icon markup
 $('.chip-ico').innerHTML = icon.user(16);
-$$('.how-step .ic').forEach((i) => { i.innerHTML = icon[i.dataset.ico](26); });
+howItWorks();
 $('#howBars').append(...Array.from({ length: 96 }, (_, i) => h('i', { style: { height: Math.round(14 + 70 * Math.abs(Math.sin(i * 0.37) * Math.cos(i * 0.11))) + '%' } })));
 
 // Go somewhere that needs an account: logged in → go now; a guest → the pop-up first, then on.

@@ -78,11 +78,19 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
       </div>
       <div class="part-inner">
         <div class="part-head"><p class="eyebrow">How it works</p><h2 id="howTitle">Three steps, one surprise</h2></div>
-        <ol class="how-steps">
-          <li class="how-step"><b class="n">01</b><i class="ic" data-ico="gift"></i><h3>Make a gift</h3><p>Pick a cake, a bouquet or lanterns, and who it’s for.</p></li>
-          <li class="how-step"><b class="n">02</b><i class="ic" data-ico="mic"></i><h3>Friends record</h3><p>Share the link. Each voice becomes a candle, a flower or a lantern. In secret.</p></li>
-          <li class="how-step"><b class="n">03</b><i class="ic" data-ico="sparkle"></i><h3>It opens at once</h3><p>Send their link at 00:00. They hear everyone together.</p></li>
-        </ol>
+        <div class="how-live" id="howLive" data-step="0">
+          <div class="how-stage">
+            <div class="mini" id="howGift" inert></div>
+            <div class="how-voices" id="howVoices" aria-hidden="true"></div>
+            <p class="how-note" id="howNote" aria-hidden="true">A cake for Dimas</p>
+            <a class="how-hear" href="/r/sample"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></i><span>Hear it</span></a>
+          </div>
+          <ol class="how-steps">
+            <li class="how-step on"><b class="n">01</b><div><h3>Make a gift</h3><p>Pick a cake, a bouquet or lanterns. Say who it’s for.</p></div><button type="button" class="how-go" aria-label="Show step 1"></button></li>
+            <li class="how-step"><b class="n">02</b><div><h3>Friends record</h3><p>Share one link. Every voice becomes a candle. In secret.</p></div><button type="button" class="how-go" aria-label="Show step 2"></button></li>
+            <li class="how-step"><b class="n">03</b><div><h3>It opens at once</h3><p>Send their link at 00:00. They hear everyone together.</p></div><button type="button" class="how-go" aria-label="Show step 3"></button></li>
+          </ol>
+        </div>
       </div>
       <button type="button" class="scroll-hint"><span>Templates</span><i aria-hidden="true"></i></button>
     </section>

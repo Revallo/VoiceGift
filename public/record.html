@@ -145,6 +145,8 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
     <!-- after recording normally: a mood for the voice (played as an effect, the recording stays as it is) + their own candle -->
     <div class="twist" id="twist">
       <div class="twist-head"><b>Add a twist</b><small>Optional</small></div>
+      <!-- the gift is full (ITEM_CAP in themes.js): this voice becomes a little star, so there is no item to pick -->
+      <p class="full-note" id="fullNote" hidden></p>
       <div class="twist-tabs" role="tablist">
         <button type="button" class="twist-tab on" role="tab" data-tab="mood" aria-selected="true"><i data-icon="smile"></i><span>Mood</span></button>
         <button type="button" class="twist-tab" role="tab" data-tab="item" id="itemTab" aria-selected="false"><i id="itemTabIco"></i><span id="itemTabLabel">Candle</span></button>

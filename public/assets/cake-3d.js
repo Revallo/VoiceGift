@@ -321,14 +321,20 @@ export function model({ THREE, root, opts, tex, redraw }) {
   }
   let count = { n: 0, spots: 0 }, colors = [], styles = [];
   function placeCandles() {
-    // every group of six stands on the same front arc of the top (like cake.js candleSpots)
+    // up to six stand on a front arc of the top (like cake.js candleSpots); more stand in two rings
     const total = candles.length;
     for (let i = 0; i < total; i++) {
       const page = Math.floor(i / CANDLES_PER_PAGE), start = page * CANDLES_PER_PAGE;
       const cnt = Math.min(CANDLES_PER_PAGE, total - start), at = i - start;
+      const c = candles[i];
+      if (cnt > 6) { // up to 12 (2026-12-04): two rings round the top, the topper in the middle
+        const outer = Math.ceil(cnt * 0.6), inRing = at >= outer, k = inRing ? at - outer : at, m = inRing ? cnt - outer : outer;
+        const r = top.r * (inRing ? 0.4 : 0.72), a = (k / m) * Math.PI * 2 + (inRing ? Math.PI / m : 0);
+        c.g.position.set(Math.sin(a) * r, top.y - 0.02, Math.cos(a) * r);
+        continue;
+      }
       const u = cnt <= 1 ? 0 : -1 + (2 * at) / (cnt - 1);
       const R = Math.max(0.18, top.r * 0.62) * (cnt <= 3 ? 0.6 : 1);
-      const c = candles[i];
       c.g.position.set(u * R, top.y - 0.02, Math.sqrt(Math.max(0, 1 - u * u)) * R * 0.5 - (cnt > 3 ? R * 0.15 : 0));
     }
     topperGroup.position.z = -Math.min(0.25, top.r * 0.35);

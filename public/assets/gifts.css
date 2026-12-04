@@ -215,10 +215,29 @@
 /* The 3D gift is drawn in .gl-canvas under the items. Once it is ready (.gl-on) the 2D drawing hides, and each item
    button stays where it is (moved over its 3D item by gl.js) but shows nothing: the 3D item is what you see. */
 .gl-canvas { position: absolute; left: 0; top: 0; width: 390px; height: 340px; pointer-events: none; }
-.gl-on .scenebody > :not(.draw), .gl-on .stage > :not(.gl-canvas):not(.items):not(.stickers):not(.scenebody):not(.glow) { visibility: hidden; }
+.gl-on .scenebody > :not(.draw), .gl-on .stage > :not(.gl-canvas):not(.items):not(.stickers):not(.scenebody):not(.glow):not(.star-layer) { visibility: hidden; }
 .gl-on .glow { display: none; }
 /* the country's decoration across the top (local.js drapeSvg: janur, jasmine, capiz, red-gold swags) stays over the 3D gift (2026-12-04) */
 .gl-on .scenebody > .local-drape { visibility: visible; }
 .gl-on .items > * > *, .gl-on .items > *::after { opacity: 0 !important; }
 .gl-on .items > * { background: none !important; box-shadow: none !important; border-color: transparent !important; filter: none !important; }
 .gl-on .items > .mine::before { opacity: 1; }
+
+/* A gift is full after ITEM_CAP items (themes.js, 2026-12-04): every later voice is a little star round it (stars.js).
+   Dim until lit, twinkling when lit, big and white while it speaks (grows with the voice), floats up in the finale. */
+.star-layer { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
+.voice-star { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; padding: 0; border: 0; border-radius: 50%; background: none; pointer-events: auto; cursor: pointer; transition: transform 0.25s ease; }
+.voice-star::before { content: ''; position: absolute; inset: 3px; background: #FFB020; opacity: 0.25; transition: opacity 0.4s ease, background 0.3s ease;
+  clip-path: polygon(50% 0, 61% 36%, 100% 50%, 61% 64%, 50% 100%, 39% 64%, 0 50%, 39% 36%); }
+.voice-star::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(255, 196, 92, 0.55), rgba(255, 176, 32, 0) 65%); opacity: 0; transition: opacity 0.4s ease; }
+.voice-star.lit::before { opacity: 1; animation: starTwinkle 2.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.voice-star.lit::after { opacity: 0.7; }
+.voice-star.active { transform: scale(calc(1.6 + var(--lvl, 0) * 1.4)); z-index: 2; }
+.voice-star.active::before { background: #FFF6E0; }
+.voice-star.active::after { opacity: 1; }
+.voice-star.mine { box-shadow: 0 0 0 2px var(--orange, #FF5A1F); }
+.voice-star.spot { visibility: hidden; }
+.voice-star.out { animation: starAway 1.6s ease-in forwards; pointer-events: none; }
+@keyframes starTwinkle { 0%, 100% { transform: scale(1) rotate(0deg); } 50% { transform: scale(0.72) rotate(20deg); } }
+@keyframes starAway { to { transform: translateY(-90px) scale(0.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .voice-star.lit::before, .voice-star.out { animation: none; } }

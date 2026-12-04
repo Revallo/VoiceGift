@@ -1,5 +1,5 @@
 import { $, $$, h, api, icon, showScreen, slugFromPath, copyText, toast, initials, colorFor } from './common.js';
-import { createScene, applyTheme } from './themes.js';
+import { createScene, applyTheme, itemCap } from './themes.js';
 import { startRecording, micSupported, micErrorHelp, MAX_RECORDING_SEC, clock } from './recorder.js';
 import { requireLogin } from './auth.js';
 import { moodsFor, playVoice, moodShow } from './voicefx.js';
@@ -578,9 +578,14 @@ $$('.twist-tab').forEach((b) => b.addEventListener('click', () => {
 function buildTwist() {
   $('#twistSub').textContent = 'Tap one to hear it';
   // the second tab is this gift's own item: a candle, a flower, a dish, an envelope…
-  const item = isCake() ? ['candle', 'Candle'] : t.scene === 'tumpeng' ? ['bowl', 'Dish'] : t.scene === 'lanterns' ? ['lantern', 'Lantern']
+  let item = isCake() ? ['candle', 'Candle'] : t.scene === 'tumpeng' ? ['bowl', 'Dish'] : t.scene === 'lanterns' ? ['lantern', 'Lantern']
     : t.scene === 'lixi' ? ['envelope', 'Envelope'] : t.scene === 'krathong' ? ['flower', 'Light'] : t.scene === 'xmastree' ? ['tree', 'Bulb']
     : t.scene === 'bouquet' && treat() === 'snack' ? ['gift', 'Snack'] : t.scene === 'bouquet' && !treat() ? ['flower', 'Flower'] : null;
+  // the gift is full (2026-12-04): this voice is a little star round it, so there is no candle / flower… to pick
+  const full = count >= itemCap(gift);
+  $('#fullNote').hidden = !full;
+  $('#fullNote').textContent = full ? `The ${t.items} are full ✨ Your voice will be a little star round the gift, and ${first} can still tap it to hear you.` : '';
+  if (full) item = null;
   $('#itemTab').hidden = !item;
   if (item) { $('#itemTabIco').innerHTML = icon[item[0]](20); $('#itemTabLabel').textContent = item[1]; }
   pickRow($('#moodRow'), moodsFor(gift.cake?.local).map(([k, m]) => [k, (b) => b.append(h('span', { class: 'pick-emoji' }, m.emoji), h('span', {}, m.label))]),

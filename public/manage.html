@@ -48,8 +48,10 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
       <div class="dash-scene"><div id="cake"></div></div>
       <button type="button" class="facepile-row" id="facepile" aria-label="Who recorded"></button>
 
-      <!-- three large rows, each with an orange icon -->
+      <!-- four large rows, each with an orange icon. "Record yours" (2026-12-04): the organizer adds their own voice
+           straight away, without copying the friends' link -->
       <div class="dash-actions">
+        <a class="dash-act" id="recordAct" href="#"><i data-icon="mic"></i><b>Record yours</b><small>Add your own voice first</small><span class="dash-chev" data-icon="chevronRight"></span></a>
         <button type="button" class="dash-act" id="inviteAct"><i data-icon="send"></i><b>Invite</b><small id="inviteActSub">Share the link</small><span class="dash-chev" data-icon="chevronRight"></span></button>
         <button type="button" class="dash-act" id="voicesAct"><i data-icon="users"></i><b>Voices</b><small>Who recorded</small><span class="dash-num t-num" id="voicesActCount">0</span></button>
         <button type="button" class="dash-act" id="sendAct"><i data-icon="gift"></i><b>Send</b><small id="sendActSub">Their link and PIN</small><span class="dash-chev" data-icon="chevronRight"></span></button>

@@ -305,6 +305,13 @@ function wheel(box, entries, current, draw, onPick, onTapChosen) {
   let chosen = current, settled = false, raf = 0, aiming = 0, pickedAt = 0;
   const mark = () => items.forEach((el) => el.classList.toggle('on', el.dataset.v === chosen));
   const center = (el, behavior) => box.scrollTo({ left: el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2, behavior });
+  // while a tap slides the strip, the scroll must not pick a neighbour: wait for the slide to end (scrollend), at most 1.5 s.
+  // (A fixed 650 ms was too short on a busy phone: the end item can't reach the middle, so its neighbour got picked.)
+  const aim = () => {
+    clearTimeout(aiming);
+    aiming = setTimeout(() => (aiming = 0), 1500);
+    box.addEventListener('scrollend', () => { clearTimeout(aiming); aiming = setTimeout(() => (aiming = 0), 80); }, { once: true });
+  };
   // The strip has no width while its screen is hidden, so it centres itself whenever it gets one.
   const ro = new ResizeObserver(() => {
     if (!box.clientWidth) return;
@@ -329,8 +336,7 @@ function wheel(box, entries, current, draw, onPick, onTapChosen) {
   items.forEach((el) => el.addEventListener('click', () => {
     // a tap on the one already in the middle (not one that just slid there) opens it (Customize)
     if (el.dataset.v === chosen && onTapChosen) { if (Date.now() - pickedAt > 450) onTapChosen(chosen); return; }
-    clearTimeout(aiming);
-    aiming = setTimeout(() => (aiming = 0), 650); // the slide to it
+    aim(); // the slide to it
     center(el, 'smooth');
     if (el.dataset.v === chosen) return;
     chosen = el.dataset.v;
@@ -344,8 +350,7 @@ function wheel(box, entries, current, draw, onPick, onTapChosen) {
     if (!el || key === chosen) return;
     chosen = key;
     mark();
-    clearTimeout(aiming);
-    aiming = setTimeout(() => (aiming = 0), 650);
+    aim();
     center(el, 'smooth');
   };
   mark();

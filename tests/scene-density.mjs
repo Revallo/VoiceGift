@@ -25,8 +25,14 @@ try {
       const points = candleSpots(n);
       check(points.length === n, `${n}: candle positions preserve every voice`);
       for (let start = 0; start < n; start += CANDLES_PER_PAGE) {
-        const group = points.slice(start, start + CANDLES_PER_PAGE).sort((a, b) => a.x - b.x);
-        for (let i = 1; i < group.length; i++) check(group[i].x - group[i - 1].x >= 24, `${n}: candles too close on page ${start}`);
+        // up to 12 a cake since 2026-12-04, more than 6 in two rows: candles in one row stay 20 px apart
+        const group = points.slice(start, start + CANDLES_PER_PAGE);
+        const rows = [...new Set(group.map((p) => Math.round(p.base - 7 * p.d)))];
+        for (const r of rows) {
+          const row = group.filter((p) => Math.round(p.base - 7 * p.d) === r || group.length <= 6).sort((a, b) => a.x - b.x);
+          for (let i = 1; i < row.length; i++) check(row[i].x - row[i - 1].x >= (group.length <= 6 ? 24 : 20), `${n}: candles too close on page ${start}`);
+          if (group.length <= 6) break;
+        }
       }
     }
     for (const shape of Object.keys(SHAPES)) {
@@ -37,7 +43,7 @@ try {
         scene.setCandles(n, { names: Array.from({ length: n }, (_, i) => `Friend ${i + 1}`), onTap: i => { clicked = i; } });
         scene.lightAll();
         check(scene.candles.length === n, `${shape}/${n}: logical candle count changed`);
-        check(scene.candles.filter(c => !c.hidden).length <= 6, `${shape}/${n}: too many visible candles`);
+        check(scene.candles.filter(c => !c.hidden).length <= CANDLES_PER_PAGE, `${shape}/${n}: too many visible candles`);
         if (n) {
           scene.setActive(n - 1, true);
           check(!scene.candles[n - 1].hidden, `${shape}/${n}: selected voice must be visible`);
@@ -56,11 +62,11 @@ try {
     cake.setCandles(20, { names: Array.from({ length: 20 }, (_, i) => `Friend ${i + 1}`), onTap: i => { window.__lastCandleClicked = i; } });
     cake.lightAll(); window.__densityCake = cake;
     const label = () => cakeHost.querySelector('.candle-page-label').textContent;
-    check(label() === '1–6 of 20', 'First candle page label');
+    check(label() === '1–12 of 20', 'First candle page label');
     cakeHost.querySelector('[aria-label="Next candles"]').click();
-    check(label() === '7–12 of 20' && !cake.candles[6].hidden && cake.candles[0].hidden, 'Next candle group');
+    check(label() === '13–20 of 20' && !cake.candles[12].hidden && cake.candles[0].hidden, 'Next candle group');
     cakeHost.querySelector('[aria-label="Previous candles"]').click();
-    check(label() === '1–6 of 20', 'Previous candle group');
+    check(label() === '1–12 of 20', 'Previous candle group');
     for (const n of [8, 10, 20]) {
       const host = sample(`Soft wrap · ${n} flowers`), bouquet = createBouquet(host, { shape: 'classic', name: 'Nadia', flavor: 'strawberry' });
       bouquet.setCandles(n); bouquet.lightAll();
@@ -96,10 +102,10 @@ try {
   await page.locator('.sample').first().getByRole('button', { name: "Play Friend 20's message", exact: true }).click();
   assert.equal(await page.evaluate(() => window.__lastCandleClicked), 19);
   await page.getByRole('button', { name: 'Previous candles', exact: true }).click();
-  assert.equal(await page.locator('.candle-page-label').first().textContent(), '13–18 of 20');
+  assert.equal(await page.locator('.candle-page-label').first().textContent(), '1–12 of 20'); // 12 a page since 2026-12-04 (the cake page itself shows at most 12: stars after that)
   const record = await (await fetch(BASE + '/record.html')).text();
   assert(record.includes('Check your words') && record.indexOf('Check your words') < record.indexOf('id="seenScene"'), 'The heading belongs above the gift.');
   assert(!record.includes('<details') && !record.includes('invitePreviewScene'), 'Sender stays expanded without pre-record preview.');
   assert.deepEqual(errors, []);
-  console.log('ERRORS none — six visible candles with all voice mappings, navigation/finale, balanced lanterns1–36, refreshed bouquet gallery');
+  console.log('ERRORS none — twelve visible candles with all voice mappings, navigation/finale, balanced lanterns1–36, refreshed bouquet gallery');
 } finally { await browser.close(); }

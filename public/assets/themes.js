@@ -7,6 +7,7 @@
 // for the merged words and createScene() for the drawing. Old gifts (no family) are read through normalize().
 import { createCake, FLAVORS, SHAPES as CAKE_SHAPES, SWATCH as CAKE_SWATCH, ACCENTS as CREAMS, PATTERNS as CAKE_PATTERNS, TOPPERS as CAKE_TOPPERS } from './cake.js';
 import { createBouquet, WRAPS, SHAPES as WRAP_SHAPES, SWATCH as WRAP_SWATCH, ACCENTS as RIBBONS, PATTERNS as PETALS, TOPPERS as WRAP_TOPPERS, GREENS } from './bouquet.js';
+import { withStars } from './stars.js';
 import { createLanterns, LIGHTS, SHAPES as LIGHT_SHAPES, SWATCH as LIGHT_SWATCH, ACCENTS as STRINGS, PATTERNS as MOTIFS, TOPPERS as LIGHT_TOPPERS } from './lanterns.js';
 import { createTumpeng, FLAVORS as RICES, SHAPES as CONES, SWATCH as RICE_SWATCH, ACCENTS as TRAYS, PATTERNS as GARNISH, TOPPERS as TIPS } from './tumpeng.js';
 import { createLixi, FLAVORS as BLOSSOMS, SHAPES as POTS, SWATCH as BLOSSOM_SWATCH, ACCENTS as POT_COLORS, PATTERNS as TREE_EXTRAS, TOPPERS as TREE_TOPS } from './lixi.js';
@@ -632,6 +633,11 @@ const MODELS = {
 };
 const SCENES = { xmastree: createXmasTree, giftbox: createGiftBox, cake: createCake, tumpeng: createTumpeng, bouquet: createBouquet, lanterns: createLanterns, lixi: createLixi, krathong: createKrathong };
 
+// How many items a gift shows before it is "full" (2026-12-04, picked so each still looks good on a phone). Every voice
+// after that is a little star round the gift (stars.js), still tapped to play. Keyed by gift (family).
+export const ITEM_CAP = { cake: 12, tumpeng: 24, bouquet: 20, lanterns: 24, angpao: 20, river: 24, giftbox: 30, tree: 30 };
+export const itemCap = (gift) => ITEM_CAP[giftTheme(gift).family] || 20;
+
 export function createScene(host, gift, opts = {}) {
   const cake = gift.cake || {};
   const t = giftTheme(gift);
@@ -639,7 +645,8 @@ export function createScene(host, gift, opts = {}) {
   const scene = (SCENES[t.scene] || createCake)(host, o);
   // window.__glPreview (tests/gl-scene.mjs) previews a model that is not switched on yet
   const load = MODELS_READY.includes(t.scene) || globalThis.__glPreview ? MODELS[t.scene] : null;
-  return load ? attach3d(scene, { ...o, family: t.family, occasion: gift.occasion }, () => load().then((x) => x.model)) : scene;
+  const sc = load ? attach3d(scene, { ...o, family: t.family, occasion: gift.occasion }, () => load().then((x) => x.model)) : scene;
+  return withStars(sc, ITEM_CAP[t.family] || 20, { band: t.family === 'lanterns' ? 0.66 : 0 });
 }
 
 // Marks the page with a gift's theme (body[data-theme]) and sets theme-color. Since the orange & black look

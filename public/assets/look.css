@@ -1002,3 +1002,7 @@ html[data-vt] .app > section { animation: none; } /* the screens' slide-up must 
 .kind-landing img { width: 100%; height: 100%; object-fit: contain; }
 .kind-landing.gone { opacity: 0; }
 @media (min-width: 900px) { .make-look { --kind-bleed: 0px; } }
+
+/* The gift is full (record page, 2026-12-04): this voice will be a little star */
+.full-note { margin: 4px 0 10px; padding: 10px 14px; border-radius: 14px; background: rgba(255, 176, 32, 0.1); box-shadow: inset 0 0 0 1px rgba(255, 176, 32, 0.35); color: var(--paper); font-size: 13px; line-height: 1.4; }
+.full-note[hidden] { display: none; }

@@ -46,7 +46,13 @@ async function slide(p, sel) {
 const shot = async (p, name, full = false) => {
   const o = await p.evaluate(() => ({ doc: document.documentElement.scrollWidth - document.documentElement.clientWidth, app: (() => { const a = document.querySelector('.app'); if (!a) return 0; a.scrollLeft = 50; const s = a.scrollLeft; a.scrollLeft = 0; return s; })(), sx: window.scrollX }));
   if (o.doc > 1 || o.app > 1 || o.sx) errors.push(`overflow on ${name}: ${JSON.stringify(o)}`);
-  return p.screenshot({ path: OUT + name + '.png', fullPage: full });
+  try { return await p.screenshot({ path: OUT + name + '.png', fullPage: full }); }
+  catch (e) { // headless Chromium sometimes hasn't painted a page reached by a redirect yet: bring it forward and try once more
+    if (!/Unable to capture screenshot/.test(e.message)) throw e;
+    console.log(`shot ${name}: retried after "Unable to capture screenshot"`);
+    await p.bringToFront(); await p.waitForTimeout(800);
+    return p.screenshot({ path: OUT + name + '.png', fullPage: full });
+  }
 };
 
 // A short 16 kHz mono WAV (a soft tone), for guests added straight through the API.
@@ -432,11 +438,12 @@ async function accountFlow(occasion, recipientLink) {
   if (st !== 401) errors.push(`creating a gift without an account: ${st}`);
 
   const a = await page();
-  await a.goto(`${BASE}/`); // the home is open to guests (2026-12-03): "Log in" at the top takes them to log in
-  await a.click('.login-pill');
-  await a.waitForSelector('[data-screen="auth"]:not([hidden])');
-  if (new URL(a.url()).pathname !== '/login') errors.push('"Log in" went to ' + a.url());
+  await a.goto(`${BASE}/`); // the home is open to guests: "Log in" at the top opens the log-in pop-up (2026-12-04)
+  await a.click('#loginChip');
+  await a.waitForSelector('.bottom-sheet .login-sheet');
+  if (new URL(a.url()).pathname !== '/') errors.push('"Log in" left the home: ' + a.url());
   await logInHere(a, 'Sari', email); // the same account on another phone
+  await a.waitForSelector('#meChip', { state: 'visible' });
   await a.waitForSelector('[data-screen="home"]:not([hidden])'); // logged in → the home page: make a gift / open your gift
   const own = (await a.context().request.get(`${BASE}/api/reveal?slug=${slug}&k=${new URL(recipientLink).searchParams.get('k')}&pin=${pins[recipientLink]}`)).status();
   if (own !== 403) errors.push(`the organizer opening their own gift: ${own}, expected 403`);

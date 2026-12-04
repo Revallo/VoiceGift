@@ -357,9 +357,10 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .toast { background: var(--paper); color: var(--ink); font-weight: 600; box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.8); }
 .badge-pill { border: 0; background: var(--ink-3); box-shadow: none; color: var(--paper); font-weight: 700; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; }
 .badge-pill.gold, .badge-pill.green { background: var(--sel); color: var(--orange); }
-/* 3D gifts rapid-cycling loader (public/assets/loader-gifts.webp: 7 transparent 3D frames, 180 ms each) */
+/* 3D gifts rapid-cycling loader: clean icon only, no background gradient, centred */
+[data-screen="loading"] .loading { min-height: 75svh; }
 .spinner {
-  --spin: 112px;
+  --spin: 64px;
   position: relative;
   width: var(--spin);
   height: var(--spin);
@@ -367,18 +368,7 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
   background: none;
   animation: none;
 }
-.spinner::before {
-  content: '';
-  position: absolute;
-  inset: -18px;
-  left: -18px;
-  width: auto;
-  height: auto;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 90, 31, 0.36), rgba(255, 176, 32, 0.12) 48%, transparent 72%);
-  animation: vg-gift-glow 1.26s ease-in-out infinite;
-  pointer-events: none;
-}
+.spinner::before { content: none; }
 .spinner::after {
   content: '';
   position: absolute;
@@ -388,32 +378,26 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
   height: var(--spin);
   border-radius: 0;
   background: url('/assets/loader-gifts.webp') 0 0 / calc(7 * var(--spin)) var(--spin) no-repeat;
-  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.55));
   animation: vg-gift-reel 1.26s steps(7, end) infinite, vg-gift-pop 0.18s cubic-bezier(0.22, 1.38, 0.36, 1) infinite;
   will-change: transform, background-position;
 }
-.google-box .spinner { --spin: 44px; }
-.google-box .spinner::before { inset: -4px; left: -4px; }
+.google-box .spinner { --spin: 36px; }
 .google-box .spinner::after { animation-name: vg-gift-reel-sm, vg-gift-pop; }
 @keyframes vg-gift-reel {
   from { background-position-x: 0; }
-  to { background-position-x: -784px; }
+  to { background-position-x: -448px; }
 }
 @keyframes vg-gift-reel-sm {
   from { background-position-x: 0; }
-  to { background-position-x: -308px; }
+  to { background-position-x: -252px; }
 }
 @keyframes vg-gift-pop {
-  0% { transform: scale(0.76) translateY(6px) rotate(-4deg); }
-  55% { transform: scale(1.06) translateY(-3px) rotate(1.5deg); }
+  0% { transform: scale(0.8) translateY(4px) rotate(-3deg); }
+  55% { transform: scale(1.06) translateY(-2px) rotate(1deg); }
   100% { transform: scale(1) translateY(0) rotate(0); }
 }
-@keyframes vg-gift-glow {
-  0%, 100% { transform: scale(0.92); opacity: 0.72; }
-  50% { transform: scale(1.08); opacity: 1; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .spinner::before, .spinner::after { animation: none; }
+  .spinner::after { animation: none; }
 }
 .avatar { color: #FFFFFF; font-weight: 700; }
 

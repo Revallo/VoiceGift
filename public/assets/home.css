@@ -242,13 +242,15 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
    that slides on hover (and nudges by itself now and then: a phone has no hover); Open a gift is a quiet text
    link beside it (no underline). ---------- */
 #makeGift { border-radius: 10px; justify-content: space-between; padding-inline: var(--s5) 6px; gap: var(--s4); }
-#makeGift .mk-arrow { flex: none; width: 40px; height: 40px; border-radius: 7px; background: var(--ink); color: var(--orange); display: grid; place-items: center;
-  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); animation: mk-nudge 4.5s 2s infinite; }
-#makeGift:hover .mk-arrow { transform: translateX(3px) rotate(-45deg); animation: none; }
+#makeGift .mk-arrow { flex: none; width: 40px; height: 40px; border-radius: 7px; background: var(--ink); color: var(--orange); display: grid; place-items: center; overflow: hidden; }
+/* the box stays still (turning it made a diamond that poked out of the button); only the arrow moves, inside it */
+#makeGift .mk-arrow svg { animation: mk-nudge 4.5s 2s infinite; }
+#makeGift:hover .mk-arrow svg { animation: mk-pass 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
 @keyframes mk-nudge { 0%, 86%, 100% { transform: none; } 91% { transform: translateX(5px); } 96% { transform: translateX(-1px); } }
+@keyframes mk-pass { 0% { transform: none; } 45% { transform: translateX(30px); } 46% { transform: translateX(-30px); } 100% { transform: none; } }
 .home-actions { align-items: center; }
 .home-actions #openToggle { flex: 0 0 auto; min-width: 0; height: auto; min-height: 0; background: none; box-shadow: none; border: 0; border-radius: 0;
   padding: 4px 2px; margin-inline: var(--s3); color: var(--paper); transition: color 0.2s; }
-.home-actions #openToggle:hover { color: var(--orange); }
+.home-actions #openToggle:hover:not(:disabled) { color: var(--orange); background: none; box-shadow: none; }
 @media (max-width: 899px) { .home-actions #makeGift { flex: 1 1 auto; } }
-@media (prefers-reduced-motion: reduce) { #makeGift .mk-arrow { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #makeGift .mk-arrow svg { animation: none !important; } }

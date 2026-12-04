@@ -191,6 +191,8 @@ async function load() {
     $('#skipFold').hidden = false;
     // the arrow is the plain way out (the gift's page); Skip is the one that opens Invite
     $$('.top-bar a.icon-btn').forEach((a) => { a.href = organizerBack.replace('&open=invite', ''); });
+    // both replace this page (2026-12-05): the phone's back from the gift's page then never lands on "Gift ready" again
+    for (const a of [$('#skipLink'), ...$$('.top-bar a.icon-btn')]) a.addEventListener('click', (e) => { e.preventDefault(); location.replace(a.href); });
   }
   block('loading').hidden = true; // the top of the one page; the blocks under it start hidden
   block('invite').hidden = false;

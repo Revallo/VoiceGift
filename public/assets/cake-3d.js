@@ -358,15 +358,23 @@ export function model({ THREE, root, opts, tex, redraw }) {
     const r = bottom.flat ? 0.7 : bottom.r, h = bottom.flat ? 0.6 : (bottom.h || 0.6);
     const s = new THREE.Shape(); s.moveTo(0, 0); s.absarc(0, 0, r, -0.32, 0.32, false); s.lineTo(0, 0);
     const g = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 16 }); g.rotateX(-Math.PI / 2);
+    // the wedge sits in the middle of its plate (2026-12-05: it used to stick out of a small plate, far from it):
+    // the tip turned to the front-left, the wedge centred on the plate, standing on it, the plate big enough to hold it
+    g.rotateY(Math.PI * 0.8);
+    g.computeBoundingBox();
+    const bb = g.boundingBox;
+    g.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
+    const plateR = Math.max(0.55, Math.hypot(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 * 1.12);
     const layers = tex.once(`layers${st.flavor}`, () => tex.canvas(64, 256, (cg, w, hh) => { cg.fillStyle = mats.sponge.color.getStyle(); cg.fillRect(0, 0, w, hh); cg.fillStyle = mats.pipe.color.getStyle(); for (let y = 60; y < hh; y += 70) cg.fillRect(0, y, w, 12); }));
     const wedge = new THREE.Mesh(g, [mats.top, new THREE.MeshStandardMaterial({ map: layers, roughness: 0.9 })]);
     wedge.castShadow = true;
     const plate = new THREE.Mesh(lathe([[0, 0], [0.5, 0], [0.55, 0.03], [0.5, 0.035], [0, 0.03]]), china);
     plate.castShadow = plate.receiveShadow = true;
-    wedge.position.set(-r * 0.45, 0.035, 0); wedge.rotation.y = Math.PI / 2;
+    plate.scale.set(plateR / 0.55, 1, plateR / 0.55);
+    wedge.position.set(0, 0.035, 0);
     slice.add(plate, wedge);
-    slice.scale.setScalar(0.55);
-    slice.position.set(1.25, 0, 1.0);
+    slice.scale.setScalar(0.48);
+    slice.position.set(1.32, 0, 0.92); // beside the stand, front right, inside the picture
     root.add(slice);
     sliceT = 0;
   }

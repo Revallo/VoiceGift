@@ -114,7 +114,16 @@ export function addStars(root, n = 24, maxTop = 70) {
 }
 
 
+// The phone's back (2026-12-05): an open sheet is a step in the history, so Back (Android's button or gesture) closes
+// the sheet instead of leaving the page. Closing it any other way (×, Escape, the backdrop, a button) takes that step
+// back out. A navigation right after closing still wins (tested in Chromium).
 let activeSheet = null;
+let sheetStep = false; // the history has our sheet's step on top
+let skipPop = false; // the popstate of our own history.back()
+window.addEventListener('popstate', (e) => {
+  if (skipPop) { skipPop = false; e.stopImmediatePropagation(); return; }
+  if (sheetStep && activeSheet) { sheetStep = false; e.stopImmediatePropagation(); closeSheet(); }
+});
 export function closeSheet() {
   if (!activeSheet) return;
   const { backdrop, onClose, keyHandler } = activeSheet;
@@ -122,8 +131,25 @@ export function closeSheet() {
   window.removeEventListener('keydown', keyHandler);
   backdrop.classList.add('closing');
   setTimeout(() => backdrop.remove(), 220);
+  if (sheetStep) { sheetStep = false; skipPop = true; history.back(); }
   if (typeof onClose === 'function') onClose();
 }
+
+// Back buttons in the top bar (2026-12-05): when the page they go to is the one just before this one, they act like the
+// phone's back (that page comes back as it was, scrolled where it was, and the history doesn't grow a loop:
+// /m/ → /g/ → back → /m/, then the phone's back leaves instead of returning to /g/). Otherwise they open their link.
+document.addEventListener('click', (e) => {
+  const a = e.target.closest?.('.top-bar a.icon-btn[data-icon="back"]');
+  if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  try {
+    const ref = document.referrer && new URL(document.referrer);
+    const to = new URL(a.href, location.href);
+    if (ref && ref.origin === location.origin && ref.pathname === to.pathname && ref.pathname !== location.pathname && history.length > 1) {
+      e.preventDefault();
+      history.back();
+    }
+  } catch {}
+});
 
 export function openSheet({ title = '', subtitle = '', content = null, onClose = null } = {}) {
   if (activeSheet) { // a sheet over a sheet: the first one is closed properly, so what it borrowed goes back
@@ -157,6 +183,7 @@ export function openSheet({ title = '', subtitle = '', content = null, onClose =
   const keyHandler = (ev) => { if (ev.key === 'Escape') closeSheet(); };
   window.addEventListener('keydown', keyHandler);
   activeSheet = { backdrop, onClose, keyHandler };
+  if (!sheetStep) { history.pushState({ ...(history.state || {}), vgSheet: 1 }, ''); sheetStep = true; } // a sheet over a sheet: one step
   document.body.append(backdrop);
   return { close: closeSheet, sheet, bodyBox };
 }

@@ -159,7 +159,7 @@ Older designed screens: `design/screens/*.jpg` (the journey still holds; the loo
 - The opening and finales (2026-11-26, "WOW"): the reveal dims the room around the gift (`.cine`), counts 3-2-1, and each item lights with
   its friend's first name rising from it (`nameRise`) and a short vibration (`buzz`). While a voice plays, an analyser on the output sets
   `--lvl` on the speaking item: rings grow with the voice (`voiceRing`) and the flame / flower / lantern swells with it. Cake: warm
-  candlelight on the cream (`.cake-warm`), curling smoke, then `finaleCut()` puts the first slice on a plate. Lanterns: two layers of
+  candlelight on the cream (`.cake-warm`), curling smoke, then `finaleCut()` puts the first slice on a plate (3D, fixed 2026-12-05: the wedge is centred on its own plate, sized to hold it, beside the stand inside the picture; it used to float apart from a tiny plate). Lanterns: two layers of
   stars, a glowing trail as they rise, then `constellation()` joins a star per guest (names when 14 or fewer). Bouquet: petals open one
   by one as a flower lights, and rain down with the caps.
 - Wedding calls the couple by the full recipient ("Rina & Bayu"); the others use the first name.
@@ -309,7 +309,7 @@ generic HTTP API (TWM wins, then this, then Groq; adapt `fromProvider()` to its 
   (words left, 3D gift right), Quick start in one row, Make a gift with the gift left and the questions right, other screens a 560 px column.
   Tests: `tests/shell.mjs` (no frame, capsule, no view transitions, sheets, every page × 3 sizes), `tests/home-v3.mjs` (the home's parts, the flip cards: same box, faces fill, one name size; passes since 2026-12-05), `tests/revision.mjs` (guest home, one screen per part, one-tap create, photo tiles, first-load budget < 400 KB).
 - Fewer pages, fewer words: secondary things open in a sheet (`openSheet`), choices are swiped or tapped, labels are short
-  and in capitals, an icon wherever one says it. Focused flows (create, record, reveal, manage) have a back button.
+  and in capitals, an icon wherever one says it. Focused flows (create, record, reveal, manage) have a back button. **Back (2026-12-05, `tests/back.mjs`):** a top-bar back whose target is the page just before acts as the phone's back (`common.js`, no history loops like /m/ → /g/ → /m/); an open sheet is a history step, so the phone's back closes it (`openSheet`/`closeSheet`); on "Gift ready" Skip and the back arrow replace the page, so the phone's back never returns to it.
 - iOS: create the AudioContext inside the tap (see `recorder.js`, `reveal.js` `openGift`).
 
 ## Not built yet (designed)

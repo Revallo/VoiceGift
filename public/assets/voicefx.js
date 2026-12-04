@@ -36,11 +36,11 @@ export const MOODS = {
   honk: { label: 'Honk', emoji: '🛵', lead: 1.0, local: 'vn' },
   lion: { label: 'Lion dance', emoji: '🦁', lead: 1.1, local: 'vn' }
 };
-// The moods in the order the friend sees them: Normal, the gift's own country, the others, then the other countries.
-export function moodsFor(local) {
-  const all = Object.entries(MOODS);
-  return [...all.filter(([k]) => k === DEFAULT_MOOD), ...all.filter(([, m]) => local && m.local === local),
-    ...all.filter(([k, m]) => k !== DEFAULT_MOOD && !m.local), ...all.filter(([, m]) => m.local && m.local !== local)];
+// The moods a friend can pick: only these five, for every gift and country (asked 2026-12-04). The others stay in
+// MOODS so messages that already have one still play with it.
+export const PICK_MOODS = ['normal', 'sad', 'videoke', 'helium', 'dangdut'];
+export function moodsFor() {
+  return PICK_MOODS.map((k) => [k, MOODS[k]]);
 }
 export const DEFAULT_MOOD = 'normal';
 export const moodOf = (k) => (MOODS[k] ? k : DEFAULT_MOOD);

@@ -38,6 +38,19 @@ export function model({ THREE, root, opts, tex, redraw }) {
   // a rose: a tight spiral bud and a ring of cupped outer petals
   G.roseBud = (() => { const p = []; for (let i = 0; i <= 18; i++) { const t = i / 18; p.push([0.07 * Math.sin(t * Math.PI * 0.9) + 0.01, t * 0.11]); } const g = lathe(p, 40); const pos = g.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); const a = Math.atan2(v.z, v.x), k = 1 + 0.22 * Math.max(0, Math.cos(a * 1 + v.y * 70)); pos.setXYZ(i, v.x * k, v.y, v.z * k); } g.computeVertexNormals(); return g; })();
   G.petal = new THREE.SphereGeometry(0.085, 14, 10, 0, Math.PI, 0, Math.PI * 0.6);
+  // a rose petal (2026-12-04): a curved sheet, cupped across, its top edge rolling outwards
+  G.rosePetal = (() => {
+    const w = 0.1, h = 0.1, g = new THREE.PlaneGeometry(w, h, 8, 8); g.translate(0, h / 2, 0);
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), t = y / h, u = x / (w / 2);
+      const width = 0.5 + 0.5 * Math.sqrt(Math.max(0, Math.sin(Math.min(1, t) * Math.PI * 0.62))); // narrow at the base, broad and round at the top
+      const top = y - 0.022 * u * u * t; // a rounded top edge, no points
+      pos.setXYZ(i, x * width, top, -0.06 * (1 - u * u) * (0.6 + 0.4 * t) + 0.025 * t * t * t);
+    }
+    g.computeVertexNormals();
+    return g;
+  })();
   // a tulip: a closed cup with three pointed lobes
   G.tulip = (() => { const p = []; for (let i = 0; i <= 18; i++) { const t = i / 18; p.push([0.085 * Math.sin(t * Math.PI * 0.62) * (1 + 0.2 * t), t * 0.2]); } const g = lathe(p, 36); const pos = g.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); const a = Math.atan2(v.z, v.x), t = v.y / 0.2; pos.setXYZ(i, v.x * (1 + 0.1 * Math.cos(3 * a) * t), v.y + t * t * 0.035 * Math.cos(3 * a), v.z * (1 + 0.1 * Math.cos(3 * a) * t)); } g.computeVertexNormals(); return g; })();
   // a daisy: long flat petals round a domed heart
@@ -53,9 +66,12 @@ export function model({ THREE, root, opts, tex, redraw }) {
     const m = petalMat(hex);
     if (type === 'rose') {
       // a rose: a tight bud, then three rings of cupped petals, each ring more open
-      const bud = add(new THREE.Mesh(G.roseBud, m), g); bud.scale.set(0.6, 0.9, 0.6);
-      [[4, 0.028, -0.15, 0.7], [5, 0.05, -0.45, 0.9], [6, 0.075, -0.85, 1.05]].forEach(([n, r, tilt, sc], ring) => {
-        for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2 + ring * 0.6; const p = add(new THREE.Mesh(G.petal, m), g); p.rotation.order = 'YXZ'; p.position.set(Math.sin(a) * r, 0.015 - ring * 0.012, Math.cos(a) * r); p.rotation.set(tilt, a + Math.PI, 0); p.scale.setScalar(sc); }
+      // (2026-12-04) bigger, more open outer petals and a darker heart, so a rose never reads as the round peony
+      const heart = petalMat(`#${new THREE.Color(hex).multiplyScalar(0.7).getHexString()}`);
+      const bud = add(new THREE.Mesh(G.roseBud, heart), g); bud.scale.set(0.7, 1.05, 0.7);
+      // rings of curved petals round a spiral heart: upright inside, opening wider ring by ring
+      [[4, 0.02, 0.1, 0.8, heart], [6, 0.042, 0.35, 1.05, m], [8, 0.066, 0.75, 1.25, m]].forEach(([n, r, tilt, sc, mat], ring) => {
+        for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2 + ring * 0.55; const p = add(new THREE.Mesh(G.rosePetal, mat), g); p.rotation.order = 'YXZ'; p.position.set(Math.sin(a) * r, -0.005 - ring * 0.01, Math.cos(a) * r); p.rotation.set(tilt, a, 0); p.scale.setScalar(sc); }
       });
     } else if (type === 'tulip') { add(new THREE.Mesh(G.tulip, m), g); }
     else if (type === 'daisy') { for (let k = 0; k < 16; k++) { const p = add(new THREE.Mesh(G.daisyPetal, m), g); p.rotation.y = (k / 16) * Math.PI * 2; p.rotation.z = 0.12; } add(new THREE.Mesh(G.daisyHeart, yellow), g); }
@@ -121,14 +137,17 @@ export function model({ THREE, root, opts, tex, redraw }) {
   // ---------- the wrap / box / basket / stems ----------
   const holder = new THREE.Group(); root.add(holder);
   const dome = { y: 1.75, r: 0.78 };
+  // the country's motif (kawung, Thai gold, banig, mai blossoms) printed over a colour; none without a country
+  function addMotif(m, color, rx = 3, ry = 2) {
+    if (!WRAP_MOTIFS?.[st.local]) return m;
+    const svg = `<svg viewBox="0 0 280 280"><defs>${motifPattern(st.local, 'm')}</defs><rect width="280" height="280" fill="${color}"/><rect width="280" height="280" fill="url(#m)"/></svg>`;
+    m.map = svgTex(`wrapmotif${st.local}${color}${rx}x${ry}`, svg, 512, 512, false); m.color.set('#ffffff');
+    m.map.wrapS = m.map.wrapT = THREE.RepeatWrapping; m.map.repeat.set(rx, ry);
+    return m;
+  }
   function paperMat(color, motif) {
     const m = new THREE.MeshPhysicalMaterial({ color, roughness: 0.78, sheen: 0.4, sheenColor: new THREE.Color('#ffffff'), side: THREE.DoubleSide, bumpMap: tex.streaks(), bumpScale: 0.004 });
-    if (motif && WRAP_MOTIFS?.[st.local]) {
-      const svg = `<svg viewBox="0 0 280 280"><defs>${motifPattern(st.local, 'm')}</defs><rect width="280" height="280" fill="${color}"/><rect width="280" height="280" fill="url(#m)"/></svg>`;
-      m.map = svgTex(`wrapmotif${st.local}${color}`, svg, 512, 512, false); m.color.set('#ffffff');
-      m.map.wrapS = m.map.wrapT = THREE.RepeatWrapping; m.map.repeat.set(3, 2);
-    }
-    return m;
+    return motif ? addMotif(m, color) : m;
   }
   const crinkle = (g, top) => { const pos = g.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); const t = Math.max(0, (v.y - top * 0.7) / (top * 0.3)); const a = Math.atan2(v.z, v.x); const k = 1 + t * 0.06 * Math.sin(a * 9); pos.setXYZ(i, v.x * k, v.y + t * 0.05 * Math.sin(a * 6), v.z * k); } g.computeVertexNormals(); return g; };
   function bow(color, at, scale = 1) {
@@ -150,7 +169,9 @@ export function model({ THREE, root, opts, tex, redraw }) {
     const s = st.shape;
     if (s === 'box') {
       const boxM = new THREE.MeshPhysicalMaterial({ color: w.back, roughness: 0.45, clearcoat: 0.5 });
-      add(new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.85, 64), boxM), holder).position.y = 0.425;
+      // the box's side is printed with the country's motif (the lid and top stay plain)
+      const sideM = addMotif(new THREE.MeshPhysicalMaterial({ color: w.back, roughness: 0.45, clearcoat: 0.5 }), w.back, 6, 1.4);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.85, 64), [sideM, boxM, boxM]), holder).position.y = 0.425;
       const lid = add(new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.12, 64), boxM), holder); lid.position.set(0.15, 0.4, -0.95); lid.rotation.x = -1.2;
       const band = add(new THREE.Mesh(new THREE.TorusGeometry(0.855, 0.03, 8, 80), new THREE.MeshPhysicalMaterial({ color: ribbon, roughness: 0.35, sheen: 1 })), holder); band.rotation.x = Math.PI / 2; band.position.y = 0.45;
       bow(ribbon, new THREE.Vector3(0.45, 0.55, 0.72), 1);
@@ -162,11 +183,16 @@ export function model({ THREE, root, opts, tex, redraw }) {
       add(new THREE.Mesh(lathe([[0, 0], [0.62, 0], [0.92, 0.7], [0.95, 0.74], [0, 0.74]]), bm), holder);
       const handle = add(new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.035, 10, 60, Math.PI), bm), holder); handle.position.y = 0.72; handle.position.z = -0.25;
       bow(ribbon, new THREE.Vector3(-0.78, 0.95, -0.2), 0.9);
+      // with a country: a cloth in its motif lines the basket and folds over the rim
+      if (WRAP_MOTIFS?.[st.local]) {
+        const cloth = crinkle(lathe([[0.86, 0.5], [0.97, 0.74], [1.0, 0.8], [0.9, 0.84]], 64), 0.84);
+        add(new THREE.Mesh(cloth, addMotif(new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide }), w.front, 8, 1)), holder);
+      }
       Object.assign(dome, { y: 0.98, r: 0.82, flat: 0.45 });
     } else if (s === 'tied') {
       const stemM = new THREE.MeshStandardMaterial({ color: '#5E8F48', roughness: 0.7 });
       seed = 9; for (let k = 0; k < 14; k++) { const a = rnd() * Math.PI * 2, r = rnd() * 0.08; const c = add(new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.25, 6), stemM), holder); c.position.set(Math.sin(a) * r, 0.62, Math.cos(a) * r); c.rotation.set(Math.cos(a) * 0.12, 0, Math.sin(a) * 0.12); }
-      const collar = add(new THREE.Mesh(crinkle(lathe([[0.1, 0.75], [0.45, 1.25], [0.52, 1.35]], 48), 1.35), paperMat(w.back)), holder); collar.receiveShadow = false;
+      const collar = add(new THREE.Mesh(crinkle(lathe([[0.1, 0.75], [0.45, 1.25], [0.52, 1.35]], 48), 1.35), paperMat(w.back, true)), holder); collar.receiveShadow = false;
       add(new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.03, 8, 30), new THREE.MeshPhysicalMaterial({ color: ribbon, roughness: 0.35, sheen: 1 })), holder).rotation.x = Math.PI / 2;
       holder.children[holder.children.length - 1].position.y = 0.62;
       bow(ribbon, new THREE.Vector3(0, 0.62, 0.12), 0.9);
@@ -212,6 +238,7 @@ export function model({ THREE, root, opts, tex, redraw }) {
   const greensGroup = new THREE.Group(); root.add(greensGroup);
   const topperGroup = new THREE.Group(); root.add(topperGroup);
   let list = []; // { g, bloom, bud, kind, hex, anchor, s }
+  const anchors = []; // one array, refilled in place: gl.js keeps it, so a rebuild (new style, flowers, greens) moves the buttons too
   let layout = { n: 0, spots: 0, styles: [], colors: [] };
   function spots(total) {
     // a dome of flowers: a front-weighted spiral over a spherical cap, messages spread (seeded shuffle)
@@ -257,7 +284,9 @@ export function model({ THREE, root, opts, tex, redraw }) {
     }
     foliage(greensGroup, new THREE.Vector3(0, dome.y - dome.r * 0.25, 0.12), dome.r * 1.05, Math.round(10 + total * 0.4));
     buildTopper();
-    return list.map((x) => x.anchor);
+    anchors.length = 0;
+    anchors.push(...list.map((x) => x.anchor));
+    return anchors;
   }
   function buildTopper() {
     topperGroup.clear();

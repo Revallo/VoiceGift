@@ -22,15 +22,16 @@ export const LIGHTS = {
 // The kinds of lantern (gift.cake.shape): only the outline changes, see .stage.lanterns[data-shape] in app.css.
 export const SHAPES = {
   classic: { label: 'Paper' },
+  // Ramadan / Lebaran feel: a woven-palm ketupat instead of a lantern (food, not a religious symbol). Second, so it is
+  // easy to find (2026-12-04).
+  ketupat: { label: 'Ketupat' },
   sky: { label: 'Sky lantern' },
   star: { label: 'Stars' },
   heart: { label: 'Hearts' },
   // Local lanterns. Hội An silk lanterns end on the river (thả đèn hoa đăng) instead of in the sky.
   hoian: { label: 'Hội An silk', river: true },
   capiz: { label: 'Capiz shell' },
-  xi: { label: 'Red lantern' },
-  // Ramadan / Lebaran feel: a woven-palm ketupat instead of a lantern (food, not a religious symbol).
-  ketupat: { label: 'Ketupat' }
+  xi: { label: 'Red lantern' }
 };
 export const onRiver = (shape) => Boolean(SHAPES[shape]?.river);
 export const SWATCH = (l) => ({ background: l.light, boxShadow: `0 0 12px ${l.light}` });

@@ -5,12 +5,15 @@ import { OCCASIONS, GIFT_INFO, GIFT_KEYS, TEMPLATES, theme as themeOf, normalize
 import { me, forgetMe, loginBox } from './auth.js';
 import { LOCALES, detectLocal, localKey } from './local.js';
 import { isTreat } from './bouquet.js';
+import { glWanted } from './gl.js';
 
 addStars($('#app'), 20, 40);
 $$('[data-logo]').forEach((el) => (el.innerHTML = icon.gift(14)));
 $$('[data-icon]').forEach((el) => (el.innerHTML = icon[el.dataset.icon]()));
 
 const params = new URLSearchParams(location.search);
+// a quick start tapped on home: its gift flies here (vt.js) and can fly back while it is still the gift picked
+const flyingTpl = TEMPLATES.find((x) => x.id === params.get('tpl'));
 // Every theme on this page carries the "Other" title typed so far (gift.customTitle).
 let customTitle = '';
 const theme = (o, sh, f) => themeOf(o, sh, f, customTitle);
@@ -103,6 +106,21 @@ function renderCarousel() {
   $('#kindLock').hidden = !state.locked;
   $('#kindLock').textContent = state.locked ? `Friends already added their ${t.items}, so it stays a ${GIFT_INFO[state.family].label.toLowerCase()}.` : '';
   showKindName();
+  markFlyable();
+}
+// The gift in the middle can fly back home while it is still the quick start's gift; the picture that flew in
+// (#kindLanding, filled by vt.js) fades once this page's own gift has drawn.
+function markFlyable() {
+  for (const m of $$('#kinds .mini')) m.removeAttribute('data-vt-gift');
+  const chosen = [...$('#kinds').children].find((el) => el.dataset.v === state.family)?.querySelector('.mini');
+  if (flyingTpl && state.family === flyingTpl.gift) chosen?.setAttribute('data-vt-gift', flyingTpl.id);
+  const land = $('#kindLanding');
+  if (land.hidden || land.classList.contains('gone') || !chosen) return;
+  const done = () => land.classList.add('gone');
+  if (!glWanted()) return done();
+  const mo = new MutationObserver(() => { if (chosen.querySelector('.gl-on') || chosen.classList.contains('gl-on')) { mo.disconnect(); done(); } });
+  mo.observe(chosen, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
+  setTimeout(() => { mo.disconnect(); done(); }, 3000);
 }
 function showKindName() {
   $('#kindName').textContent = GIFT_INFO[state.family].label;

@@ -1,0 +1,105 @@
+// Quick start on home (2026-12-04): a card per template. The front shows the gift, drawn live in the template's design;
+// now and then a card turns to show another occasion on its back ("Same cake, any moment.") — gift and occasion are two
+// free choices. A tap opens /new with that gift and the occasion the card shows.
+import { h, icon } from './common.js';
+import { theme, createScene, TEMPLATES, OCCASIONS, OCCASION_KEYS, GIFT_INFO } from './themes.js';
+
+// the occasions a card can turn to: the live ones, not "Other"
+export const FLIP_TO = OCCASION_KEYS.filter((k) => !OCCASIONS[k].retired && k !== 'custom');
+const wide = () => innerWidth >= 900;
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function scene(host, tp, name) {
+  const d = theme(tp.occasion, tp.style, tp.gift).decorate;
+  const look = tp.look || {};
+  const s = createScene(host, { occasion: tp.occasion, recipient: name, cake: { family: tp.gift, shape: tp.style, name: d.name(name), flavor: look.flavor || d.flavor,
+    accent: look.accent || d.accent, pattern: look.pattern || d.pattern, topper: look.topper || d.topper, age: look.age, greens: look.greens, backdrop: d.backdrop } });
+  s.setCandles(tp.gift === 'cake' ? 6 : 10);
+  s.lightAll();
+  return s;
+}
+
+// The occasion's name as big as fits the card on one line ("Anniversary" gets smaller than "Imlek").
+function fitName(el, text) {
+  el.textContent = text;
+  const room = el.parentElement.clientWidth - 2 * 24;
+  let size = wide() ? 34 : 40;
+  el.style.fontSize = size + 'px';
+  while (size > 16 && room > 0 && el.scrollWidth > room) el.style.fontSize = (size -= 1) + 'px';
+}
+
+const label = (card) => {
+  const tp = TEMPLATES[card.dataset.i];
+  return card.classList.contains('flipped')
+    ? `Make a ${GIFT_INFO[tp.gift].label.toLowerCase()} for ${OCCASIONS[card.dataset.back].label}`
+    : `Make a ${tp.label.toLowerCase()}`;
+};
+
+export function setBack(card, occ) {
+  const o = OCCASIONS[occ], tp = TEMPLATES[card.dataset.i];
+  card.dataset.back = occ;
+  const back = card.querySelector('.flip-back');
+  back.querySelector('.flip-big').innerHTML = icon[o.icon](34); // static icon markup
+  fitName(back.querySelector('.occ-name'), o.label);
+  back.querySelector('.flip-same').textContent = `Same ${GIFT_INFO[tp.gift].label.toLowerCase()}, any moment.`;
+}
+
+// the link a card opens now: its own occasion on the front, the back's while it is turned
+export function hrefFor(card) {
+  const tp = TEMPLATES[card.dataset.i];
+  const occ = card.classList.contains('flipped') ? card.dataset.back : tp.occasion;
+  return `/new?${new URLSearchParams({ occasion: occ, gift: tp.gift, ...(tp.style ? { style: tp.style } : {}), tpl: tp.id })}`;
+}
+
+export function drawCards(row, dots, { name, onOpen }) {
+  row.replaceChildren(...TEMPLATES.map((tp, i) => {
+    const o = OCCASIONS[tp.occasion];
+    const mini = h('div', { class: 'mini' });
+    const front = h('span', { class: 'flip-face flip-front' },
+      h('span', { class: 'flip-art', 'data-vt-gift': tp.id }, mini),
+      h('b', { class: 'flip-label' }, tp.label),
+      h('span', { class: 'flip-tag' }, h('i', { html: icon[o.icon](14) }), o.label),
+      h('span', { class: 'flip-go', html: icon.arrow(20) }));
+    const back = h('span', { class: 'flip-face flip-back', 'aria-hidden': 'true' },
+      h('span', { class: 'flip-big' }), h('span', { class: 'flip-for' }, 'For'), h('b', { class: 'occ-name' }), h('small', { class: 'flip-same' }),
+      h('span', { class: 'flip-go', html: icon.arrow(20) }));
+    const card = h('a', { class: 'flip-card' + (i === 0 ? ' on' : ''), href: '', 'data-i': i, 'data-tpl': tp.id }, h('span', { class: 'flip-inner' }, front, back));
+    card.href = hrefFor(card);
+    card.setAttribute('aria-label', label(card));
+    card.addEventListener('click', (e) => { e.preventDefault(); onOpen(hrefFor(card), card, e); });
+    scene(mini, tp, name);
+    return card;
+  }));
+  for (const card of row.children) setBack(card, FLIP_TO.find((k) => k !== TEMPLATES[card.dataset.i].occasion));
+  dots.replaceChildren(...TEMPLATES.map((tp, i) => h('button', { type: 'button', class: i === 0 ? 'on' : '', 'aria-label': tp.label, onclick: () => {
+    const c = row.children[i];
+    row.scrollTo({ left: c.offsetLeft - (row.clientWidth - c.offsetWidth) / 2, behavior: 'smooth' });
+  } })));
+  // the card nearest the middle is the one in focus (a phone's snapping row)
+  row.onscroll = () => requestAnimationFrame(() => {
+    const mid = row.scrollLeft + row.clientWidth / 2;
+    const items = [...row.children];
+    const near = items.reduce((a, b) => (Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - mid) ? b : a));
+    items.forEach((el, i) => { el.classList.toggle('on', el === near); dots.children[i]?.classList.toggle('on', el === near); });
+  });
+}
+
+// Now and then one card turns to show a random occasion, stays 2.6 s, turns back. Returns stop().
+export function startFlips(row) {
+  if (still()) return () => {};
+  let timer = 0, alive = true;
+  const turn = () => {
+    const pool = [...row.children].filter((c) => !c.classList.contains('flipped') && !c.matches(':hover') && (wide() || c.classList.contains('on')));
+    const card = pool[Math.floor(Math.random() * pool.length)];
+    if (card && !document.hidden) {
+      const choices = FLIP_TO.filter((k) => k !== card.dataset.back && k !== TEMPLATES[card.dataset.i].occasion);
+      setBack(card, choices[Math.floor(Math.random() * choices.length)]);
+      card.classList.add('flipped');
+      card.setAttribute('aria-label', label(card));
+      setTimeout(() => { card.classList.remove('flipped'); card.setAttribute('aria-label', label(card)); }, 2600);
+    }
+  };
+  const next = () => { timer = setTimeout(() => { if (!alive) return; turn(); next(); }, wide() ? 1900 + Math.random() * 1200 : 3200 + Math.random() * 1400); };
+  timer = setTimeout(next, 1600); // the fronts first
+  return () => { alive = false; clearTimeout(timer); };
+}

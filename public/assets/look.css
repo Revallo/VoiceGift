@@ -385,12 +385,12 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .make-title { font-size: 36px; margin: 2px 0 -6px; }
 /* The kinds: big live gifts in a row you slide; the one in the middle is the gift, its neighbours peek in */
 .kind-carousel {
-  display: flex; align-items: center; gap: 6px; margin: -10px -16px -26px; padding: 10px calc(50% - 31%) 34px;
+  display: flex; align-items: center; gap: 6px; margin: -10px calc(-1 * var(--kind-bleed)) -26px; padding: 10px calc((100cqi + 2 * var(--kind-bleed) - var(--kind-w)) / 2) 34px;
   overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
 }
 .kind-carousel::-webkit-scrollbar { display: none; }
 .kind-carousel > .kind {
-  flex: 0 0 62%; display: block; padding: 0; border: 0; background: none; border-radius: 34px; cursor: pointer;
+  flex: 0 0 var(--kind-w); display: block; padding: 0; border: 0; background: none; border-radius: 34px; cursor: pointer;
   scroll-snap-align: center; opacity: 0.4; transform: scale(0.8);
   transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -517,64 +517,9 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 /* "Other": the occasion the organizer types */
 #customTitleField[hidden] { display: none; }
 
-/* ==================== Home: one page you scroll (2026-12-02, no bottom nav) ====================
-   sticky bar (logo, avatar = Profile) → hero (a live gift on the burst, the promise, two buttons) → Quick start →
-   Your gifts → Thank-you → footer (Profile · Log out, a giant wordmark). Each section: an orange eyebrow, a title. */
-.home-bar {
-  display: flex; align-items: center; justify-content: space-between;
-}
-/* one line: VOICE, a small orange dot, GIFT (app.css has an older .home-brand with a gap; no ring, no icon here) */
-.home-brand {
-  display: inline-block; flex: 0 1 auto; min-width: 0; gap: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
-  font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 17px; line-height: 1; letter-spacing: -0.01em;
-  color: var(--paper); text-decoration: none; white-space: nowrap;
-}
-.home-brand span { color: var(--orange); }
-.ava-btn { background: linear-gradient(135deg, var(--amber), var(--orange)); color: var(--ink); font-weight: 700; font-size: 15px; text-decoration: none; }
-.ava-btn:hover:not(:disabled) { opacity: 1; background: linear-gradient(135deg, var(--amber), var(--orange)); }
-/* aspect-ratio: auto cancels app.css's old 2.4 hero ratio: Safari took width = height × 2.4 (~1300 px) and pushed the hero off screen */
-.home-hero { display: flex; flex-direction: column; align-items: center; text-align: center; aspect-ratio: auto; }
-.home-hero h1 { position: relative; margin: 10px 0 0; max-width: 11ch; font-size: clamp(32px, 9.6vw, 40px); text-shadow: 0 4px 24px rgba(0, 0, 0, 0.5); }
-.home-hero .lead { margin: 12px auto 20px; max-width: 28ch; }
-.home-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; }
-.home-actions .btn { flex: 1 1 140px; width: auto; min-width: 0; }
-.home-actions .btn i { display: grid; place-items: center; }
+/* Home rules live in home.css (2026-12-04). */
 .open-form { gap: 12px; }
-.home-sec { display: flex; flex-direction: column; padding-top: 22px; border-top: 1px solid var(--ink-3); }
-.home-sec h2 { margin: 0 0 14px; font-size: 22px; line-height: 0.95; }
-.home-sec .sec-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-#giftsSec { scroll-margin-top: 64px; }
 #thanksArchive { gap: 10px; }
-.site-foot {
-  margin: auto -16px calc(-24px - env(safe-area-inset-bottom)); padding: 24px 16px 0;
-  background: var(--ink-2); border-radius: 26px 26px 0 0; overflow: hidden; container-type: inline-size;
-}
-.foot-links { display: flex; flex-wrap: wrap; gap: 4px 22px; }
-.foot-links a, .foot-links button {
-  padding: 8px 0; border: 0; background: none; color: var(--mute); font: 500 13.5px var(--body); text-decoration: none; cursor: pointer;
-}
-.foot-links a:hover, .foot-links button:hover { color: var(--paper); opacity: 1; }
-.site-foot .word {
-  margin: 18px -4px 0; font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 14.2cqi; line-height: 0.8;
-  letter-spacing: -0.03em; text-transform: uppercase; white-space: nowrap;
-  background: linear-gradient(180deg, var(--orange) 10%, #7A1A05 95%); -webkit-background-clip: text; background-clip: text; color: transparent;
-}
-.gift-carousel {
-  display: flex; align-items: center; gap: 4px; margin: -6px -16px -20px; padding: 8px calc(50% - 31%) 30px;
-  overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
-}
-.gift-carousel::-webkit-scrollbar { display: none; }
-.gift-carousel > .home-gift {
-  position: static; flex: 0 0 62%; width: auto; display: flex; flex-direction: column; align-items: center; gap: 10px;
-  border-radius: 34px; box-shadow: none; text-decoration: none; color: var(--paper); scroll-snap-align: center;
-  opacity: 0.4; transform: scale(0.8); transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.gift-carousel > .home-gift.on { opacity: 1; transform: scale(1); }
-.gift-carousel > .home-gift:hover { opacity: 1; }
-.home-gift .mini { width: 100%; pointer-events: none; }
-.home-gift .stage-wrap { border: 0; }
-.home-gift > span { font-weight: 700; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mute); }
-.home-gift.on > span { color: var(--paper); }
 
 /* ==================== Login and account ==================== */
 .auth-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; margin-top: 4vh; }
@@ -1006,20 +951,6 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .hg-done .hg-hint { opacity: 0; }
 
 /* ---------- The UI revision (2026-12-03) ---------- */
-/* A guest's home: "Log in" where the avatar would be */
-.login-pill { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; background: var(--paper); color: var(--ink); font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; }
-.login-pill:active { transform: scale(0.96); }
-/* One screen per part (2026-12-03): the hero fills the first screen under the bar, Quick start the next one;
-   the scroll snaps gently to each part and a hint at the hero's foot points down to the templates. */
-:root:has(.home-hero) { scroll-snap-type: y proximity; }
-.home-hero { min-height: calc(100svh - var(--hero-top, 84px)); justify-content: center; position: relative; padding-bottom: 64px; box-sizing: border-box; }
-#quickSec { min-height: calc(100svh - var(--bar, 60px)); justify-content: flex-start; padding-top: 28px; scroll-snap-align: start; scroll-margin-top: var(--bar, 60px); box-sizing: border-box; }
-#giftsSec { scroll-snap-align: start; }
-.scroll-hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 14px; border: 0; background: none; color: var(--paper); opacity: 0.8; cursor: pointer; font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; }
-.scroll-hint i { width: 14px; height: 14px; border-right: 3px solid var(--orange); border-bottom: 3px solid var(--orange); transform: rotate(45deg); animation: vg-hint 1.6s ease-in-out infinite; }
-.scroll-hint:hover { opacity: 1; }
-@keyframes vg-hint { 0%, 100% { translate: 0 0; } 50% { translate: 0 6px; } }
-@media (prefers-reduced-motion: reduce) { .scroll-hint i { animation: none; } }
 /* Make a gift in two groups: on a phone the wrappers vanish and the steps keep their order 1, 2, 3 */
 .make-cols { display: flex; flex-direction: column; gap: 20px; }
 .make-side { display: contents; }
@@ -1035,18 +966,7 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
   .app::before { display: none; }
   .app:has(> [data-screen="decorate"]:not([hidden])) { height: auto; }
   /* /new's two columns come back from 900 */
-  .app > section[data-screen="who"] { max-width: none; }
-  /* home: the words on the left, the 3D gift on the right; the quick starts all in one row */
-  .home-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto; column-gap: 56px; align-content: center; align-items: center; text-align: left; }
-  .home-hero .hero-gift-host { grid-column: 2; grid-row: 1 / span 3; }
-  .home-hero h1 { grid-column: 1; grid-row: 1; align-self: end; max-width: 12ch; margin: 0; font-size: clamp(48px, 5.2vw, 76px); }
-  .home-hero .lead { grid-column: 1; grid-row: 2; margin: 18px 0 26px; font-size: 18px; }
-  .home-actions { grid-column: 1; grid-row: 3; align-self: start; justify-content: flex-start; max-width: 440px; }
-  .gift-carousel { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; overflow: visible; margin-inline: 0; padding: 0; }
-  .gift-carousel > .home-gift { width: auto; min-width: 0; flex: none; transform: none; opacity: 1; }
-  .gift-carousel > .home-gift > span { color: var(--paper); }
-  .gift-carousel > .home-gift:hover { transform: translateY(-4px); }
-  .site-foot { margin: auto -40px 0; padding-inline: 40px; }
+  .app > section[data-screen="who"]:not([hidden]) { max-width: none; }
   /* make a gift: the gift big on the left, the questions on the right */
   .make-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 56px; row-gap: 24px; align-items: start; }
   .make-look { grid-column: 1; grid-row: 1 / span 2; position: sticky; top: 16px; }
@@ -1088,3 +1008,12 @@ html[data-vt] .app > section { animation: none; } /* the screens' slide-up must 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* /new receives the gift tapped on home (2026-12-04): the carousel centres its gift exactly, and the picture that flew in
+   lands in that spot (#kindLanding, filled by vt.js) until /new's own gift has drawn. */
+.make-look { position: relative; container-type: inline-size; --kind-w: min(62cqi, 320px); --kind-bleed: 16px; }
+.occ-row { min-height: 88px; }
+.kind-landing { position: absolute; z-index: 3; left: 50%; translate: -50% 0; width: var(--kind-w); aspect-ratio: 39 / 34; pointer-events: none; transition: opacity 0.45s ease; }
+.kind-landing img { width: 100%; height: 100%; object-fit: contain; }
+.kind-landing.gone { opacity: 0; }
+@media (min-width: 900px) { .make-look { --kind-bleed: 0px; } }

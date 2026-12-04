@@ -160,6 +160,17 @@ export function loginBox({ onDone }) {
   return box;
 }
 
+// The log-in pop-up (home, 2026-12-04): a sheet on a phone, a dialog on a laptop. `why` says what is waiting.
+export function openLoginSheet({ why = '', onDone }) {
+  const close = h('button', { type: 'button', class: 'icon-btn login-x', 'aria-label': 'Close', onclick: closeSheet, html: icon.x(14) });
+  openSheet({ content: h('div', { class: 'login-sheet' }, close,
+    h('div', { class: 'auth-emoji', 'aria-hidden': 'true' }, '🎁'),
+    h('h2', {}, 'Log in'),
+    h('p', { class: 'lead' }, 'Make a gift, or open one you received.'),
+    why && h('p', { class: 'login-why' }, why),
+    loginBox({ onDone: async (user) => { closeSheet(); await onDone(user); } })) });
+}
+
 // One row of "Your gifts" ({ slug, key, recipient, occasion, createdAt? }): opens its dashboard; × deletes the
 // whole gift (every message and recording) with its manage key, then onDeleted(g).
 export function giftItem(g, onDeleted) {

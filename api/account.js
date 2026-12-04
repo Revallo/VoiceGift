@@ -48,7 +48,10 @@ async function giftsAndStatsOf(user) {
       occasion: g.occasion,
       createdAt: g.createdAt,
       count: sent.length,
-      editedCount: edited.length
+      editedCount: edited.length,
+      cake: g.cake || null,
+      customTitle: g.customTitle || '',
+      thanked: Boolean(g.thanks)
     };
   }));
   const sorted = gifts.filter(Boolean).sort((a, b) => b.createdAt.localeCompare(a.createdAt));

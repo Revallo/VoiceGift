@@ -138,9 +138,10 @@ let organizerBack = ''; // came from the gift's own page: done goes straight bac
 async function load() {
   const user = await requireLogin(); // friends log in, then their name is already filled in
   if (!user) return;
-  // straight from "Create gift" (create.js showReady): the gift is known already, and this page is its "Gift ready"
+  // straight from "Create gift" (create.js showReady): the gift is known already, and this page is its "Gift ready".
+  // The note stays until they reach the gift's page (manage.js removes it), so a reload here is still "Gift ready".
   let fresh = null;
-  try { fresh = JSON.parse(sessionStorage.getItem(`vg-new:${slug}`) || 'null'); sessionStorage.removeItem(`vg-new:${slug}`); } catch { /* private mode */ }
+  try { fresh = JSON.parse(sessionStorage.getItem(`vg-new:${slug}`) || 'null'); } catch { /* private mode */ }
   if (fresh) gift = { ...fresh, slug };
   else try {
     const data = await api(`/api/gift?slug=${encodeURIComponent(slug)}`);
@@ -176,13 +177,16 @@ async function load() {
     $$('.top-bar a.icon-btn[href="/"]').forEach((a) => { a.href = back; a.setAttribute('aria-label', 'Back to your gift'); });
     const own = $('[data-screen="done"] a.btn[href="/new"]');
     if (own) { own.href = back; own.textContent = 'Back to your gift'; }
-    if (gift.organizer) $('#name').value = gift.organizer; // the "From" they gave the gift
   }
   if (fresh && organizerBack) { // "Gift ready": the tick and the mic, or skip to inviting
     $('#invitedBy').textContent = 'Gift ready';
     $('#invitedBy').style.textTransform = '';
     $('#inviteTitle').replaceChildren('Add your ', h('em', {}, 'voice'));
-    $('#name').closest('.pill-field').hidden = true; // they typed "From" a moment ago
+    // Their voice carries the "From" they typed a moment ago. The box is hidden only when that is their own account's
+    // name; another From ("Kelas 9B", "Mama") shows in the box, so they can put their own name on their voice.
+    // (Only here: on "Record yours" later the person may be a co-organizer, so the box keeps the account's name.)
+    if (gift.organizer) $('#name').value = gift.organizer;
+    $('#name').closest('.pill-field').hidden = $('#name').value.trim() === user.name.trim();
     $('#skipLink').href = organizerBack;
     $('#skipFold').hidden = false;
     // the arrow is the plain way out (the gift's page); Skip is the one that opens Invite

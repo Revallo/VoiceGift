@@ -134,10 +134,10 @@ export default route({
     await updateMessage(path, msg);
     // their voice is in: the invite to record leaves their home (never at the cost of the save)
     if (msg.userId) await dismissInbox(msg.userId, 'invite', body.slug).catch(() => {});
-    // the organizer hears of a new voice (not of their own)
-    const gift = first && (await loadGift(body.slug));
-    if (gift?.ownerId && gift.ownerId !== msg.userId) {
-      await notify(gift.ownerId, { title: `A new voice for ${gift.recipient}`, body: `${msg.sender} added their voice.`, url: '/#gifts' });
+    // the organizer hears of a new voice (not of their own); like the line above, never at the cost of the save
+    if (first) {
+      await loadGift(body.slug).then((gift) => gift.ownerId && gift.ownerId !== msg.userId &&
+        notify(gift.ownerId, { title: `A new voice for ${gift.recipient}`, body: `${msg.sender} added their voice.`, url: '/#gifts' })).catch((e) => console.error(e));
     }
     send(res, 200, { ok: true, edited: msg.edited, corrections: msg.corrections });
   },

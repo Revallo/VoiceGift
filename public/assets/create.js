@@ -627,6 +627,7 @@ async function saveGift() {
   btn.disabled = true;
   label.textContent = state.created ? 'Saving…' : 'Creating…';
   err.hidden = true;
+  let leaving = false; // the gift is saved and the next page is loading: the button stays off until this page is gone
   try {
     const recTrim = $('#recipient').value.trim();
     if (!state.nameTouched) $('#cakeName').value = t.decorate.name(recTrim);
@@ -644,6 +645,7 @@ async function saveGift() {
       state.created = await api('/api/gifts', { method: 'POST', json: body }); // listed on the account page
     }
     // editing: back to the gift's page. New: the friends' page as "Gift ready" (showReady), then the gift's page.
+    leaving = true; // a second tap now would save again and send them to another page (2026-12-05)
     if (editing) return location.replace(`/m/${state.created.slug}?k=${state.created.manageKey}`);
     return showReady(body);
   } catch (e) {
@@ -652,9 +654,11 @@ async function saveGift() {
     err.hidden = false;
     if (state.created && $('[data-screen="decorate"]:not([hidden])')) toast(e.message);
   } finally {
-    saving = false;
-    btn.disabled = false;
-    label.textContent = was;
+    if (!leaving) {
+      saving = false;
+      btn.disabled = false;
+      label.textContent = was;
+    }
   }
 }
 

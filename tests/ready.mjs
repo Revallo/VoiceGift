@@ -11,7 +11,7 @@ const errors = [];
 const run = Date.now().toString(36);
 const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
 
-async function made(viewport) {
+async function made(viewport, from) {
   const ctx = await browser.newContext({ viewport, permissions: ['microphone'] });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push(`page error: ${e.message}`));
@@ -22,6 +22,7 @@ async function made(viewport) {
   await p.click('#devLoginBtn');
   await p.waitForSelector('#recipient');
   await p.fill('#recipient', 'Mama');
+  if (from) await p.fill('#organizer', from);
   await p.click('#createBtn');
   await p.waitForURL(/\/g\/[^/?]+$/, { timeout: 15000 });
   await p.waitForSelector('#skipFold:not([hidden])');
@@ -41,6 +42,9 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
   const skip = await p.getAttribute('#skipLink', 'href');
   if (!new RegExp(`^/m/${slug}\\?k=.+&open=invite$`).test(skip)) errors.push(`${at}: Skip goes to ${skip}`);
   if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) errors.push(`${at}: the page scrolls sideways`);
+  await p.reload(); // a reload keeps Gift ready (the note lives until the gift's page opens)
+  await p.waitForSelector('#skipFold:not([hidden])');
+  if ((await p.textContent('#invitedBy')) !== 'Gift ready') errors.push(`${at}: after a reload the capsule says "${await p.textContent('#invitedBy')}"`);
 
   // the mic records in place: same address, the tick and Skip fold away, the time runs
   await p.check('#consent');
@@ -64,7 +68,9 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
   if ((await stage(p).catch(() => null)) !== null) errors.push(`${at}: still on the friends' page after Add to the gift`);
 
   // Skip from a second new gift: the gift's page, Invite open, no voice
-  const q = await made(viewport);
+  // its From is a group, not the organizer: the name box shows, so their voice is not named after the group
+  const q = await made(viewport, 'Keluarga Besar');
+  if (!(await q.isVisible('#name')) || (await q.inputValue('#name')) !== 'Keluarga Besar') errors.push(`${at}: a From that is not the account's name: the name box should show it`);
   await q.click('#skipLink');
   await q.waitForURL(/\/m\/.+\?k=/, { timeout: 15000 });
   await q.waitForSelector('#invitePanel:not([hidden])', { timeout: 15000 });

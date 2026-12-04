@@ -19,7 +19,8 @@ export function personRow(p, i, action) {
 }
 
 // The box to type a @username or a Gmail into. `onSubmit(who)` does the work (add, invite, send) and may throw:
-// its message shows under the box. What was typed is never changed (no capitals forced on it).
+// its message shows under the box. It empties the box unless it returns false. What was typed is never changed (no
+// capitals forced on it).
 export function whoBox({ label = 'Add', onSubmit }) {
   const input = h('input', { class: 'input', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', inputmode: 'email',
     placeholder: 'username or Gmail', 'aria-label': 'Username or Gmail' });
@@ -32,8 +33,7 @@ export function whoBox({ label = 'Add', onSubmit }) {
     btn.disabled = true;
     err.hidden = true;
     try {
-      await onSubmit(who);
-      input.value = '';
+      if ((await onSubmit(who)) !== false) input.value = ''; // false = nothing was done (a cancelled confirm): keep it
     } catch (ex) {
       err.textContent = ex.message;
       err.hidden = false;

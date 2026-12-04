@@ -27,12 +27,32 @@ export function me() {
     current = Promise.resolve(was);
     fresh.then((user) => {
       remember(user);
+      checkPush(user);
       if (!user || user.email !== was.email) location.reload();
     }).catch(() => {}); // offline: keep what we had
     return current;
   }
-  current = fresh.then((user) => { remember(user); return user; }).catch(() => { current = null; return null; });
+  current = fresh.then((user) => { remember(user); checkPush(user); return user; }).catch(() => { current = null; return null; });
   return current;
+}
+
+// Notifications belong to an account, but the subscription belongs to the browser. push.js notes whose it is (the
+// account's createdAt: it never changes and says nothing about them). When the server names someone else here, or
+// nobody (a session that ran out), the subscription ends: its address dies at the push service, and the server drops
+// it on its next send. Without this, one person's notifications showed on a phone now used by another (2026-12-05).
+export const PUSH_FOR = 'vg-push-for';
+async function dropBrowserPush() {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    const sub = await reg?.pushManager?.getSubscription();
+    await sub?.unsubscribe();
+    localStorage.removeItem(PUSH_FOR);
+  } catch { /* no service worker here: nothing to turn off */ }
+}
+function checkPush(user) {
+  let owner = null;
+  try { owner = localStorage.getItem(PUSH_FOR); } catch { /* private mode */ }
+  return owner && owner !== user?.createdAt ? dropBrowserPush() : undefined;
 }
 
 // Pages that need an account: a logged-out visitor goes to log in and comes straight back here.
@@ -54,16 +74,15 @@ export async function logOut() {
   forgetMe();
 }
 
-// This browser's notifications belong to the account that is leaving: without this, the next person to log in on a
-// shared browser would keep getting them (push.js turns them on again for whoever asks).
+// This browser's notifications belong to the account that is leaving: the server forgets the address while the
+// session still stands, then the subscription ends (push.js turns them on again for whoever asks).
 async function pushGone() {
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
     const sub = await reg?.pushManager?.getSubscription();
-    if (!sub) return;
-    await api('/api/account', { method: 'POST', json: { action: 'push-off', endpoint: sub.endpoint } }).catch(() => {});
-    await sub.unsubscribe();
+    if (sub) await api('/api/account', { method: 'POST', json: { action: 'push-off', endpoint: sub.endpoint } }).catch(() => {});
   } catch { /* no service worker here: nothing to turn off */ }
+  await dropBrowserPush();
 }
 
 // Gifts this browser made before it had an account (the home page's "Your gifts") move into the account.
@@ -110,6 +129,7 @@ export function loginBox({ onDone }) {
       const { user } = await api('/api/account', { method: 'POST', json });
       current = Promise.resolve(user);
       remember(user);
+      await checkPush(user); // notifications another account turned on in this browser stop here
       await claimDeviceGifts();
       await onDone(user);
     } catch (e) {

@@ -196,8 +196,12 @@ check(r.status === 200 && !r.body.invited?.length && !r.body.failed?.length && r
 r = await manage({ action: 'send-to', to: newEmail }, ayu);
 check(r.status === 200 && r.body.sentTo?.pending === true && r.body.sentTo.email === newEmail, `send-to a new Gmail waits: ${r.status} ${r.text}`);
 check(!(await itemsFor(eko, 'gift')).length, 'sent to the new Gmail: it left Eko\'s home');
-m = await call(`/api/manage?slug=${slug}&key=${manageKey}`);
-check(m.body?.status?.sentTo?.pending === true && m.body.status.sentTo.email === newEmail, `status.sentTo says who it waits for: ${JSON.stringify(m.body?.status)}`);
+m = await call(`/api/manage?slug=${slug}&key=${manageKey}`, { cookie: ayu.cookie });
+check(m.body?.status?.sentTo?.pending === true && m.body.status.sentTo.email === newEmail && m.body.invitedPending?.join() === newEmail, `the gift's owner sees who it waits for: ${JSON.stringify([m.body?.status, m.body?.invitedPending])}`);
+m = await call(`/api/manage?slug=${slug}&key=${manageKey}`); // the key alone (a co-organizer's link): the address is masked
+check(m.body?.status?.sentTo?.pending === true && !m.text.includes(newEmail) && m.body.status.sentTo.email.startsWith('ne•••@') && m.body.invitedPending?.[0]?.startsWith('ne•••@'), `the key alone never shows a typed Gmail whole: ${JSON.stringify([m.body?.status, m.body?.invitedPending])}`);
+r = await manage({ action: 'invite', to: [newEmail] }, ayu); // inviting the same waiting Gmail again still answers "waiting"
+check(r.status === 200 && r.body.waiting?.join() === newEmail && !r.body.failed?.length, `a second invite to a waiting Gmail: ${r.status} ${r.text}`);
 check(!(await call(`/api/gift?slug=${slug}`)).text.includes(newEmail), 'GET /api/gift never shows the waiting email');
 check((await manage({ action: 'update-delivery', verifyPin: '5678' }, ayu)).status === 200, 'a new PIN while it waits');
 check((await manage({ action: 'send-to', to: `nobody_${stamp}` }, ayu)).status === 404, 'an unknown username still fails');

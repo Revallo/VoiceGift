@@ -13,6 +13,8 @@ const params = new URLSearchParams(location.search);
 const key = params.get('k') || '';
 // ?open=invite (right after making the gift or adding your voice) opens the Invite sheet once; ?added=1 says your voice is in
 const arrive = { open: params.get('open'), added: params.get('added') === '1' };
+// they reached the gift's page: the friends' page is no longer its "Gift ready" (record.js reads this note)
+try { sessionStorage.removeItem(`vg-new:${slug}`); } catch { /* private mode */ }
 if (arrive.open || arrive.added) history.replaceState(null, '', `${location.pathname}?k=${encodeURIComponent(key)}`);
 
 let current = null; // { gift, openKey }
@@ -212,7 +214,7 @@ async function drawInApp(name, status, voices, data) {
   };
   showSent(status.sentTo);
   drawSendChips();
-  $('#sendWho').replaceChildren(whoBox({ label: 'Send', onSubmit: async (who) => { await send(who, who); } }));
+  $('#sendWho').replaceChildren(whoBox({ label: 'Send', onSubmit: async (who) => Boolean(await send(who, who)) })); // false (they said Cancel) keeps what was typed
 }
 
 // Change the PIN: exactly 4 digits.

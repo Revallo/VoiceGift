@@ -34,8 +34,8 @@ try {
     await home(p);
     check(!(await p.textContent('body')).includes('No app to install'), 'the "No app to install" line is still there');
     check(norm(await p.innerText('#heroEyebrow')) === norm('Birthdays · Weddings · Lebaran'), `guest eyebrow on a phone: ${await p.innerText('#heroEyebrow')}`);
-    check((await p.textContent('#heroSec h1')).replace(/\s+/g, ' ').trim() === 'Your friends’ voices, one gift', 'hero title');
-    check((await p.$eval('#heroSec h1 em', (e) => getComputedStyle(e).color)) === 'rgb(255, 90, 31)', '"one gift" is not orange');
+    check((await p.textContent('#heroSec h1')).replace(/\s+/g, ' ').trim() === 'The gift your closest one can hear', 'hero title');
+    check((await p.$eval('#heroSec h1 em', (e) => getComputedStyle(e).color)) === 'rgb(255, 90, 31)', '"can hear" is not orange');
     check((await p.$$eval('#howSec .how-step h3', (e) => e.map((x) => x.textContent).join('|'))) === 'Make a gift|Friends record|It opens at once', 'How it works steps');
     check(await visible(p, '#loginChip') && !(await visible(p, '#meChip')), 'guest chips');
     check((await p.$eval('.home-bar', (e) => getComputedStyle(e).position)) === 'fixed', 'the home bar is not fixed');

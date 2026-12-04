@@ -28,15 +28,17 @@ try {
     check(!(await visible(p, '#giftsSec')), 'guest: Your gifts shows');
     check(!(await p.$('#giftsNew')), 'home: the + next to Your gifts is still there');
     check(!(await p.evaluate(() => [...document.querySelectorAll('.site-foot a')].some((a) => /profile/i.test(a.textContent)))), 'home: the footer still links Profile');
+    // a guest's Make a gift and templates open the log-in pop-up (2026-12-04), the address stays /
     await p.click('#makeGift');
-    await p.waitForURL(/\/login/);
-    check(new URL(p.url()).search === '?next=%2Fnew', `guest: Make a gift went to ${p.url()}`);
-    await p.goto(`${BASE}/`);
-    await p.waitForSelector('#giftCarousel a');
-    const href = await p.$eval('#giftCarousel a', (a) => a.getAttribute('data-href') || a.getAttribute('href'));
+    await p.waitForSelector('.bottom-sheet .login-sheet');
+    check((await p.textContent('.login-sheet .login-why')) === 'Log in to make your gift.', 'guest: Make a gift has no reason line');
+    check(new URL(p.url()).pathname === '/', `guest: Make a gift went to ${p.url()}`);
+    await p.keyboard.press('Escape');
+    await p.waitForTimeout(400);
     await p.$eval('#giftCarousel a', (a) => a.click());
-    await p.waitForURL(/\/login/);
-    check(new URL(p.url()).searchParams.get('next') === href.replace(/^.*?(\/new)/, '$1'), `guest: a template went to ${p.url()} (wanted next=${href})`);
+    await p.waitForSelector('.bottom-sheet .login-sheet');
+    check(/Log in to start the/.test(await p.textContent('.login-sheet .login-why')), 'guest: a template has no reason line');
+    check(new URL(p.url()).pathname === '/', `guest: a template went to ${p.url()}`);
     await c.close();
   }
   {
@@ -61,8 +63,9 @@ try {
     await p.click('#scrollHint').catch(() => {});
     await p.waitForTimeout(1200);
     const bar = await p.$eval('.home-bar', (e) => e.getBoundingClientRect().height);
-    const after = await p.$eval('#quickSec', (e) => e.getBoundingClientRect().top);
-    check(after >= -2 && after <= bar + 6, `${w}x${hgt}: the hint did not bring Quick start up (top ${Math.round(after)}, bar ${Math.round(bar)})`);
+    // a guest's hint brings How it works up (2026-12-04), the next part after the hero
+    const after = await p.$eval('#howSec', (e) => e.getBoundingClientRect().top);
+    check(after >= -2 && after <= bar + 6, `${w}x${hgt}: the hint did not bring How it works up (top ${Math.round(after)}, bar ${Math.round(bar)})`);
     const quickH = await p.$eval('#quickSec', (e) => e.getBoundingClientRect().height);
     check(quickH >= hgt - bar - 2, `${w}x${hgt}: Quick start is shorter than a screen (${Math.round(quickH)})`);
     await c.close();

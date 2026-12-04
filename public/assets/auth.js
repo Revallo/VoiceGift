@@ -2,7 +2,7 @@
 // needs an account), and the rows of "Your gifts". Logging in is "Continue with Google" only.
 // Google blocks its login inside apps' own browsers (Instagram, Line, Facebook…: "Error 403: disallowed_useragent"),
 // so there the button is replaced by a hint to open the page in Chrome or Safari. WhatsApp opens a real browser.
-import { h, api, icon, toast, fmtAgo, initials, redirect } from './common.js';
+import { h, api, icon, toast, fmtAgo, initials, redirect, openSheet, closeSheet } from './common.js';
 import { theme } from './themes.js';
 
 let current, account;

@@ -7,8 +7,8 @@ import { route, send, query, rawBody, jsonBody, cleanText, HttpError } from '../
 import { loadGift, loadMessages, createMessage, findMessage, updateMessage, deleteMessage, analyzeWav, CONSENT_VERSION, isSlug, cleanMood, cleanCandle, MAX_RECORDING_SEC } from '../lib/gifts.js';
 import { transcribe, asrProvider, evenWords, computeCorrections, syncCorrection } from '../lib/asr.js';
 import { requireUser } from '../lib/accounts.js';
-import { LIMITS, countRecording, countLive, countLivePiece } from '../lib/limits.js';
-import { twmConfigured, twmLiveUrl, twmTaskText, twmPiece } from '../lib/twm-asr.js';
+import { LIMITS, countRecording, countLive } from '../lib/limits.js';
+import { twmConfigured, twmLiveUrl, twmTaskText } from '../lib/twm-asr.js';
 import { cleanFlower, cleanLantern, cleanDish, cleanItem } from '../lib/gifts.js';
 
 async function authorized(body) {
@@ -34,19 +34,6 @@ export default route({
     const user = await requireUser(req, 'Please log in to record your message.');
     const q = query(req);
     const gift = await loadGift(q.slug);
-    if (q.live === 'check') return send(res, 200, { on: asrProvider === 'twm' && twmConfigured() }); // can live words come?
-    if (q.live === 'piece') {
-      // Live words, one phrase at a time (assets/live-chunks.js): the page cuts the voice at each pause and sends the piece;
-      // TWM's words for it come back while the friend is still speaking. Nothing is stored; the whole voice is recognised at upload.
-      if (q.consent !== '1') throw new HttpError(400, 'Please allow saving your voice first.');
-      if (asrProvider !== 'twm' || !twmConfigured()) return send(res, 200, { text: '', off: true });
-      await countLivePiece(user.id);
-      const piece = await rawBody(req);
-      const info = analyzeWav(piece);
-      if (!info || info.durationSec > 15) throw new HttpError(400, 'That piece could not be read.');
-      try { return send(res, 200, { text: (await twmPiece(piece, `vg-${gift.slug}-piece`)).text || '' }); }
-      catch (e) { console.error(e); return send(res, 200, { text: '', error: 'Live words are not available right now.' }); }
-    }
     if (q.live === '1') {
       // Live words: only the stream's URL with its ticket goes to the page, never TWM's login or token.
       if (q.consent !== '1') throw new HttpError(400, 'Please allow saving your voice first.');

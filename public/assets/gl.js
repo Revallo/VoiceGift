@@ -134,6 +134,7 @@ export function attach3d(api, opts, loadModel) {
   Object.assign(out.style, { width: `${W}px`, height: `${H}px` });
   const body = stage.querySelector('.scenebody');
   stage.insertBefore(out, body);
+  wrap.classList.add('gl-pending');
   const g2 = out.getContext('2d');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -188,7 +189,10 @@ export function attach3d(api, opts, loadModel) {
       if (el.style.left !== left) el.style.left = left;
       if (el.style.top !== top) el.style.top = top;
     });
-    if (!wrap.classList.contains('gl-on')) wrap.classList.add('gl-on');
+    if (!wrap.classList.contains('gl-on')) {
+      wrap.classList.remove('gl-pending');
+      wrap.classList.add('gl-on');
+    }
   }
 
   // wrap the 2D API so every change reaches the model too
@@ -249,12 +253,12 @@ export function attach3d(api, opts, loadModel) {
       gifts.add(gift);
       gift.dirty = true;
       wake();
-    }).catch(() => { out.remove(); }); // no 3D: the 2D scene stays as it is
+    }).catch(() => { wrap.classList.remove('gl-pending'); out.remove(); }); // no 3D: the 2D scene stays as it is
   }
   const io = new IntersectionObserver((e) => {
     onScreen = e[0].isIntersecting;
     if (onScreen) { start(); gift.dirty = true; wake(); }
-  }, { rootMargin: '240px' });
+  }, { rootMargin: '600px' });
   io.observe(wrap);
   if (globalThis.__glPreview) start();
   new ResizeObserver(() => { gift.dirty = true; wake(); }).observe(wrap);

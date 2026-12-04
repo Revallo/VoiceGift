@@ -59,6 +59,12 @@ try {
   await p.waitForURL('**/new'); await arrived(p);
   check(await last(p) === 'fwd', `5: vtLast ${await last(p)}`);
   check(Math.abs(await pct(p, '--vt-x') - 50) <= 1 && Math.abs(await pct(p, '--vt-y') - 50) <= 1, `5: origin ${await pct(p, '--vt-x')}, ${await pct(p, '--vt-y')}`);
+  // 5b. a tap that goes nowhere, then the keyboard within 2 s: the circle still starts in the middle
+  await p.goBack(); await p.waitForURL((u) => u.pathname === '/'); await arrived(p); await settle(p);
+  await p.mouse.click(5, 300);
+  await p.focus('#makeGift'); await p.keyboard.press('Enter');
+  await p.waitForURL('**/new'); await settle(p);
+  check(Math.abs(await pct(p, '--vt-x') - 50) <= 1, `5b: after a stray tap --vt-x ${await pct(p, '--vt-x')}`);
   await c.close();
 
   // 6. a guest bounced to the login page: no transition

@@ -18,25 +18,34 @@
   // Where the last tap was, and what the page that is leaving wants to carry (`vgLeave`, called just before it navigates).
   let tap = null, leave = {};
   addEventListener('pointerdown', (e) => { tap = { x: e.clientX / innerWidth, y: e.clientY / innerHeight, t: Date.now() }; }, true);
+  addEventListener('keydown', () => { tap = null; }, true); // a keyboard navigation starts in the middle
   window.vgLeave = (info) => { leave = info || {}; };
 
   // A top-bar back link goes back in history when it leads to the page you came from, so that page closes over this one.
   addEventListener('click', (e) => {
     const a = e.target.closest?.('.top-bar a[data-icon="back"]');
     if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || history.length < 2) return;
+    const key = (u) => u.origin + u.pathname + u.search; // the hash is ignored
     let from;
     try { from = new URL(document.referrer); } catch { return; }
-    if (from.origin !== location.origin || from.pathname !== new URL(a.href, location.href).pathname) return;
+    if (key(from) !== key(new URL(a.href, location.href))) return;
+    // The entry before this one must really be that page (a replace() in between would make history.back() land elsewhere).
+    if (window.navigation?.currentEntry) {
+      const prev = navigation.entries()[navigation.currentEntry.index - 1];
+      if (!prev?.url || key(new URL(prev.url)) !== key(from)) return;
+    }
     e.preventDefault();
     set('vg-vt-back', '1');
     history.back();
+    // If this page is still here a moment later, going back did not work: follow the link.
+    setTimeout(() => { set('vg-vt-back', null); location.href = a.href; }, 300);
   });
 
   addEventListener('pageswap', (e) => {
     const vt = e.viewTransition;
     if (get('vg-vt-skip') || get('vg-vt-off')) return vt?.skipTransition(); // the skip flag stays for the next page
     if (!vt) return;
-    const t = leave.x != null ? leave : tap && Date.now() - tap.t < 10000 ? tap : { x: 0.5, y: 0.5 };
+    const t = leave.x != null ? leave : tap && Date.now() - tap.t < 1500 ? tap : { x: 0.5, y: 0.5 };
     const back = e.activation?.navigationType === 'traverse' || get('vg-vt-back');
     let gift = back ? get('vg-vt-carry') : leave.gift;
     if (!back) set('vg-vt-carry', null);
@@ -58,6 +67,7 @@
     root.style.setProperty('--vt-y', (info.y ?? 0.5) * 100 + '%');
     let flew = null;
     if (info.gift && back) {
+      set('vg-vt-carry', null);
       flew = giftEl(info.gift);
       if (flew) flew.style.viewTransitionName = 'picked-gift';
     } else if (info.gift) {

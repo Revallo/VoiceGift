@@ -15,7 +15,7 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 
 /* ---------- the header: the capsule, fixed, floating ---------- */
 .home-bar {
-  position: fixed; z-index: 40; top: var(--bar-top); left: 50%; translate: -50% 0;
+  position: fixed; z-index: 40; top: var(--bar-top); left: 50%; translate: -50% 0; margin: 0;
   width: min(calc(100% - 2 * (var(--gutter) - 12px)), calc(var(--content) + 24px));
   display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding: 0 var(--s2) 0 var(--s3);
 }
@@ -76,7 +76,7 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 .home-hero { padding-bottom: var(--s8); }
 .hero-grid { display: flex; flex-direction: column; }
 .hero-text { display: contents; }
-.hero-art { order: 1; position: relative; align-self: center; width: 100%; margin: calc(-1 * var(--s7)) 0 calc(-1 * var(--s2)); }
+.hero-art { order: 1; position: relative; align-self: center; width: 100%; margin: calc(-1 * var(--s5)) 0 calc(-1 * var(--s3)); }
 .hero-art .hero-gift { margin: 0 auto; }
 .home-hero .eyebrow { order: 2; margin: var(--s4) 0 var(--s3); }
 .home-hero h1 { order: 3; margin: 0; text-align: left; font-size: var(--t-display); line-height: 0.9; letter-spacing: -0.02em; max-width: 10ch; }
@@ -225,3 +225,19 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 .flip-tag, .mine-chip { font-feature-settings: "tnum"; }
 .flip-back { justify-content: flex-end; padding-bottom: calc(var(--s5) + 44px); }
 .login-sheet h2 { font-size: var(--t-h2); line-height: 0.95; }
+
+/* the hero on a phone: everything on one centre line, under the centred 3D box */
+@media (max-width: 899px) {
+  .home-hero .eyebrow, .home-hero h1, .home-hero .lead { text-align: center; margin-inline: auto; }
+  .home-hero h1 { max-width: 11ch; }
+  .home-hero .lead { max-width: 30ch; }
+}
+/* short phones (e.g. 360×640): a smaller 3D box so the hero and its hint still fit the first screen */
+@media (max-width: 899px) and (max-height: 760px) {
+  .home-hero { padding-top: calc(var(--bar-top) + var(--bar-h) + var(--s2)); }
+  .hero-art .hero-gift-host { zoom: 0.62; }
+  .home-hero h1 { font-size: clamp(32px, 9vw, 44px); }
+  .home-hero .lead { margin-top: var(--s3); }
+  .home-actions { margin-top: var(--s4); }
+}
+@media (max-width: 400px) { .home-actions .btn { padding-inline: var(--s3); gap: 6px; font-size: 14px; } }

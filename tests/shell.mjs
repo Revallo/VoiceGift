@@ -80,7 +80,7 @@ try {
       });
       await p.waitForTimeout(300);
       const s = await p.evaluate(() => { const b = [...document.querySelectorAll('.top-bar')].find((e) => e.getClientRects().length); return { top: b.getBoundingClientRect().top, y: scrollY, cls: document.documentElement.classList.contains('scrolled') }; });
-      check(s.y >= 20 && Math.abs(s.top - 8) <= 1 && s.cls, `manage: after scrolling ${s.y}px the bar top is ${s.top} and scrolled=${s.cls}`);
+      check(s.y >= 20 && Math.abs(s.top - 12) <= 1 && s.cls, `manage: after scrolling ${s.y}px the bar top is ${s.top} and scrolled=${s.cls}`);
     }
     await c.close();
   }

@@ -71,6 +71,7 @@
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px; --s9: 96px;
   --r-md: 16px; --r-lg: 22px; --r-xl: 28px;
   --gutter: 24px; --content: 1180px;
+  --page-pad: 24px; /* every page's side padding: the home's gutter below 900 px, so the logo and text line up on every page */
   --bar-h: 56px; --bar-top: 12px;
   --t-display: clamp(40px, 10.6vw, 56px); --t-h2: clamp(32px, 8.4vw, 42px); --t-h3: 18px;
   --t-lead: 17px; --t-body: 15px; --t-small: 13px; --t-label: 11px;
@@ -78,7 +79,7 @@
 @media (min-width: 900px) {
   :root {
     --gutter: clamp(40px, 5vw, 72px);
-    --bar-h: 60px; --bar-top: 16px;
+    --bar-h: 60px; --bar-top: 16px; --page-pad: 40px;
     --t-display: clamp(64px, 6.2vw, 100px); --t-h2: clamp(48px, 4.6vw, 72px); --t-h3: 20px;
     --t-lead: 19px; --t-body: 16px;
   }
@@ -437,7 +438,7 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 /* The gift in the middle, the kinds before and after peeking in at the edges: it can be swiped */
 [data-screen="decorate"] .stage-showcase.decor-kinds {
   --cw: min(74%, 38dvh); position: relative; display: flex; justify-content: center; align-items: center;
-  margin-inline: -16px; overflow: hidden; padding: 4px 0 10px;
+  margin-inline: calc(-1 * var(--page-pad)); overflow: hidden; padding: 4px 0 10px;
 }
 #decorCake { width: var(--cw); }
 .kind-peek {
@@ -460,7 +461,7 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .icon-btn:disabled { opacity: 0.35; cursor: default; }
 
 .tool-tabs {
-  display: flex; gap: 4px; margin: 0 -16px; padding: 4px 16px; overflow-x: auto; scrollbar-width: none; flex-shrink: 0;
+  display: flex; gap: 4px; margin: 0 calc(-1 * var(--page-pad)); padding: 4px var(--page-pad); overflow-x: auto; scrollbar-width: none; flex-shrink: 0;
   overscroll-behavior-x: contain;
 }
 .tool-tabs::-webkit-scrollbar { display: none; }
@@ -631,7 +632,7 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .friend-block { margin-top: 22px; scroll-margin-top: 12px; }
 .friend-block.surface { padding: 18px 16px; border-radius: 24px; gap: 18px; }
 .friend-block .loading { min-height: 120px; }
-.friend-block .pick-row { margin-inline: -16px; }
+.friend-block .pick-row { margin-inline: calc(-1 * var(--page-pad)); }
 .check-head { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
 .check-head .display { font-size: 22px; margin: 0; }
 .record-page .friend-block .seen-label { margin: 0; color: var(--mute); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; overflow-wrap: anywhere; }
@@ -708,7 +709,7 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .twist-pane { display: flex; flex-direction: column; gap: 10px; }
 .twist-pane .stack { gap: 10px !important; }
 .twist .pick-label { margin-top: 4px; }
-.pick-row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 4px 16px 8px; }
+.pick-row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--page-pad)); padding: 4px var(--page-pad) 8px; }
 .pick-row::-webkit-scrollbar { display: none; }
 .twist .pick, .pick-row > .pick {
   flex: 0 0 auto; min-width: 76px; padding: 0; gap: 6px; border: 0 !important; border-radius: 0; background: transparent !important; box-shadow: none;
@@ -996,7 +997,7 @@ html[data-vt] .app > section { animation: none; } /* the screens' slide-up must 
 
 /* /new receives the gift tapped on home (2026-12-04): the carousel centres its gift exactly, and the picture that flew in
    lands in that spot (#kindLanding, filled by vt.js) until /new's own gift has drawn. */
-.make-look { position: relative; container-type: inline-size; --kind-w: min(62cqi, 320px); --kind-bleed: 16px; }
+.make-look { position: relative; container-type: inline-size; --kind-w: min(62cqi, 320px); --kind-bleed: var(--page-pad); }
 .occ-row { min-height: 88px; }
 .kind-landing { position: absolute; z-index: 3; left: 50%; translate: -50% 0; width: var(--kind-w); aspect-ratio: 39 / 34; pointer-events: none; transition: opacity 0.45s ease; }
 .kind-landing img { width: 100%; height: 100%; object-fit: contain; }
@@ -1006,3 +1007,14 @@ html[data-vt] .app > section { animation: none; } /* the screens' slide-up must 
 /* The gift is full (record page, 2026-12-04): this voice will be a little star */
 .full-note { margin: 4px 0 10px; padding: 10px 14px; border-radius: 14px; background: rgba(255, 176, 32, 0.1); box-shadow: inset 0 0 0 1px rgba(255, 176, 32, 0.35); color: var(--paper); font-size: 13px; line-height: 1.4; }
 .full-note[hidden] { display: none; }
+
+/* ---------- One position for the header and the page edge on every page (2026-12-04) ----------
+   The capsule sits --bar-top from the top and 12 px from the side (as on the home); content starts at the gutter. */
+.app { padding: var(--bar-top) var(--page-pad) calc(24px + env(safe-area-inset-bottom)); }
+.top-bar { top: var(--bar-top); margin-inline: -12px; margin-bottom: var(--s2); }
+@media (min-width: 900px) {
+  .app, .reveal-page .app { padding: var(--bar-top) var(--page-pad) 40px; }
+  /* Make a gift: the neighbours fade at the column's edges instead of being cut */
+  .occ-row { -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+  .kind-carousel { -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
+}

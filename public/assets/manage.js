@@ -41,7 +41,7 @@ async function load() {
   // 1. invite friends
   const friends = t.who.many; // friends, or guests at a wedding
   const friend = friendUrl(gift);
-  $('#inviteActSub').textContent = `Share the link with your ${friends}`;
+  $('#inviteActSub').textContent = `Share link with ${friends}`;
   $('#inviteLead').textContent = `Send it to ${friends}. Keep it secret from ${name}!`;
   $('#friendLink').textContent = friend.replace(/^https?:\/\//, '');
   $('#recordAct').href = new URL(friend).pathname; // the friends' page: the organizer records like everyone else

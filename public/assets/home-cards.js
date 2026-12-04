@@ -53,7 +53,7 @@ export function hrefFor(card) {
 export function drawCards(row, dots, { name, onOpen }) {
   row.replaceChildren(...TEMPLATES.map((tp, i) => {
     const o = OCCASIONS[tp.occasion];
-    const mini = h('div', { class: 'mini' });
+    const mini = h('div', { class: 'mini', inert: true });
     const front = h('span', { class: 'flip-face flip-front' },
       h('span', { class: 'flip-art' }, mini),
       h('b', { class: 'flip-label' }, tp.label),

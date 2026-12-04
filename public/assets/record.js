@@ -150,6 +150,7 @@ async function load() {
 // The gift at the top: a small sticker, lit with the voices so far, standing still (no live scene up here).
 function topGift() {
   const host = $('#topGift');
+  host.inert = true;
   host.textContent = '';
   const s = createScene(host, gift);
   s.setCandles(count, { spots: Math.max(1, count) }); // nobody yet: the gift stands unlit

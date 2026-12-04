@@ -209,46 +209,54 @@ export function attach3d(api, opts, loadModel) {
   // item states change through itemStates (classes) and the voice level (--lvl): watch them
   const mo = new MutationObserver(() => { gift.dirty = true; wake(); });
   if (layer) mo.observe(layer, { subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'], childList: true });
-  const io = new IntersectionObserver((e) => { onScreen = e[0].isIntersecting; if (onScreen) { gift.dirty = true; wake(); } }, { rootMargin: '120px' });
+  let started = false;
+  function start() {
+    if (started) return;
+    started = true;
+    Promise.all([engine(), loadModel()]).then(([eng, model]) => {
+      three = eng;
+      const { THREE } = eng;
+      scene = new THREE.Scene();
+      scene.environment = eng.env;
+      root = new THREE.Group();
+      scene.add(root);
+      const key = new THREE.DirectionalLight(0xfff1e0, 4.2);
+      key.position.set(2.4, 5.5, 3.2);
+      key.castShadow = true;
+      key.shadow.mapSize.set(1024, 1024);
+      key.shadow.radius = 5;
+      key.shadow.bias = -0.0004;
+      Object.assign(key.shadow.camera, { left: -2.5, right: 2.5, top: 2.5, bottom: -2.5, near: 1, far: 14 });
+      const fill = new THREE.HemisphereLight(0xffe2c4, 0x1a1210, 1.0);
+      scene.add(key, fill);
+      const ground = new THREE.Mesh(new THREE.CircleGeometry(7, 64), new THREE.ShadowMaterial({ opacity: 0.38 }));
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+      m = model({ THREE, root, scene, opts, tex: eng.tex, lights: { key, fill, ground }, redraw: () => { gift.dirty = true; wake(); } });
+      const view = m.view || { fov: 30, position: [0, 2.4, 5.6], target: [0, 1, 0] };
+      camera = new THREE.PerspectiveCamera(view.fov, W / H, 0.1, 80);
+      camera.position.copy(v(view.position));
+      camera.lookAt(v(view.target));
+      // replay what happened before the model existed, in order
+      for (const [name, args] of pending) {
+        if (name === 'setCandles') anchors = m.items(...args) || [];
+        else if (EVENTS.includes(name)) m.event?.(name, args);
+        else m.set?.(name, args);
+      }
+      pending.length = 0;
+      if (!anchors.length && api.candles?.length) anchors = m.items(api.candles.length, {}) || [];
+      gifts.add(gift);
+      gift.dirty = true;
+      wake();
+    }).catch(() => { out.remove(); }); // no 3D: the 2D scene stays as it is
+  }
+  const io = new IntersectionObserver((e) => {
+    onScreen = e[0].isIntersecting;
+    if (onScreen) { start(); gift.dirty = true; wake(); }
+  }, { rootMargin: '240px' });
   io.observe(wrap);
+  if (globalThis.__glPreview) start();
   new ResizeObserver(() => { gift.dirty = true; wake(); }).observe(wrap);
-
-  Promise.all([engine(), loadModel()]).then(([eng, model]) => {
-    three = eng;
-    const { THREE } = eng;
-    scene = new THREE.Scene();
-    scene.environment = eng.env;
-    root = new THREE.Group();
-    scene.add(root);
-    const key = new THREE.DirectionalLight(0xfff1e0, 4.2);
-    key.position.set(2.4, 5.5, 3.2);
-    key.castShadow = true;
-    key.shadow.mapSize.set(1024, 1024);
-    key.shadow.radius = 5;
-    key.shadow.bias = -0.0004;
-    Object.assign(key.shadow.camera, { left: -2.5, right: 2.5, top: 2.5, bottom: -2.5, near: 1, far: 14 });
-    const fill = new THREE.HemisphereLight(0xffe2c4, 0x1a1210, 1.0);
-    scene.add(key, fill);
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(7, 64), new THREE.ShadowMaterial({ opacity: 0.38 }));
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
-    scene.add(ground);
-    m = model({ THREE, root, scene, opts, tex: eng.tex, lights: { key, fill, ground }, redraw: () => { gift.dirty = true; wake(); } });
-    const view = m.view || { fov: 30, position: [0, 2.4, 5.6], target: [0, 1, 0] };
-    camera = new THREE.PerspectiveCamera(view.fov, W / H, 0.1, 80);
-    camera.position.copy(v(view.position));
-    camera.lookAt(v(view.target));
-    // replay what happened before the model existed, in order
-    for (const [name, args] of pending) {
-      if (name === 'setCandles') anchors = m.items(...args) || [];
-      else if (EVENTS.includes(name)) m.event?.(name, args);
-      else m.set?.(name, args);
-    }
-    pending.length = 0;
-    if (!anchors.length && api.candles?.length) anchors = m.items(api.candles.length, {}) || [];
-    gifts.add(gift);
-    gift.dirty = true;
-    wake();
-  }).catch(() => { out.remove(); }); // no 3D: the 2D scene stays as it is
   return api;
 }

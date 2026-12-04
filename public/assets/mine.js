@@ -14,7 +14,7 @@ function thumb(mini, g) {
   sc.lightAll();
 }
 function giftCard(g) {
-  const mini = h('div', { class: 'mini' });
+  const mini = h('div', { class: 'mini', inert: true });
   const voices = `${g.count || 0} ${g.count === 1 ? 'voice' : 'voices'}`;
   const card = h('a', { class: 'mine-card', href: `/m/${g.slug}?k=${g.key}`, 'aria-label': `Open the gift for ${g.recipient}` },
     h('span', { class: 'mine-thumb' }, mini),

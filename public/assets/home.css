@@ -20,7 +20,7 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
   display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding: 0 var(--s2) 0 var(--s3);
 }
 .home-brand {
-  display: inline-flex; align-items: center; gap: 0.2em; padding-left: 4px; font-family: var(--display); font-stretch: 125%; font-weight: 900;
+  display: inline-flex; align-items: center; gap: 0.2em; min-height: 40px; padding: 8px 4px; font-family: var(--display); font-stretch: 125%; font-weight: 900;
   font-size: 17px; line-height: 1; letter-spacing: -0.01em; color: var(--paper); text-decoration: none; white-space: nowrap; background: none; box-shadow: none; border: 0;
 }
 .home-brand:hover { opacity: 1; }
@@ -146,9 +146,10 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 .occ-name { display: block; font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 40px; line-height: 0.9; text-transform: uppercase; letter-spacing: -0.02em; white-space: nowrap; }
 .flip-go { position: absolute; right: var(--s4); bottom: var(--s4); width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--orange); color: var(--ink); --ico-fill: transparent; box-shadow: 0 10px 22px -10px rgba(255, 90, 31, 0.9); }
 .flip-back .flip-go { background: var(--ink); color: var(--orange); box-shadow: none; }
-.flip-dots { display: flex; justify-content: center; gap: var(--s2); margin-top: var(--s1); }
-.flip-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 4px; background: var(--ring); cursor: pointer; transition: width 0.2s ease, background 0.2s ease; }
-.flip-dots button.on { width: 24px; background: var(--orange); }
+.flip-dots { display: flex; justify-content: center; gap: 2px; margin-top: var(--s1); }
+.flip-dots button { position: relative; display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 4px; border: 0; background: transparent; cursor: pointer; }
+.flip-dots button::before { content: ''; display: block; width: 8px; height: 8px; border-radius: 4px; background: var(--ring); transition: width 0.2s ease, background 0.2s ease; }
+.flip-dots button.on::before { width: 24px; background: var(--orange); }
 @media (min-width: 900px) {
   .flip-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s4); overflow: visible; margin: 0; padding: 0; }
   .flip-card, .flip-card:not(.on) { transform: none; opacity: 1; }

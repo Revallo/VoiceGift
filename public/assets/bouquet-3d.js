@@ -172,7 +172,7 @@ export function model({ THREE, root, opts, tex, redraw }) {
       // the box's side is printed with the country's motif (the lid and top stay plain)
       const sideM = addMotif(new THREE.MeshPhysicalMaterial({ color: w.back, roughness: 0.45, clearcoat: 0.5 }), w.back, 6, 1.4);
       add(new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.85, 64), [sideM, boxM, boxM]), holder).position.y = 0.425;
-      const lid = add(new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.12, 64), boxM), holder); lid.position.set(0.15, 0.4, -0.95); lid.rotation.x = -1.2;
+      const lid = add(new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.12, 64), [sideM, boxM, boxM]), holder); lid.position.set(0.15, 0.4, -0.95); lid.rotation.x = -1.2;
       const band = add(new THREE.Mesh(new THREE.TorusGeometry(0.855, 0.03, 8, 80), new THREE.MeshPhysicalMaterial({ color: ribbon, roughness: 0.35, sheen: 1 })), holder); band.rotation.x = Math.PI / 2; band.position.y = 0.45;
       bow(ribbon, new THREE.Vector3(0.45, 0.55, 0.72), 1);
       Object.assign(dome, { y: 1.02, r: 0.8, flat: 0.45 });
@@ -201,7 +201,7 @@ export function model({ THREE, root, opts, tex, redraw }) {
     } else {
       // the soft wrap (also money and snack bouquets): a tall back sheet and a lower front sheet round the cone
       const back = crinkle(lathe([[0.1, 0.2], [0.55, 1.1], [1.0, 1.95]], 64), 1.95);
-      add(new THREE.Mesh(back, paperMat(w.back)), holder).receiveShadow = false;
+      add(new THREE.Mesh(back, paperMat(w.back, true)), holder).receiveShadow = false; // the motif on all the paper (2026-12-04)
       const front = crinkle(lathe([[0.13, 0.18], [0.6, 0.95], [0.98, 1.58]], 64, -Math.PI * 0.62, Math.PI * 1.24), 1.58);
       add(new THREE.Mesh(front, paperMat(w.front, true)), holder).receiveShadow = false;
       const band = add(new THREE.Mesh(new THREE.TorusGeometry(0.345, 0.035, 8, 40), new THREE.MeshPhysicalMaterial({ color: ribbon, roughness: 0.35, sheen: 1 })), holder); band.rotation.x = Math.PI / 2; band.position.y = 0.55;

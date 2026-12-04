@@ -192,8 +192,8 @@ function bow(P, x, y) {
   P({ left: `${x - 10}px`, top: `${y}px`, width: '20px', height: '20px', borderRadius: '50%', background: '#D9A93A' });
 }
 
-// The country's motif, printed boldly on the front wrap only, where the name and the ribbon are (gift.cake.local;
-// asked 2026-12-01: real colours and flowers, not a faint print, and not on the paper behind the flowers).
+// The country's motif, printed boldly on the whole wrap, front and back (gift.cake.local; asked 2026-12-01: real
+// colours and flowers, not a faint print; 2026-12-04: on all the paper, not the front sheet only).
 const kawung = (c, s) => { const a = (s * 0.13).toFixed(1), b = (s * 0.22).toFixed(1); return ['50% 25%', '50% 75%', '25% 50%', '75% 50%'].map((at, i) => `radial-gradient(ellipse ${i < 2 ? `${a}px ${b}px` : `${b}px ${a}px`} at ${at}, ${c} 94%, transparent) 0 0 / ${s}px ${s}px`).join(', ') + `, radial-gradient(circle at 50% 50%, ${c} 0 ${(s * 0.05).toFixed(1)}px, transparent ${(s * 0.07).toFixed(1)}px) 0 0 / ${s}px ${s}px`; };
 const blossoms = (petal, heart, s) => ['50% 30%', '31% 46%', '69% 46%', '38% 68%', '62% 68%'].map((at) => `radial-gradient(circle at ${at}, ${petal} 0 2.6px, transparent 3.1px) 0 0 / ${s}px ${s}px`).join(', ') + `, radial-gradient(circle at 50% 50%, ${heart} 0 1.8px, transparent 2.3px) 0 0 / ${s}px ${s}px`;
 const flowerAt = (x, y, petal, heart, r, s) => ['0 -1', '0.95 -0.31', '0.59 0.81', '-0.59 0.81', '-0.95 -0.31'].map((v) => {
@@ -320,7 +320,15 @@ export function createBouquet(host, opts = {}) {
     frontEl.append(nameEl);
     api.setFlavor(flavor);
     api.setName(nameEl.textContent);
-    if (lastLayout) api.setCandles(lastLayout.n, lastLayout.options);
+    if (lastLayout) relayout();
+  }
+  // Lay the items out again (a new style or country) and keep each one as it was: lit, picked as mine, out. Without
+  // this they came back unlit, and a money bouquet showed only green buds (2026-12-04).
+  function relayout() {
+    const was = flowers.map((f) => ['lit', 'mine', 'out', 'active'].filter((k) => f.classList.contains(k)));
+    api.setCandles(lastLayout.n, lastLayout.options);
+    was.forEach((cls, i) => { if (cls.length) { api.candles[i]?.classList.add(...cls); } });
+    st.updateGlow();
   }
 
   const flowers = [];
@@ -336,10 +344,10 @@ export function createBouquet(host, opts = {}) {
       const c = WRAPS[f] || WRAPS.strawberry;
       const paint = (role, bg) => (parts[role] || []).forEach((d) => (d.style.background = bg));
       const ribbon = ACCENTS[accent]?.color?.startsWith('#') ? ACCENTS[accent].color : c.bow;
-      // the country's motif is printed on the paper that faces you (and, softer, on the paper behind)
+      // the country's motif is printed on all the paper, front and back
       const motif = WRAP_MOTIFS[local];
       stage.dataset.wrapmotif = motif ? local : '';
-      for (const role of ['back', 'back2', 'front', 'front2']) paint(role, motif && role.startsWith('front') ? `${motif}, ${c[role]}` : c[role]);
+      for (const role of ['back', 'back2', 'front', 'front2']) paint(role, motif ? `${motif}, ${c[role]}` : c[role]);
       paint('bow', ribbon);
       (parts.handle || []).forEach((d) => (d.style.borderColor = c.back));
       paint('weave', `repeating-linear-gradient(0deg, rgba(0,0,0,0.12) 0 2px, transparent 2px 16px), repeating-linear-gradient(90deg, ${c.front} 0 14px, ${c.front2} 14px 22px)`);
@@ -347,7 +355,7 @@ export function createBouquet(host, opts = {}) {
     },
     setShape,
     // The country: which money / which snacks (only the money and snack bouquets change).
-    setLocal(k) { local = k; api.setFlavor(flavor); if (lastLayout && SHAPES[currentShape].treat) api.setCandles(lastLayout.n, lastLayout.options); },
+    setLocal(k) { local = k; api.setFlavor(flavor); if (lastLayout && SHAPES[currentShape].treat) relayout(); },
     setAccent(k) { accent = k; api.setFlavor(flavor); },
     setPattern(k) { stage.dataset.petal = PATTERNS[k] ? k : 'round'; },
     setTopper(k) { setTucked(TOPPERS[k]); tuck.hidden = !TOPPERS[k]?.emoji; },

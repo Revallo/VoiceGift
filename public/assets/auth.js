@@ -164,9 +164,8 @@ export function loginBox({ onDone }) {
 export function openLoginSheet({ why = '', onDone }) {
   const close = h('button', { type: 'button', class: 'icon-btn login-x', 'aria-label': 'Close', onclick: closeSheet, html: icon.x(14) });
   openSheet({ content: h('div', { class: 'login-sheet' }, close,
-    h('div', { class: 'auth-emoji', 'aria-hidden': 'true' }, '🎁'),
+    h('div', { class: 'login-mark', 'aria-hidden': 'true', html: icon.gift(36) }),
     h('h2', {}, 'Log in'),
-    h('p', { class: 'lead' }, 'Make a gift, or open one you received.'),
     why && h('p', { class: 'login-why' }, why),
     loginBox({ onDone: async (user) => { closeSheet(); await onDone(user); } })) });
 }

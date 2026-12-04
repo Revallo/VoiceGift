@@ -41,7 +41,6 @@ export function setBack(card, occ) {
   const back = card.querySelector('.flip-back');
   back.querySelector('.flip-big').innerHTML = icon[o.icon](34); // static icon markup
   fitName(back.querySelector('.occ-name'), o.label);
-  back.querySelector('.flip-same').textContent = `Same ${GIFT_INFO[tp.gift].label.toLowerCase()}, any moment.`;
 }
 
 // the link a card opens now: its own occasion on the front, the back's while it is turned
@@ -61,7 +60,7 @@ export function drawCards(row, dots, { name, onOpen }) {
       h('span', { class: 'flip-tag' }, h('i', { html: icon[o.icon](14) }), o.label),
       h('span', { class: 'flip-go', html: icon.arrow(20) }));
     const back = h('span', { class: 'flip-face flip-back', 'aria-hidden': 'true' },
-      h('span', { class: 'flip-big' }), h('span', { class: 'flip-for' }, 'For'), h('b', { class: 'occ-name' }), h('small', { class: 'flip-same' }),
+      h('span', { class: 'flip-big' }), h('span', { class: 'flip-for' }, 'For'), h('b', { class: 'occ-name' }),
       h('span', { class: 'flip-go', html: icon.arrow(20) }));
     const card = h('a', { class: 'flip-card' + (i === 0 ? ' on' : ''), href: '', 'data-i': i, 'data-tpl': tp.id }, h('span', { class: 'flip-inner' }, front, back));
     card.href = hrefFor(card);

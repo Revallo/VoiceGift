@@ -50,7 +50,7 @@ async function renderAuth(u) {
   if (u) {
     $('.chip-ava').textContent = initials(u.name || u.email || '?');
     $('#meChip .me-name').textContent = firstName(u.name || '');
-    $('#heroEyebrow').textContent = `Hi ${firstName(u.name || '')} 👋`;
+    $('#heroEyebrow').textContent = `Hi ${firstName(u.name || '')}`;
   } else {
     $('#heroEyebrow').replaceChildren('Birthdays · ', h('span', { class: 'wide-only' }, 'Graduations · '), 'Weddings · Lebaran');
   }
@@ -124,11 +124,9 @@ function showThanks(thanks) {
   const next = () => {
     const n = fresh.shift();
     if (!n) return;
-    const burst = h('div', { class: 'thanks-burst', 'aria-hidden': 'true' },
-      ...['💛', '✨', '🎉', '💌', '✨', '🎊', '💛', '✨'].map((e, i) => h('i', { style: `--a: ${i * 45}deg; animation-delay: ${i * 0.03}s` }, e)));
     const ok = h('button', { type: 'button', class: 'btn', onclick: closeSheet }, fresh.length ? 'Next' : 'Close');
     openSheet({
-      title: '', content: [burst, noteCard(n, { big: true }), h('p', { class: 'small muted center', style: { margin: '0' } }, 'Saved below for 7 days.'), ok],
+      title: '', content: [noteCard(n, { big: true }), ok],
       onClose: () => { stopNoteVoice(); markRead(n.slug); $('#thanksArchive').prepend(noteCard(n)); $('#thanksSec').hidden = false; setTimeout(next, 350); }
     });
   };

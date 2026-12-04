@@ -175,6 +175,8 @@ Work on a feature branch and open a PR for the finished work, as described under
 - Decision (2026-12-02, branch claude/hopeful-bohr-7cnr6d): **orange & black look** replaces Soft. Revallo found the Soft look and the bottom nav ugly; references Bloco (Dribbble) and suno.com; direction A picked. Orange & black on every page, an orange glow behind gifts, ink text on orange, no bottom nav, home scrolls (gifts + thank-yous on it), the friend page is one page. Design + plan in `docs/superpowers/`.
 - Decision (2026-12-03): the home hero's burst + cake become a **3D gift** (`hero-gift.js`, CSS 3D, no library): black box, orange ribbon, it opens now and then and on a tap, voices come out (visual only). Revallo picked prototype v7 (keeps the first V of light). Also fixed: Safari drew the hero ~1300 px wide (app.css's old aspect-ratio).
 
+- Decision (2026-12-04, branch claude/hopeful-bohr-7cnr6d): **home v3 + site shell**. Revallo approved prototype v3: no phone frame at any width, a glass capsule header on every page, page transitions (orange circle forward, closing back, the tapped quick-start gift flies into /new), flip cards (gift front, random occasion back), login as a pop-up, Your gifts as cards with the gift itself, a type + spacing scale, no emoji or filler sentences on the home. Design `docs/superpowers/specs/2026-12-04-home-v3-and-site-shell-design.md`, plan `docs/superpowers/plans/2026-12-04-home-v3-and-site-shell.md`. Tasks 4–9 were built without running the suites (asked): revision/look/e2e need updating for the new home.
+
 ## Ideas offered, not started (ask Revallo before building)
 - Indonesian UI language (target users are Indonesian).
 - A simple admin page showing recordings + ASR text vs corrected text (to show the data value).

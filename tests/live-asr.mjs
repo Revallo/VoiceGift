@@ -98,10 +98,11 @@ try {
   await p.waitForTimeout(800);
   await p.screenshot({ path: 'tests/screenshots/live-twist.png' });
   await p.click('#sendBtn');
-  await p.waitForSelector('[data-screen="done"]:not([hidden])', { timeout: 15000 });
+  // the organizer's own voice (2026-12-04): no done card, straight back to the gift's page
+  await p.waitForURL(new RegExp(`/m/${gift.slug}`), { timeout: 15000 }).catch(() => errors.push(`after adding: still on ${p.url()}, not the gift's page`));
+  await p.waitForSelector('[data-screen="main"]:not([hidden])', { timeout: 15000 });
   if (got.put?.subtitle?.[0]?.text !== 'Halo, selamat ulang tahun Dimas!') errors.push(`the correction written to TWM: ${JSON.stringify(got.put)}`);
-  const doneLink = await p.getAttribute('[data-screen="done"] a.btn', 'href');
-  if (!doneLink?.startsWith(`/m/${gift.slug}`)) errors.push(`done: the button goes to ${doneLink}, not the gift's page`);
+  if (await p.$('#recordAct') && await p.isVisible('#recordAct')) errors.push('the gift page still offers "Record yours" after the organizer recorded');
 
   // /admin/asr: how the stream went is kept, and "Test live words" walks through every step
   await p.goto(BASE + '/admin/asr');

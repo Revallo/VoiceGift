@@ -5,13 +5,13 @@
 // Keys must match MOOD_KEYS in lib/gifts.js.
 
 export const MOODS = {
-  normal: { label: 'Normal', emoji: '🙂' },
-  sad: { label: 'Sad', emoji: '😭', lead: 1.9, rate: 0.92 },
+  normal: { label: 'Normal', emoji: '🙂', icon: 'moodNormal' },
+  sad: { label: 'Sad', emoji: '😭', icon: 'moodSad', lead: 1.9, rate: 0.92 },
   angry: { label: 'Angry', emoji: '😡', lead: 0.9, rate: 0.88 },
-  dangdut: { label: 'Dangdut', emoji: '💃', lead: 0.95 },
+  dangdut: { label: 'Dangdut', emoji: '💃', icon: 'moodDangdut', lead: 0.95 },
   toa: { label: 'Toa', emoji: '📢', lead: 1.6 },
   horror: { label: 'Horror', emoji: '👻', lead: 1.2, rate: 0.82 },
-  helium: { label: 'Helium', emoji: '🎈', lead: 0.5, rate: 1.55 },
+  helium: { label: 'Helium', emoji: '🎈', icon: 'moodHelium', lead: 0.5, rate: 1.55 },
   alien: { label: 'Alien', emoji: '👽', lead: 0.95 },
   arcade: { label: '8-bit', emoji: '👾', lead: 0.5 },
   // Local moods (added 2026-11-26, ideas in `ide local.md`). `local` = the country (local.js LOCAL_KEYS): the friend's
@@ -26,7 +26,7 @@ export const MOODS = {
   morlam: { label: 'Mor Lam', emoji: '🎶', lead: 1.6, local: 'th' },
   tuktuk: { label: 'Tuk-tuk', emoji: '🛺', lead: 1.35, local: 'th' },
   songkran: { label: 'Songkran', emoji: '💦', lead: 1.1, local: 'th' },
-  videoke: { label: 'Videoke', emoji: '🎙️', lead: 0.7, tail: 1.9, local: 'ph' },
+  videoke: { label: 'Videoke', emoji: '🎙️', icon: 'moodVideoke', lead: 0.7, tail: 1.9, local: 'ph' },
   jeepney: { label: 'Jeepney', emoji: '🚙', lead: 1.2, local: 'ph' },
   taho: { label: 'Taho', emoji: '🥣', lead: 1.4, local: 'ph' },
   rondalla: { label: 'Rondalla', emoji: '🪕', lead: 1.6, local: 'ph' },
@@ -38,6 +38,7 @@ export const MOODS = {
 };
 // The moods a friend can pick: only these five, for every gift and country (asked 2026-12-04). The others stay in
 // MOODS so messages that already have one still play with it.
+// icon: the one-colour icon the friend's page shows (no emoji in the page, 2026-12-04); emoji stays for older screens.
 export const PICK_MOODS = ['normal', 'sad', 'videoke', 'helium', 'dangdut'];
 export function moodsFor() {
   return PICK_MOODS.map((k) => [k, MOODS[k]]);

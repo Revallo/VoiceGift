@@ -770,39 +770,6 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .pick-row > .pick .mini-candle.only-flame .candle { translate: 14.5px 11px; }
 
 /* ==================== The organizer's page (/m/…) ==================== */
-.dash { gap: 16px; }
-.dash-scene #cake { width: min(100%, 330px); }
-.facepile-row {
-  display: flex; align-items: center; justify-content: center; gap: 0; margin: -4px auto 0; padding: 6px 14px 6px 8px; border: 0; border-radius: 999px;
-  background: var(--ink-2); box-shadow: inset 0 0 0 1.5px var(--ink-3); font: inherit; cursor: pointer; color: var(--paper);
-}
-.facepile-row i { width: 30px; height: 30px; margin-right: -8px; display: grid; place-items: center; border-radius: 50%; border: 2.5px solid var(--ink-2); color: #FFFFFF; font-style: normal; font-weight: 700; font-size: 11px; }
-.facepile-row span { margin-left: 16px; font-weight: 700; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; }
-.facepile-row i:empty, .facepile-row:not(:has(i)) span { margin-left: 4px; }
-/* the gift's name: a display title over the gift */
-.dash-name { margin: 6px 0 -4px; text-align: center; font-size: clamp(28px, 8.4vw, 36px); overflow-wrap: anywhere; }
-/* Invite · Voices · Send: three large ink-2 rows, an orange icon on the left, a chevron (or the count) on the right */
-.dash-actions { display: flex; flex-direction: column; gap: 10px; }
-.dash-act {
-  display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 16px; row-gap: 3px; align-items: center;
-  width: 100%; min-height: 84px; padding: 14px 18px 14px 16px; border: 0; border-radius: 22px;
-  background: var(--ink-2); color: var(--paper); font: inherit; text-align: left; text-decoration: none; cursor: pointer;
-  transition: transform 0.14s ease, background 0.15s ease;
-}
-.dash-act:hover { background: #1C1916; }
-.dash-act:active { transform: scale(0.98); }
-.dash-act:focus-visible { outline: 2.5px solid var(--orange); outline-offset: 3px; }
-.dash-act i {
-  grid-row: 1 / 3; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%;
-  background: var(--orange); color: var(--ink); --ico-fill: rgba(11, 10, 9, 0.18);
-  box-shadow: 0 10px 24px -12px rgba(255, 90, 31, 0.8);
-}
-.dash-act b { align-self: end; font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 20px; line-height: 1; text-transform: uppercase; letter-spacing: -0.005em; }
-.dash-act small { align-self: start; grid-column: 2; font-weight: 500; font-size: 13.5px; line-height: 1.3; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dash-act > span { grid-column: 3; grid-row: 1 / 3; }
-.dash-chev { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--ink-3); color: var(--paper); }
-.dash-chev svg { width: 16px; height: 16px; }
-.dash-num { font-size: 30px; line-height: 1; padding-right: 4px; }
 .dash-panel { gap: 14px; }
 .dash-panel .lead { margin: 0; }
 .who-row { padding: 10px 0; border-top: 1px solid var(--ink-3); gap: 12px; }
@@ -813,7 +780,6 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .demo-row .soft-btn { min-height: 42px; font-size: 13px; background: var(--ink-3); }
 .pin-row { padding: 6px 0; }
 .nav-val { font-family: var(--display); font-weight: 900; font-size: 18px; letter-spacing: 0.12em; color: var(--amber); font-variant-numeric: tabular-nums; }
-.delete-link { color: var(--danger) !important; align-self: center; width: auto; min-height: 44px; font-size: 13.5px; text-decoration: none; }
 /* Share buttons: round app icons, no boxes */
 .sharerow { gap: 4px; }
 .share-app { border: 0; background: transparent; color: var(--soft); font-family: var(--body); font-weight: 600; font-size: 11px; letter-spacing: 0; text-transform: none; padding: 4px 0; }
@@ -1016,36 +982,6 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
   [data-screen="decorate"] .tool-tabs { grid-column: 2; grid-row: 2; flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; align-self: end; }
   [data-screen="decorate"] .decor-tools { grid-column: 2; grid-row: 3; align-self: start; }
 
-  /* Manage gift (/m/:slug): 2-column dashboard so the gift and all 4 actions fit on one desktop screen */
-  .app > section[data-screen="main"]:not([hidden]) { max-width: 1020px; }
-  .dash {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: 56px;
-    row-gap: 14px;
-    align-items: start;
-  }
-  .dash-name { grid-column: 1; grid-row: 1; margin: 4px 0 0; }
-  .dash-scene { grid-column: 1; grid-row: 2; }
-  .facepile-row { grid-column: 1; grid-row: 3; justify-self: center; margin: 0; }
-  .dash-actions { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
-  .delete-link { grid-column: 1 / -1; justify-self: center; margin-top: 4px; }
-
-  /* Record page (/g/:slug): wide 2-column caption + live 3D preview on desktop */
-  .record-page .app > section[data-screen="caption"]:not([hidden]) { max-width: 980px; }
-  .record-page .seen-clip {
-    display: grid;
-    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-    column-gap: 32px;
-    row-gap: 10px;
-    align-items: start;
-  }
-  .record-page .seen-label { grid-column: 1; grid-row: 1; }
-  .record-page .caption-scene { grid-column: 1; grid-row: 2; align-self: center; }
-  .record-page #captionCard { grid-column: 2; grid-row: 1 / span 2; }
-  .record-page .friend-block .pick-row { margin-inline: 0; padding-inline: 0; flex-wrap: wrap; overflow: visible; }
-  .record-page .app > section.done-card:not([hidden]) { max-width: 680px; }
-
   /* Reveal (/r/:slug): fit the opening scene cleanly inside 800px laptop height */
   .reveal-page [data-screen="scene"] { gap: 12px; }
 }
@@ -1103,3 +1039,217 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .record-page .words-step :is(.seen-label, .caption-scene) { display: none; }
 .record-page .twist-step :is(.check-head, #captionEditor, #editHint, #diffLine) { display: none !important; }
 .record-page .twist-step #seenCaption { display: block !important; }
+
+/* ==================== Pages v2 (2026-12-04): the home's look on /new, /g/ and /m/ ====================
+   Shared: a page head (eyebrow + display title, the name in orange), the gift on a glow stage (dot grid + orange
+   rings, like the home's hero), and on desktop the content centred in the screen instead of hugging the top. */
+/* ---------- accents behind a part ---------- */
+.part-acc { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.acc-glow { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 90, 31, 0.26), rgba(255, 90, 31, 0.08) 45%, rgba(255, 90, 31, 0) 72%); }
+.acc-glow.amber { background: radial-gradient(closest-side, rgba(255, 176, 32, 0.18), rgba(255, 176, 32, 0.05) 45%, rgba(255, 176, 32, 0) 72%); }
+.acc-word { position: absolute; font-family: var(--display); font-stretch: 125%; font-weight: 900; text-transform: uppercase; line-height: 0.8; letter-spacing: -0.03em; white-space: nowrap; color: transparent; -webkit-text-stroke: 1.5px rgba(244, 239, 232, 0.07); }
+.acc-rings { position: absolute; aspect-ratio: 1; }
+.acc-rings b { position: absolute; border-radius: 50%; border: 1px solid rgba(244, 239, 232, 0.055); }
+.acc-rings i { position: absolute; inset: 22%; border-radius: 50%; border: 1.5px solid rgba(255, 90, 31, 0.28); opacity: 0; animation: acc-wave 6.5s linear infinite; }
+.acc-rings i:nth-of-type(2) { animation-delay: 2.15s; }
+.acc-rings i:nth-of-type(3) { animation-delay: 4.3s; }
+@keyframes acc-wave { 0% { transform: scale(0.6); opacity: 0; } 15% { opacity: 1; } 100% { transform: scale(1.55); opacity: 0; } }
+.acc-dots { position: absolute; inset: 0; background-image: radial-gradient(rgba(244, 239, 232, 0.08) 1px, transparent 1.4px); background-size: 24px 24px; -webkit-mask-image: radial-gradient(70% 60% at 50% 40%, #000, transparent); mask-image: radial-gradient(70% 60% at 50% 40%, #000, transparent); }
+.acc-bars { position: absolute; left: 0; right: 0; bottom: 0; height: 34%; display: flex; align-items: flex-end; gap: 3px; padding: 0 6px; opacity: 0.5; -webkit-mask-image: linear-gradient(0deg, #000, transparent); mask-image: linear-gradient(0deg, #000, transparent); }
+.acc-bars i { flex: 1; min-width: 2px; border-radius: 3px 3px 0 0; background: linear-gradient(0deg, rgba(255, 90, 31, 0.55), rgba(255, 176, 32, 0.1)); }
+
+.page-head { text-align: center; }
+.page-head .eyebrow { margin: 0 0 var(--s3); font-size: var(--t-label); letter-spacing: 0.16em; }
+.page-title { margin: 0 auto; max-width: 12ch; font-size: clamp(34px, 9.4vw, 46px); line-height: 0.92; letter-spacing: -0.015em; overflow-wrap: anywhere; text-wrap: balance; }
+@media (min-width: 900px) { .page-title { font-size: clamp(44px, 4.4vw, 64px); } }
+
+/* the gift on a stage: a dot grid fading out, and three orange rings slowly growing from the gift */
+.glow-stage { position: relative; isolation: isolate; display: grid; place-items: center; }
+.glow-stage::before {
+  content: ''; position: absolute; inset: -8% 0; z-index: -2; pointer-events: none;
+  background-image: radial-gradient(rgba(244, 239, 232, 0.09) 1px, transparent 1.4px); background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(closest-side, #000 30%, transparent); mask-image: radial-gradient(closest-side, #000 30%, transparent);
+}
+.glow-rings { position: absolute; left: 50%; top: 50%; z-index: -1; width: min(112%, 92vw, 620px); aspect-ratio: 1; translate: -50% -50%; pointer-events: none; }
+.glow-rings::before { content: ''; position: absolute; inset: 8%; border-radius: 50%; border: 1px solid rgba(244, 239, 232, 0.05); }
+.glow-rings i { position: absolute; inset: 24%; border-radius: 50%; border: 1.5px solid rgba(255, 90, 31, 0.3); opacity: 0; animation: acc-wave 6.5s linear infinite; }
+.glow-rings i:nth-child(2) { animation-delay: 2.15s; }
+.glow-rings i:nth-child(3) { animation-delay: 4.3s; }
+/* while recording, the rings follow the voice (record.js sets --lvl 0..1 on the stage) */
+.glow-stage.live .glow-rings i { animation-duration: 2.4s; border-color: rgba(255, 90, 31, calc(0.3 + var(--lvl, 0) * 0.6)); }
+.glow-stage.live .glow-rings { scale: calc(1 + var(--lvl, 0) * 0.08); transition: scale 0.12s ease-out; }
+@media (prefers-reduced-motion: reduce) { .glow-rings i { animation: none; opacity: 0.4; } }
+
+/* the header with two buttons on the right (the gift's page: edit + delete) */
+.top-bar.bar-two { grid-template-columns: 102px minmax(0, 1fr) 102px; }
+.bar-btns { display: flex; gap: 10px; justify-self: end; }
+#deleteGift { border: 0; cursor: pointer; color: var(--paper); }
+#deleteGift:hover { color: var(--danger, #FF5A5A); }
+.icon-btn.sm { width: 36px; height: 36px; }
+.icon-btn.sm svg { width: 16px; height: 16px; }
+
+/* ---------- The gift's dashboard (/m/) ---------- */
+.board { display: flex; flex-direction: column; gap: var(--s5); }
+.board-gift { display: flex; flex-direction: column; gap: var(--s4); }
+.board-gift .glow-stage #cake { width: min(100%, 340px); }
+.board-side { display: flex; flex-direction: column; gap: var(--s4); }
+/* where it stands: four dots on a line */
+.steps { display: flex; margin: 0; padding: 0; list-style: none; }
+.steps li { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--mute); font-weight: 700; font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; }
+.steps li + li::before { content: ''; position: absolute; top: 9px; right: 50%; width: 100%; height: 2px; translate: -11px 0; width: calc(100% - 22px); background: var(--ring); }
+.steps li.done + li::before, .steps li.done + li.now::before { background: var(--orange); }
+.steps li > i { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--ring); background: var(--ink); }
+.steps li.done > i { background: var(--orange); box-shadow: none; }
+.steps li.now > i { box-shadow: inset 0 0 0 2px var(--orange), 0 0 0 5px rgba(255, 90, 31, 0.16); background: var(--ink); }
+.steps li.now > i::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--orange); }
+.steps li.done, .steps li.now { color: var(--paper); }
+/* the numbers */
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.stat { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 14px 14px 13px; border-radius: 20px; background: var(--ink-2); }
+.stat b { font-size: 24px; line-height: 1; color: var(--paper); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat:first-child b { color: var(--amber); }
+.stat span { color: var(--mute); font-weight: 700; font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; line-height: 1.25; }
+.stat-bar { display: block; height: 4px; margin-top: 2px; border-radius: 4px; background: var(--ink-3); overflow: hidden; }
+.stat-bar > i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--orange), var(--amber)); }
+/* what to do next: the main action full width, the others side by side */
+.board-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.board-actions > :first-child { grid-column: 1 / -1; }
+.board-actions:not(:has(> :nth-child(3))) > :nth-child(2) { grid-column: 1 / -1; }
+.board-actions .btn { gap: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.board-actions .btn i { display: grid; place-items: center; --ico-fill: transparent; }
+.board-actions .btn i svg { width: 18px; height: 18px; }
+.board-actions .btn.ghost { color: var(--paper); font-size: 14px; padding-inline: 12px; }
+/* who recorded */
+.voices-box { padding: 14px 18px 12px; border-radius: 24px; background: var(--ink-2); }
+.voices-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.voices-head h2 { margin: 0; font-size: 17px; }
+.voices-box .who-row:first-child { border-top: 0; }
+.voices-box .who-row .del { background: transparent; color: var(--mute); }
+.voices-box .who-row .del:hover { color: var(--danger, #FF5A5A); background: var(--ink-3); }
+.voices-box .empty { margin: 6px 0 8px; }
+.voices-box .demo-row { margin-top: 6px; }
+
+/* ---------- Desktop: content in the middle of the screen, not at the top ---------- */
+@media (min-width: 900px) {
+  .app > section[data-screen="main"]:not([hidden]) { max-width: 1120px; }
+  .board {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 72px; align-items: center; align-content: center;
+    min-height: calc(100svh - var(--bar-top) - var(--bar-h) - var(--s2) - 48px);
+  }
+  .board-gift .glow-stage #cake { width: min(100%, 420px); }
+  .board-side { max-width: 480px; width: 100%; justify-self: start; }
+  .who-list { max-height: 300px; overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; }
+}
+
+/* ---------- The friend's page (/g/) v2: one frame, the gift and what to do ----------
+   Phone: title, gift, then the steps in one column. Desktop: the gift on the left (sticky), the steps on the right,
+   centred in the screen. The section's data-stage (record.js setStage) says what shows. */
+.rec-frame { display: flex; flex-direction: column; gap: 18px; padding-top: var(--s2); }
+.rec-side { display: contents; }
+.rec-side > * { order: 2; }
+.rec-side > .page-head { order: 0; }
+.rec-gift { order: 1; }
+.rec-gift .friend-gift { width: min(54%, 200px); margin: 0 auto; }
+.rec-gift .friend-gift[hidden], .rec-gift .caption-scene[hidden] { display: none; }
+.rec-gift .glow-rings { width: min(150%, 92vw, 620px); }
+.rec-gift .caption-scene { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.rec-gift #seenScene { width: min(100%, 340px); }
+.rec-gift .seen-label { color: var(--mute); text-align: center; }
+.rec-gift .seen-hint { margin: 0; text-align: center; font-size: 13px; color: var(--mute); }
+.record-page #inviteForm { gap: 12px; }
+.record-page .mic-big { margin: 18px auto 14px; }
+.record-page .rec-inline .recbtn { margin: 18px auto 12px; }
+/* writing it down: the gift loader where the stop button was */
+.rec-wait { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 0 4px; }
+.rec-wait[hidden] { display: none; }
+.rec-wait p { margin: 0; color: var(--mute); font-weight: 700; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; animation: vg-recdot 1.4s ease-in-out infinite; }
+/* the cards on the right: the words (+ the twist), done */
+.rec-card { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: calc(var(--bar-top) + var(--bar-h) + 16px); }
+.rec-card[hidden] { display: none; }
+.rec-card[data-screen="caption"] { padding: 18px 16px; border-radius: 24px; background: var(--ink-2); }
+.rec-card .birthday-player { padding: 0 !important; }
+.rec-card .check-head { margin-top: 14px; }
+.rec-card .pick-row { margin-inline: -16px; padding-inline: 16px; }
+.rec-card #captionText { background: var(--ink); }
+.rec-card .send-row { margin-top: 2px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.rec-card .check-head { gap: 4px; }
+.rec-card .caption-editor > .row > label { display: none; } /* "Check your words" already says it */
+.rec-card .caption-editor > .row:not(:has(> button:not([hidden]))) { display: none; }
+/* after the first tap: only the voice matters, the form above goes */
+[data-stage]:not([data-stage="idle"]) #inviteForm > :is(.pill-field, .signed-in, .check, #inviteError) { display: none; }
+[data-stage]:not([data-stage="idle"]):not([data-stage="rec"]) .say-sample { display: none; }
+[data-stage="done"] .private-note { display: none; }
+/* the twist: one card, two rows, one-colour icons */
+.record-page .twist { display: flex; flex-direction: column; gap: 14px; padding-top: 16px; border-top: 1px solid var(--ink-3); }
+.record-page .twist[hidden] { display: none; }
+.twist-title { margin: 0; font-size: 20px; }
+.twist-title em { color: var(--orange); font-style: normal; }
+.twist-group { display: flex; flex-direction: column; gap: 6px; }
+.twist-group[hidden] { display: none; }
+.twist-group .stack { gap: 6px !important; }
+.pick-row > .pick .pick-ico { color: var(--paper); }
+.pick-row > .pick .pick-ico svg { display: block; }
+.pick-row > .pick.on .pick-ico { color: var(--orange); }
+.pick-row > .pick:hover:not(.on) > :first-child:not(span:only-child) { box-shadow: inset 0 0 0 1.5px var(--ring); }
+
+@media (min-width: 900px) {
+  .record-page .app > section[data-screen="invite"]:not([hidden]) { max-width: 1120px; }
+  .rec-frame {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 500px); column-gap: 72px; align-items: center;
+    min-height: calc(100svh - var(--bar-top) - var(--bar-h) - var(--s2) - 48px); padding-top: 0;
+  }
+  .rec-side { display: flex; flex-direction: column; gap: 16px; padding: 24px 0; }
+  .rec-side > .page-head { text-align: left; }
+  .rec-side .page-title { margin: 0; }
+  .rec-gift { position: sticky; top: calc(var(--bar-top) + var(--bar-h) + 24px); }
+  .rec-gift .friend-gift { width: min(78%, 400px); }
+  .rec-gift #seenScene { width: min(100%, 460px); }
+  .rec-gift .glow-rings { width: min(118%, 640px); }
+  /* the gift on the right, as on the home and /new; the mic and its lines centred in the column */
+  .rec-gift { order: 2; }
+  .rec-card .pick-row { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding-inline: 0; gap: 4px 2px; }
+  .rec-card .pick-row > .pick { min-width: 64px; }
+}
+
+/* ---------- Make a gift (/new) v2 + the gift is made ("ready") ---------- */
+.make-head { order: 0; text-align: left; }
+.make-head .page-title { margin: 0; max-width: none; }
+.make-step b { width: auto; min-width: 22px; height: auto; background: none; color: transparent; -webkit-text-stroke: 1.4px var(--orange); font-size: 26px; line-height: 0.8; letter-spacing: -0.02em; }
+.kinds-stage { display: block; place-items: normal; width: 100%; min-width: 0; } /* place-items would shrink the carousel (justify-self in block layout) */
+.kinds-stage .glow-rings { width: min(var(--kind-w) * 1.7, 92vw); }
+@media (min-width: 900px) {
+  .make-cols {
+    grid-template-rows: auto auto auto; align-content: center; row-gap: 28px;
+    min-height: calc(100svh - var(--bar-top) - var(--bar-h) - var(--s2) - 48px);
+  }
+  .make-head { grid-column: 1; grid-row: 1; }
+  .make-occ { grid-row: 2; }
+  .make-cols .make-form { grid-row: 3; }
+  .make-look { grid-row: 1 / span 3; align-self: center; position: relative; top: auto; --kind-w: min(66cqi, 420px); }
+}
+
+.ready { display: flex; flex-direction: column; align-items: center; gap: 18px; padding-top: var(--s3); text-align: center; }
+.ready-gift #readyGift { width: min(72vw, 300px); }
+.ready-gift .glow-rings { width: min(150%, 92vw, 620px); }
+.ready-acts { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; }
+.ready-mic { display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--paper); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.ready-mic .mic-big { display: grid; place-items: center; border-radius: 50%; margin: 10px auto 18px; transition: transform 0.15s ease; }
+.ready-mic:hover .mic-big { transform: scale(1.04); }
+.ready-mic:active .mic-big { transform: scale(0.96); }
+.ready-mic b { white-space: nowrap; font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 20px; text-transform: uppercase; letter-spacing: -0.005em; }
+.ready-acts .btn.ghost { width: auto; padding-inline: 22px 18px; gap: 8px; color: var(--paper); }
+.ready-acts .btn.ghost i { display: grid; place-items: center; }
+@media (min-width: 900px) {
+  .app > section[data-screen="ready"]:not([hidden]) { max-width: 1120px; }
+  .ready {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 72px; row-gap: 28px;
+    align-content: center; text-align: left; min-height: calc(100svh - var(--bar-top) - var(--bar-h) - var(--s2) - 48px); padding-top: 0;
+  }
+  .ready-head { grid-column: 1; grid-row: 1; align-self: end; text-align: left; }
+  .ready-head .page-title { margin: 0; }
+  .ready-acts { grid-column: 1; grid-row: 2; align-self: start; flex-direction: row; justify-content: flex-start; gap: 28px; }
+  .ready-mic { flex-direction: row; gap: 18px; }
+  .ready-mic .mic-big { margin: 0; }
+  .ready-gift { grid-column: 2; grid-row: 1 / span 2; }
+  .ready-gift #readyGift { width: min(100%, 420px); }
+}

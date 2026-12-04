@@ -216,8 +216,14 @@ async function runGift(occasion, c) {
   if ((await p.getAttribute('#kinds .on', 'data-v')) !== c.gift) errors.push(`${occasion}: after Customize the carousel lost the gift`);
   // Create gift is one tap (2026-12-03)
   await p.click('#createBtn');
-  // "Create" opens the gift's one page: the gift, invite friends, who recorded, send it
-  await p.waitForURL(/\/m\/.+\?k=/);
+  // "Create" (2026-12-04): the gift is ready: add your voice or skip; the address is already the gift's page
+  await p.waitForSelector('[data-screen="ready"]:not([hidden])', { timeout: 15000 });
+  if (!/\/m\/.+\?k=/.test(p.url())) errors.push(`${occasion}: the ready screen's address is ${p.url()}, not the gift's page`);
+  await p.waitForTimeout(600);
+  await shot(p, P('02b-ready'));
+  await p.click('#readySkip');
+  await p.waitForSelector('.bottom-sheet #invitePanel:not([hidden])', { timeout: 15000 }); // skip = invite friends: the sheet is open
+  await p.keyboard.press('Escape');
   await p.waitForSelector('[data-screen="main"]:not([hidden])');
   await p.waitForTimeout(400);
   await shot(p, P('03-dashboard-new'), true);

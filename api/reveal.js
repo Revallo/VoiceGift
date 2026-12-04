@@ -23,6 +23,8 @@ export default route({
       throw new HttpError(403, `This link isn’t complete. Ask ${gift.organizer} for the link or PIN to the gift.`);
     }
     if (isOrganizer(gift, user)) throw new HttpError(403, `This gift is for ${gift.recipient}. Only they can open it.`);
+    // the organizer's dashboard shows "Opened" (2026-12-04): stamped once, on the first open
+    if (!gift.openedAt) { gift.openedAt = new Date().toISOString(); await saveGift(gift).catch(() => {}); }
     const all = await loadMessages(gift.slug, gift);
     const messages = all
       .filter((m) => m.finalText || m.asrText) // skip recordings abandoned before the caption step

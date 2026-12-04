@@ -285,7 +285,7 @@ await fctx.addInitScript(() => sessionStorage.setItem('vg-vt-off', '1'));
       scenes: document.querySelectorAll('.stage-wrap').length,
       doneCake: !!document.querySelector('#doneCake')
     }));
-    if (!/^Say something for /.test(r.title || '')) errors.push(`/g/: the title reads "${r.title}"`);
+    if ((r.title || '').trim() !== 'Your voice') errors.push(`/g/: the title reads "${r.title}"`);
     if (r.blocks.length) errors.push(`/g/: blocks shown before recording: ${r.blocks}`);
     if (r.doneCake) errors.push('/g/: #doneCake is still there');
   }
@@ -304,9 +304,10 @@ await fctx.addInitScript(() => sessionStorage.setItem('vg-vt-off', '1'));
   await f.waitForSelector('[data-screen="caption"]:not([hidden])', { timeout: 15000 });
   await f.waitForTimeout(900);
   {
-    const inv = await box('[data-screen="invite"]'), cap = await box('[data-screen="caption"]');
-    if (!inv) errors.push('/g/ caption: the invite block is hidden');
-    else if (!cap || !(cap.top >= inv.bottom - 1)) errors.push(`/g/ caption: the caption card is not below the invite (${JSON.stringify({ inv, cap })})`);
+    // one frame (2026-12-04): the words card takes the mic's place, under the title
+    const head = await box('.rec-side .page-head'), cap = await box('[data-screen="caption"]');
+    if (!head || !cap || !(cap.top >= head.bottom - 1)) errors.push(`/g/ caption: the words card is not under the title (${JSON.stringify({ head, cap })})`);
+    if (await shown('#startBtn') || await shown('#consent')) errors.push('/g/ caption: the form is still shown next to the words');
     const ta = await box('#captionText'), send = await box('#sendBtn');
     if (!ta || !send || !(send.top > ta.bottom)) errors.push(`/g/ caption: Send is not below the words (${JSON.stringify({ ta, send })})`);
     if (await shown('[data-screen="uploading"]')) errors.push('/g/ caption: the uploading card is still shown');
@@ -432,35 +433,31 @@ await fctx.addInitScript(() => sessionStorage.setItem('vg-vt-off', '1'));
     if (/"\/gifts"/.test(html)) errors.push(`${f}: still links to or prerenders /gifts`);
   }
 
-  // The organizer's page: three large dark rows, each with an orange icon; one sheet
+  // The gift's dashboard (2026-12-04): the numbers, the steps, the main action orange, voices listed, a trash icon
   if (gift.slug) {
     await p.goto(`${BASE}/m/${gift.slug}?k=${gift.manageKey}`);
     await p.waitForSelector('[data-screen="main"]:not([hidden])');
     await p.waitForTimeout(800);
     await checkPage('manage');
     const r = await p.evaluate(() => {
-      const acts = [...document.querySelectorAll('.dash-act')];
       const t = document.querySelector('[data-screen="main"] h1'), tc = t && getComputedStyle(t);
+      const acts = [...document.querySelectorAll('#actions > .btn')];
       return {
         // the gift's name: a display title, the whole name (no ring, no "…")
-        title: t && { border: parseFloat(tc.borderTopWidth), bg: tc.backgroundColor, cut: tc.textOverflow === 'ellipsis' || t.scrollWidth > t.clientWidth + 1 },
+        title: t && { border: parseFloat(tc.borderTopWidth), bg: tc.backgroundColor, cut: tc.textOverflow === 'ellipsis' || t.scrollWidth > t.clientWidth + 1, font: tc.fontFamily },
         back: document.querySelector('[data-screen="main"] .top-bar a')?.getAttribute('href'),
-        width: document.querySelector('.dash').getBoundingClientRect().width,
-        acts: acts.map((a) => {
-          const c = getComputedStyle(a), i = a.querySelector('i'), b = a.getBoundingClientRect();
-          return { id: a.id, bg: c.backgroundColor, w: b.width, h: b.height, ico: i ? getComputedStyle(i).backgroundColor : null, label: getComputedStyle(a.querySelector('b')).fontFamily };
-        })
+        stats: document.querySelectorAll('#stats .stat').length,
+        steps: document.querySelectorAll('#steps li').length,
+        acts: acts.map((a) => ({ id: a.id, bg: getComputedStyle(a).backgroundColor, ghost: a.classList.contains('ghost') })),
+        trash: !!document.querySelector('#deleteGift svg.line'),
+        textDelete: [...document.querySelectorAll('button, a')].some((b) => /delete this gift/i.test(b.textContent))
       };
     });
-    if (!r.title || r.title.border > 0 || r.title.bg !== 'rgba(0, 0, 0, 0)' || r.title.cut) errors.push(`/m/: the title is not a plain display title ${JSON.stringify(r.title)}`);
+    if (!r.title || r.title.border > 0 || r.title.bg !== 'rgba(0, 0, 0, 0)' || r.title.cut || !archivo(r.title.font)) errors.push(`/m/: the title is not a plain display title ${JSON.stringify(r.title)}`);
     if (r.back !== '/#gifts') errors.push(`/m/: the back link goes to ${r.back}, not /#gifts`);
-    if (r.acts.length !== 4) errors.push(`/m/: ${r.acts.length} actions, not 4 (Record yours since 2026-12-04)`);
-    for (const a of r.acts) {
-      if (a.w < r.width * 0.9 || a.h < 64) errors.push(`/m/ #${a.id}: not a large row (${Math.round(a.w)}×${Math.round(a.h)} of ${Math.round(r.width)})`);
-      if (a.bg !== INK2) errors.push(`/m/ #${a.id}: background ${a.bg}, not ink-2`);
-      if (a.ico !== ORANGE) errors.push(`/m/ #${a.id}: icon ${a.ico}, not orange`);
-      if (!archivo(a.label)) errors.push(`/m/ #${a.id}: label font ${a.label}`);
-    }
+    if (r.stats !== 3 || r.steps !== 4) errors.push(`/m/: ${r.stats} stats and ${r.steps} steps, expected 3 and 4`);
+    if (r.acts.length < 2 || r.acts[0].ghost || r.acts[0].bg !== ORANGE || r.acts.slice(1).some((a) => !a.ghost)) errors.push(`/m/: actions ${JSON.stringify(r.acts)} (one orange main action, then rings)`);
+    if (!r.trash || r.textDelete) errors.push(`/m/: delete is not a one-colour trash icon (${JSON.stringify({ trash: r.trash, textDelete: r.textDelete })})`);
     await p.click('#sendAct');
     await p.waitForSelector('.bottom-sheet #sendPanel:not([hidden])');
     await p.waitForTimeout(500);

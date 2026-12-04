@@ -39,12 +39,14 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
       <a class="icon-btn" href="/account" aria-label="Profile" data-icon="user"></a>
     </header>
 
-    <h1 class="make-title">Make a gift</h1>
-
     <!-- The steps in two groups (2026-12-03): on a phone they read 1, 2, 3 down the page; from 900 px the gift (2) sits
          on the left and the questions (1 and 3) on the right. -->
     <div class="make-cols">
     <div class="make-side">
+    <div class="page-head make-head">
+      <span class="eyebrow">New gift</span>
+      <h1 class="page-title">Make a <em>gift</em></h1>
+    </div>
     <div class="make-occ">
     <!-- 1. the occasion: only the words, stickers and colours (filled in by create.js) -->
     <h2 class="make-step"><b>1</b>What’s it for?</h2>
@@ -56,9 +58,8 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
     <!-- Customize (2026-12-04): a labelled orange pill at the right of this title, and a tap on the gift in the middle -->
     <div class="make-look">
     <h2 class="make-step"><b>2</b>Pick a look<button type="button" class="make-custom" id="customizeBtn"><i data-icon="palette"></i><span>Customize</span></button></h2>
-    <div class="kind-carousel" id="kinds" role="radiogroup" aria-label="Gift"></div>
+    <div class="glow-stage kinds-stage"><span class="glow-rings" aria-hidden="true"><i></i><i></i><i></i></span><div class="kind-carousel" id="kinds" role="radiogroup" aria-label="Gift"></div></div>
     <p class="kind-name" id="kindName" aria-live="polite"></p>
-    <p class="kind-tip">Tap the gift to change colours, words &amp; more</p>
     <p class="small muted center kind-lock" id="kindLock" hidden></p>
     </div>
 
@@ -107,6 +108,27 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
       <div class="tool-pane" data-tool="music"><div class="row"><div class="wheel" id="tunes"></div><button type="button" class="icon-btn dark" id="musicPlay" aria-label="Listen to this music"></button></div></div>
       <div class="tool-pane" data-tool="backdrop"><div class="wheel" id="backdrops"></div></div>
       <div class="tool-pane" data-tool="local"><div class="wheel" id="locals" aria-label="Local touches: stickers, backdrop and money from this country"></div></div>
+    </div>
+  </section>
+
+  <!-- The gift is made (2026-12-04): add your own voice first, or skip to inviting friends. Either way the next page is
+       the gift's own (/m/), so nobody has to come back here. -->
+  <section data-screen="ready" hidden>
+    <header class="top-bar">
+      <span class="icon-btn ghost" aria-hidden="true"></span>
+      <span class="top-pill" id="readyPill">Gift ready</span>
+      <span class="icon-btn ghost" aria-hidden="true"></span>
+    </header>
+    <div class="ready">
+      <div class="page-head ready-head">
+        <span class="eyebrow">Gift ready</span>
+        <h1 class="page-title" id="readyTitle"></h1>
+      </div>
+      <div class="glow-stage ready-gift"><span class="glow-rings" aria-hidden="true"><i></i><i></i><i></i></span><div id="readyGift"></div></div>
+      <div class="ready-acts">
+        <a class="ready-mic" id="readyRecord" href="#"><span class="mic-big" aria-hidden="true" data-icon="mic"></span><b>Add your voice</b></a>
+        <a class="btn ghost" id="readySkip" href="#"><span>Skip, invite friends</span><i data-icon="arrow"></i></a>
+      </div>
     </div>
   </section>
 

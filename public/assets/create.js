@@ -618,6 +618,7 @@ let saving = false;
 async function saveGift() {
   if (saving) return;
   if (!state.created && !(await me())) return askAccount(); // a new gift needs an account
+  const editing = Boolean(state.created); // an existing gift (?edit=): Save changes
   const btn = state.created ? $('#saveDecorBtn') : $('#createBtn');
   const label = btn.querySelector('span') || btn;
   const was = label.textContent;
@@ -642,8 +643,9 @@ async function saveGift() {
     } else {
       state.created = await api('/api/gifts', { method: 'POST', json: body }); // listed on the account page
     }
-    // everything else (invite friends, who recorded, send it) is on the gift's one page
-    return location.replace(`/m/${state.created.slug}?k=${state.created.manageKey}`);
+    // editing: back to the gift's page. New: "add your voice or skip" first (showReady), then the gift's page.
+    if (editing) return location.replace(`/m/${state.created.slug}?k=${state.created.manageKey}`);
+    return showReady(body);
   } catch (e) {
     if (e.status === 401) { forgetMe(); return askAccount(); } // logged out in another tab
     err.textContent = e.message;
@@ -654,6 +656,29 @@ async function saveGift() {
     btn.disabled = false;
     label.textContent = was;
   }
+}
+
+// ---------- the gift is made: your voice first, or skip to inviting ----------
+// The page's address becomes the gift's own (a reload or Back lands there, never on a second "Create gift").
+function showReady(body) {
+  const { slug, manageKey } = state.created;
+  const manage = `/m/${slug}?k=${manageKey}`;
+  history.replaceState({ screen: 'ready' }, '', manage);
+  window.addEventListener('popstate', () => location.replace(manage)); // an older /new step: go to the gift instead
+  stopPreview();
+  const name = t.callName(body.recipient);
+  $('#readyTitle').replaceChildren('For ', h('em', {}, name));
+  const host = $('#readyGift');
+  host.textContent = '';
+  const s = createScene(host, { ...body, slug });
+  s.setCandles(0, { spots: 1 });
+  // the gift's page, Invite open; the friends' page (in organizer mode) comes back to the same place
+  const next = `${manage}&open=invite`;
+  try { sessionStorage.setItem(`vg-back:${slug}`, next); } catch {}
+  $('#readyRecord').href = `/g/${slug}`;
+  $('#readyRecord .mic-big').innerHTML = icon.mic(46);
+  $('#readySkip').href = next;
+  showScreen('ready');
 }
 
 // ---------- account (only when logged out) ----------

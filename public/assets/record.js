@@ -65,10 +65,16 @@ const smooth = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? '
 
 // Shows one block under the mic (never hides the invite): 'record' turns the mic into the stop button in place,
 // 'caption' takes the spinner's place, 'done' makes the words above read-only.
+// The frame's stage (CSS shows / hides around it): idle | rec | wait | words | twist | done
+const setStage = (s) => { block('invite').dataset.stage = s; };
 function showBlock(name, { scroll = true } = {}) {
   for (const n of ['loading', 'error', 'mic']) block(n).hidden = true; // back from "Mic needed"
   block('invite').hidden = false;
   block(name).hidden = false;
+  if (name === 'record') setStage('rec');
+  if (name === 'uploading') setStage('wait');
+  if (name === 'caption') $('#liveWords').hidden = true; // the words are in the box now
+  if (name === 'done') setStage('done');
   if (name === 'record') {
     lockForm(true); // the name and the consent sent with this voice stay as they are until Record again
     $('#startBtn').hidden = true;
@@ -88,7 +94,13 @@ function showBlock(name, { scroll = true } = {}) {
     $('#diffLine').hidden = true; // the done card repeats the message
     block('caption').classList.add('sent');
   }
-  if (scroll) block(name).scrollIntoView({ behavior: smooth(), block: 'start' });
+  if (scroll) block(name).scrollIntoView({ behavior: smooth(), block: 'nearest' });
+}
+
+// The gift on the left: the still sticker until the twist, then the live scene with their own item
+function showLiveGift(on) {
+  $('#topGift').hidden = on;
+  $('#sceneBox').hidden = !on;
 }
 
 // Back to the mic (Record again, a recording too short, an upload that failed): the blocks under it go.
@@ -103,6 +115,9 @@ function resetBlocks() {
   $('#twist').hidden = false;
   $('#sendRow').hidden = false;
   block('caption').classList.remove('sent');
+  setStage('idle');
+  showLiveGift(false);
+  $('#liveWords').hidden = true;
   $('#startBtn').hidden = false;
   $('#micHint').hidden = false;
   $('#startBtn').scrollIntoView({ behavior: smooth(), block: 'center' });
@@ -119,6 +134,7 @@ const idle = () => !rec && !starting && !sent && !$('#startBtn').hidden && !$('#
 // The Send button's words in a span, so a long name ends in "…" inside the button instead of spilling over Record again.
 const sendLabel = (text) => $('#sendBtn').replaceChildren(h('span', {}, text));
 
+let organizerBack = ''; // came from the gift's own page: done goes straight back there
 async function load() {
   const user = await requireLogin(); // friends log in, then their name is already filled in
   if (!user) return;
@@ -132,7 +148,7 @@ async function load() {
   }
   t = applyTheme(gift.occasion, gift.cake?.shape, gift.cake?.family, gift.customTitle);
   // an example of what to say, from the occasion (Indonesian, like the recordings)
-  if (t.sample) { $('#saySample').replaceChildren('e.g. ', h('q', {}, t.sample)); $('#saySample').hidden = false; }
+  if (t.sample) { $('#saySample').replaceChildren(h('span', {}, 'e.g. '), h('q', {}, t.sample)); $('#saySample').hidden = false; }
   const defaultColor = Object.keys(ITEM_COLORS)[count % Object.keys(ITEM_COLORS).length];
   flowerStyle = { type: FLOWER_TYPES[gift.cake?.pattern] ? gift.cake.pattern : 'round', color: defaultColor };
   if (treat() === 'snack') flowerStyle.snack = snackKey('', count, gift.cake?.local);
@@ -141,10 +157,12 @@ async function load() {
   if (itemPick()) itemStyle = t.scene === 'xmastree' ? bulbKey({}, count) : t.scene === 'fireworks' ? fireworkKey({}, count) : { type: itemPick().key('', count) };
   first = t.callName(gift.recipient);
   document.title = t.inviteTitle(first);
-  $('#invitedBy').textContent = `For ${first}`;
-  $('#inviteTitle').textContent = `Say something for ${first}`;
-  // a long name (a couple's full names) gets a smaller title, so its longest word still fits on one line
-  $('#inviteTitle').classList.toggle('long', Math.max(...first.split(/\s+/).map((w) => w.length)) > 9);
+  // the capsule says the occasion, the eyebrow who it's for, the title what to do (each once)
+  const typed = gift.occasion === 'custom' && gift.customTitle;
+  $('#invitedBy').textContent = typed ? gift.customTitle : t.label;
+  $('#invitedBy').style.textTransform = typed ? 'none' : '';
+  $('#recEyebrow').textContent = `For ${first}`;
+  setStage('idle');
   $('#startBtn').innerHTML = icon.mic(48);
   $$('[data-private]').forEach((p) => { p.innerHTML = icon.lock(14); p.append(` Only you and ${first} can hear this voice.`); });
   $('#name').value = user.name;
@@ -152,7 +170,8 @@ async function load() {
   $('#signedIn').hidden = false;
   // came from the gift's own page (its "Record yours"): back goes there, not home (manage.js)
   const back = sessionStorage.getItem(`vg-back:${slug}`);
-  if (back?.startsWith('/m/')) {
+  organizerBack = back?.startsWith('/m/') ? back : '';
+  if (organizerBack) {
     $$('.top-bar a.icon-btn[href="/"]').forEach((a) => { a.href = back; a.setAttribute('aria-label', 'Back to your gift'); });
     const own = $('[data-screen="done"] a.btn[href="/new"]');
     if (own) { own.href = back; own.textContent = 'Back to your gift'; }
@@ -194,7 +213,7 @@ $('#inviteForm').addEventListener('submit', async (e) => {
 function syncConsent() {
   const ok = $('#consent').checked;
   $('#startBtn').classList.toggle('waiting', !ok);
-  $('#micHint').textContent = ok ? `Tap to record · up to ${clock(MAX_RECORDING_SEC)} · in Indonesian` : 'Tick the box above, then tap to record';
+  $('#micHint').textContent = ok ? `Up to ${clock(MAX_RECORDING_SEC)} · in Indonesian` : 'Tick the box first';
   if (ok) { err($('#inviteError'), ''); $('#consent').closest('.check').classList.remove('nudge'); }
 }
 $('#consent').addEventListener('change', syncConsent);
@@ -227,7 +246,7 @@ async function beginRecording() {
     // startRecording first: it makes the AudioContext inside the tap (iOS); the live stream is asked for meanwhile
     const recP = startRecording({
       maxSec: MAX_RECORDING_SEC,
-      onLevel: (lv) => { bars[levelIdx++ % bars.length].style.height = `${Math.round(6 + lv * 80)}px`; },
+      onLevel: (lv) => { bars[levelIdx++ % bars.length].style.height = `${Math.round(6 + lv * 80)}px`; $('#recStage').style.setProperty('--lvl', lv.toFixed(2)); },
       onTick: (s) => { $('#timer').textContent = clock(Math.min(MAX_RECORDING_SEC, s)); showLeft(s); },
       onAutoStop: () => { if (!autoStopped) { autoStopped = true; finishRecording(); } },
       onPcm: (pcm) => { if (live) live.send(pcm); else if (liveBuf && liveBuf.length < 600) liveBuf.push(pcm); }
@@ -243,6 +262,7 @@ async function beginRecording() {
     starting = false;
   }
   showBlock('record', { scroll: false }); // in place: the stop button takes the mic's spot, the page does not move
+  $('#recStage').classList.add('live');
   liveInView();
 }
 
@@ -289,7 +309,7 @@ function openLive() {
       if (l && (rec || starting)) {
         el.hidden = false;
         el.classList.add('waiting');
-        el.textContent = 'Your words appear here as you speak…';
+        el.textContent = 'Listening…';
         liveInView();
       }
       return l;
@@ -350,13 +370,14 @@ async function finishRecording() {
     resetBlocks();
     return err($('#inviteError'), 'That was too short. Please record again.');
   }
-  showBlock('uploading');
+  $('#recStage').classList.remove('live');
+  showBlock('uploading', { scroll: false });
   await endLive();
   await upload();
 }
 
 async function upload() {
-  showBlock('uploading');
+  showBlock('uploading', { scroll: false });
   try {
     const qs = new URLSearchParams({ slug, name: $('#name').value.trim(), consent: '1' });
     if (liveResult?.taskId) { qs.set('liveTask', liveResult.taskId); if (liveResult.text) qs.set('liveText', liveResult.text.slice(0, 2000)); }
@@ -374,7 +395,6 @@ async function upload() {
     sentDone = false;
     $('#captionText').value = sent.asrText;
     $('#seenLabel').textContent = `How ${first} will see it`;
-    $('#previewLetterLabel').textContent = t.reveal.letterLabel;
     $('#seenHint').textContent = `Tap your ${t.item} to hear your wish.`;
     $('#seenScene').textContent = ''; // the gift comes with the twist, after the words are checked
     seenScene = null;
@@ -638,14 +658,9 @@ function putMini(b, style, only) {
 }
 const igniteMini = (b) => { const c = b.querySelector('.candle'); if (c) styleCandle(c, c._style, { ignite: true }); };
 
-// Two tabs: the mood of the voice, and the friend's own item on the gift.
-$$('.twist-tab').forEach((b) => b.addEventListener('click', () => {
-  $$('.twist-tab').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', String(x === b)); });
-  $$('.twist-pane').forEach((p) => (p.hidden = p.dataset.tab !== b.dataset.tab));
-}));
+// The twist (2026-12-04): one card, two rows: the mood of the voice, and the friend's own item on the gift.
 
 function buildTwist() {
-  $('#twistSub').textContent = 'Tap one to hear it';
   // the second tab is this gift's own item: a candle, a flower, a dish, an envelope…
   let item = isCake() ? ['candle', 'Candle'] : t.scene === 'tumpeng' ? ['bowl', 'Dish'] : t.scene === 'lanterns' ? ['lantern', 'Lantern']
     : t.scene === 'lixi' ? ['envelope', 'Envelope'] : t.scene === 'krathong' ? ['flower', 'Light'] : t.scene === 'xmastree' ? ['tree', 'Bulb'] : t.scene === 'fireworks' ? ['firework', 'Firework']
@@ -653,16 +668,15 @@ function buildTwist() {
   // the gift is full (2026-12-04): this voice is a little star round it, so there is no candle / flower… to pick
   const full = count >= itemCap(gift);
   $('#fullNote').hidden = !full;
-  $('#fullNote').textContent = full ? `The ${t.items} are full ✨ Your voice will be a little star round the gift, and ${first} can still tap it to hear you.` : '';
+  $('#fullNote').textContent = full ? `The ${t.items} are full. Your voice becomes a little star by the gift.` : '';
   if (full) item = null;
-  $('#itemTab').hidden = !item;
-  if (item) { $('#itemTabIco').innerHTML = icon[item[0]](20); $('#itemTabLabel').textContent = item[1]; }
-  pickRow($('#moodRow'), moodsFor().map(([k, m]) => [k, (b) => b.append(h('span', { class: 'pick-emoji' }, m.emoji), h('span', {}, m.label))]),
+  $('#itemGroup').hidden = !item;
+  pickRow($('#moodRow'), moodsFor().map(([k, m]) => [k, (b) => b.append(h('span', { class: 'pick-ico', html: icon[m.icon] ? icon[m.icon](26) : '' }), h('span', {}, m.label))]),
     (k) => k === mood,
     (k) => {
       mood = k;
       if (seenScene?.candles[count]) seenScene.candles[count].dataset.mood = k;
-      $('#captionCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (innerWidth < 900) $('#recStage').scrollIntoView({ behavior: smooth(), block: 'start' }); // see it on the gift
       playOwn();
     });
 
@@ -737,7 +751,9 @@ function wordsStep(on) {
   block('caption').classList.toggle('words-step', on);
   block('caption').classList.toggle('twist-step', !on);
   $('#twist').hidden = on;
-  sendLabel(on ? 'OK, next' : `Send to ${first}`);
+  sendLabel(on ? 'OK, next' : 'Add to the gift');
+  setStage(on ? 'words' : 'twist');
+  showLiveGift(!on);
 }
 
 $('#sendBtn').addEventListener('click', async () => {
@@ -750,7 +766,7 @@ $('#sendBtn').addEventListener('click', async () => {
     wordsStep(false);
     if (!seenScene) showSeenScene();
     buildTwist();
-    $('#seenLabel').scrollIntoView({ behavior: smooth(), block: 'start' });
+    (innerWidth < 900 ? $('#recStage') : block('caption')).scrollIntoView({ behavior: smooth(), block: 'start' });
     return;
   }
   refreshTypoStudio();
@@ -762,12 +778,14 @@ $('#sendBtn').addEventListener('click', async () => {
     sentDone = true;
     if (Array.isArray(res.corrections) && res.corrections.length) lastCorrections = res.corrections;
     stopOwn();
+    // the organizer's own voice: straight back to the gift's page, which says it's in (no done card to back out of)
+    if (organizerBack) return location.replace(organizerBack + (organizerBack.includes('?') ? '&' : '?') + 'added=1');
     await showDone();
   } catch (e) {
     err($('#capError'), e.message);
   } finally {
     btn.disabled = false;
-    sendLabel(`Send to ${first}`);
+    if (!sentDone) sendLabel('Add to the gift');
   }
 });
 
@@ -775,7 +793,6 @@ async function showDone() {
   let n = count + 1;
   // the count may be up to 30 s old (/api/gift is cached), so never show fewer than before plus this one
   try { n = Math.max(n, (await api(`/api/gift?slug=${encodeURIComponent(slug)}`)).count); } catch {}
-  $('#doneLead').textContent = `It stays a secret until ${gift.organizer} sends ${first} the gift.`;
   $('#doneTitle').textContent = t.doneTitle; // no scene of its own: the live one above shows their item, circled
   seenScene?.mark(count);
   $('#doneCount').textContent = t.doneCount(n);

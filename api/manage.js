@@ -4,10 +4,12 @@
 //                                            action "delete-gift": removes the whole gift from storage
 //                                            action "add-demo" + count (5 or 15): demo items from the bundled TTS recordings
 //                                            action "remove-demo": takes the demo voices out again
+//                                            action "mark-sent": the organizer copied / shared the recipient's link (once)
+// GET also returns status {sentAt, openedAt, thankedAt} and mine (the logged-in account has its own voice here)
 import { route, send, query, jsonBody, HttpError } from '../lib/http.js';
 import { loadGift, saveGift, publicGift, loadMessages, findMessage, deleteMessage, deleteGift } from '../lib/gifts.js';
 import { DEMO_COUNTS, demoCount, isDemoId, hasDemo } from '../lib/demo.js';
-import { forgetGift } from '../lib/accounts.js';
+import { forgetGift, currentUser } from '../lib/accounts.js';
 
 // Demo voices (lib/demo.js) are not stored: adding them is one gift.json write. Adding again brings back the ones
 // taken out one by one. Demo messages stored by older versions are cleared first, so nothing is doubled.
@@ -39,7 +41,9 @@ export default route({
   async GET(req, res) {
     const q = query(req);
     const gift = await authed(q.slug, q.key);
-    const messages = (await loadMessages(gift.slug, gift)).map((m) => ({
+    const all = await loadMessages(gift.slug, gift);
+    const user = await currentUser(req).catch(() => null);
+    const messages = all.map((m) => ({
       id: m.id,
       sender: m.sender,
       createdAt: m.createdAt,
@@ -59,7 +63,9 @@ export default route({
       demoCount: demoCount(gift),
       demoCounts: DEMO_COUNTS,
       demoAvailable: await hasDemo(gift.occasion), // no recordings yet for the newer occasions
-      messages
+      messages,
+      mine: Boolean(user && all.some((m) => !m.demo && m.finalText && m.userId === user.id)),
+      status: { sentAt: gift.sentAt || null, openedAt: gift.openedAt || null, thankedAt: gift.thanks?.at || null }
     });
   },
 
@@ -71,6 +77,8 @@ export default route({
       gift.verifyPin = rawPin.length === 4 ? rawPin : '1234';
       gift.updatedAt = new Date().toISOString();
       await saveGift(gift);
+    } else if (b.action === 'mark-sent') {
+      if (!gift.sentAt) { gift.sentAt = new Date().toISOString(); await saveGift(gift); }
     } else if (b.action === 'delete') {
       const { msg, path } = await findMessage(gift.slug, String(b.id || ''), gift);
       if (path) await deleteMessage(path, msg);

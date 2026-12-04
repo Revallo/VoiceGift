@@ -9,9 +9,18 @@ function ic(size, outline, fill = '', sw = 2.2) {
   return `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${fill ? `<g stroke="none" ${FILL}>${fill}</g>` : ''}${outline}</svg>`;
 }
 // solid: filled with currentColor (play, pause, stop, the mic on the big button).
+// line: one colour, stroke only, few lines (2026-12-04: the trash on the gift's page, the voice moods)
+const line = (size, d, sw = 2) => `<svg class="ico line" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const solid = (size, d) => `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${d}</svg>`;
 
 export const icon = {
+  // ---- one-colour line icons
+  trashLine: (s = 20) => line(s, '<path d="M4 7h16M10 3.5h4M6.5 7l.9 12.2a1.5 1.5 0 0 0 1.5 1.3h6.2a1.5 1.5 0 0 0 1.5-1.3L17.5 7"/>'),
+  moodNormal: (s = 26) => line(s, '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5v.5M15 9.5v.5"/>'),
+  moodSad: (s = 26) => line(s, '<circle cx="12" cy="12" r="9"/><path d="M8.5 16.5a4.5 4.5 0 0 1 7 0M8.5 9.5l2 .8M15.5 9.5l-2 .8M8 12.5c-.6 1-1 1.7-1 2.2a1 1 0 0 0 2 0c0-.5-.4-1.2-1-2.2z"/>'),
+  moodVideoke: (s = 26) => line(s, '<circle cx="15" cy="7.5" r="4"/><path d="M12.2 10.3 4.5 18a1.4 1.4 0 0 0 2 2l7.7-7.7M12.5 5l5 5"/>'),
+  moodHelium: (s = 26) => line(s, '<path d="M12 15.5c-3.6 0-6.5-3.2-6.5-7S8.4 2 12 2s6.5 2.7 6.5 6.5-2.9 7-6.5 7z"/><path d="M12 15.5 10.8 17h2.4zM12 17c0 1.6-1.5 2.4-1.5 4.5"/>'),
+  moodDangdut: (s = 26) => line(s, '<ellipse cx="12" cy="8" rx="7.5" ry="3"/><path d="M4.5 8v8c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V8M8 2.5l3 4M16 2.5l-3 4"/>'),
   // ---- actions
   back: (s = 20) => ic(s, '<path d="M14.5 5.5 8 12l6.5 6.5"/>', '', 2.6),
   x: (s = 16) => ic(s, '<path d="M7 7l10 10M17 7 7 17"/>', '', 2.6),

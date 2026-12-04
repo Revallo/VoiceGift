@@ -1,5 +1,6 @@
 import { $, $$, h, api, icon, showScreen, slugFromPath, fmtAgo, copyText, colorFor, initials, toast, openSheet, closeSheet } from './common.js';
-import { createScene, applyTheme } from './themes.js';
+import { createScene, applyTheme, itemCap } from './themes.js';
+import { clock } from './recorder.js';
 import { friendUrl, recipientUrl, shareRow, linkbox } from './share.js';
 import { me } from './auth.js';
 
@@ -7,10 +8,19 @@ $$('[data-logo]').forEach((el) => (el.innerHTML = icon.gift(14)));
 $$('[data-icon]').forEach((el) => (el.innerHTML = icon[el.dataset.icon]()));
 
 const slug = slugFromPath();
-const key = new URLSearchParams(location.search).get('k') || '';
-let scene;
+const params = new URLSearchParams(location.search);
+const key = params.get('k') || '';
+// ?open=invite (right after making the gift or adding your voice) opens the Invite sheet once; ?added=1 says your voice is in
+const arrive = { open: params.get('open'), added: params.get('added') === '1' };
+if (arrive.open || arrive.added) history.replaceState(null, '', `${location.pathname}?k=${encodeURIComponent(key)}`);
 
 let current = null; // { gift, openKey }
+// now, 5m, 3h, 2d, then the date
+const shortAgo = (iso) => {
+  const s = (Date.now() - Date.parse(iso)) / 1000;
+  return s < 60 ? 'Now' : s < 3600 ? `${Math.round(s / 60)}m` : s < 86400 ? `${Math.round(s / 3600)}h` : s < 7 * 86400 ? `${Math.round(s / 86400)}d` : new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+};
+let reloadOnClose = false; // the steps change once the sheet is closed
 
 async function load() {
   let data;
@@ -20,16 +30,25 @@ async function load() {
     $('#errorText').textContent = e.message;
     return showScreen('error');
   }
-  const { gift, openKey, messages } = data;
+  const { gift, openKey, messages, status = {} } = data;
   current = { gift, openKey };
   const t = applyTheme(gift.occasion, gift.cake?.shape, gift.cake?.family, gift.customTitle);
   const name = t.callName(gift.recipient);
+  current.name = name;
   const sentMsgs = messages.filter((m) => m.sent);
   document.title = `For ${gift.recipient} · Voice Gift`;
-  $('#title').textContent = `For ${gift.recipient}`;
+  $('#title').replaceChildren('For ', h('em', {}, gift.recipient));
   const typed = gift.occasion === 'custom' && gift.customTitle;
   $('#occasionPill').textContent = typed ? gift.customTitle : t.label;
   $('#occasionPill').style.textTransform = typed ? 'none' : ''; // what the organizer typed keeps its case
+
+  // where the gift stands: collecting → sent → opened → thanked
+  const steps = [['Collecting', true], ['Sent', Boolean(status.sentAt)], ['Opened', Boolean(status.openedAt)], ['Thanked', Boolean(status.thankedAt)]];
+  const at = steps.findIndex(([, done], i) => i > 0 && !done);
+  const now = at === -1 ? steps.length - 1 : at - 1; // the last step reached
+  $('#steps').replaceChildren(...steps.map(([label], i) => h('li', { class: i < now ? 'done' : i === now ? 'now' : '' },
+    h('i', { html: i < now ? icon.check(10, 3.4) : '' }), h('span', {}, label))));
+  $('#boardEyebrow').textContent = ['Collecting voices', `Sent to ${name}`, `${name} opened it`, `${name} said thank you`][now];
   $('#editDesignLink').href = `/new?edit=${encodeURIComponent(slug)}&k=${encodeURIComponent(key)}`;
 
   // the gift: one item per voice so far
@@ -41,8 +60,7 @@ async function load() {
   // 1. invite friends
   const friends = t.who.many; // friends, or guests at a wedding
   const friend = friendUrl(gift);
-  $('#inviteActSub').textContent = `Share link with ${friends}`;
-  $('#inviteLead').textContent = `Send it to ${friends}. Keep it secret from ${name}!`;
+  $('#inviteLead').textContent = `Share it with ${friends}. ${name} won’t see it.`;
   $('#friendLink').textContent = friend.replace(/^https?:\/\//, '');
   $('#recordAct').href = new URL(friend).pathname; // the friends' page: the organizer records like everyone else
   // …and its back button comes back here, not to home (record.js reads it; the key stays in this tab only)
@@ -53,22 +71,40 @@ async function load() {
   b.onclick = () => copyText(friend);
   $('#waBtn').replaceWith(Object.assign(shareRow(t.waFriends(name), friend), { id: 'waBtn' }));
 
-  // 2. who recorded (names only: what they said is for the recipient)
-  $('#voicesActCount').textContent = sentMsgs.length;
-  const pile = $('#facepile');
-  pile.replaceChildren(...messages.slice(0, 6).map((m, i) => h('i', { style: { background: colorFor(i) } }, initials(m.sender))),
-    h('span', {}, messages.length ? `${sentMsgs.length} ${sentMsgs.length === 1 ? 'voice' : 'voices'}` : `No voices yet`));
+  // 2. the numbers: voices (of how many fit on the gift), how long altogether, the latest
+  const cap = itemCap(gift);
+  const n = sentMsgs.length;
+  const total = sentMsgs.reduce((s, m) => s + (Number(m.durationSec) || 0), 0);
+  const last = sentMsgs.map((m) => m.createdAt).sort().pop();
+  const stat = (value, label, extra) => h('div', { class: 'stat' }, h('b', { class: 't-num' }, value), h('span', {}, label), extra || null);
+  $('#stats').replaceChildren(
+    stat(n > cap ? `${cap}+${n - cap}` : `${n}/${cap}`, n > cap ? `${t.items} + stars` : t.items,
+      h('i', { class: 'stat-bar' }, h('i', { style: { width: `${Math.min(100, (n / cap) * 100)}%` } }))),
+    stat(clock(total), 'Length'),
+    stat(last ? shortAgo(last) : '–', 'Last voice'));
+
+  // who recorded (names only: what they said is for the recipient), newest first
   const list = $('#list');
   list.textContent = '';
-  if (!messages.length) list.append(h('p', { class: 'small muted', style: { margin: 0 } }, `Nobody yet. Invite your ${friends}.`));
-  messages.forEach((m, i) => {
+  if (!messages.length) list.append(h('p', { class: 'small muted empty' }, `No voices yet. Invite your ${friends}.`));
+  [...messages].reverse().forEach((m) => {
+    const i = messages.indexOf(m);
     list.append(h('div', { class: 'who-row' },
       h('span', { class: 'avatar', style: { background: colorFor(i) } }, initials(m.sender)),
       h('div', { class: 'grow', style: { minWidth: 0 } },
         h('b', {}, m.sender),
-        h('div', { class: 'tiny muted' }, `${m.demo ? 'demo · ' : ''}${fmtAgo(m.createdAt)} · ${Math.round(m.durationSec)}s${m.sent ? '' : ' · not sent yet'}`)),
-      h('button', { type: 'button', class: 'del', 'aria-label': `Delete ${m.sender}'s message`, html: icon.x(12), onclick: () => remove(m) })));
+        h('div', { class: 'tiny muted' }, [m.demo ? 'Demo' : '', fmtAgo(m.createdAt), clock(m.durationSec || 0), m.sent ? '' : 'Not sent yet'].filter(Boolean).join(' · '))),
+      h('button', { type: 'button', class: 'del', 'aria-label': `Delete ${m.sender}'s voice`, html: icon.trashLine(18), onclick: () => remove(m) })));
   });
+
+  // what to do next: invite first; once there are voices, sending is the main thing. Record yours until you have.
+  const acts = $('#actions');
+  const primary = n ? $('#sendAct') : $('#inviteAct');
+  for (const b of [$('#recordAct'), $('#inviteAct'), $('#sendAct')]) b.classList.toggle('ghost', b !== primary);
+  const others = [$('#inviteAct'), $('#recordAct'), $('#sendAct')].filter((b) => b !== primary && !(data.mine && b.id === 'recordAct'));
+  acts.replaceChildren(primary, ...others);
+  // the main button says who it goes to; as a side button a single word is enough
+  $('#sendActLabel').textContent = primary.id !== 'sendAct' ? 'Send' : status.sentAt ? `Send ${name} again` : `Send to ${name}`;
 
   // Demo messages: the server says how many there are; "more" brings back ones deleted one by one.
   const demos = messages.filter((m) => m.demo).length;
@@ -86,12 +122,19 @@ async function load() {
   // 3. send it to the recipient: their link + the PIN
   const pin = gift.verifyPin || '1234';
   const url = recipientUrl(gift, openKey);
-  $('#sendActSub').textContent = `The link and PIN for ${name}`;
-  $('#sendLead').textContent = `When everyone’s in (e.g. at 00:00), send ${name} the link and the PIN.`;
+  $('#sendLead').textContent = `When everyone’s in, send ${name} the link and the PIN.`;
   $('#pinVal').textContent = pin;
   $('#recipientBox').replaceChildren(linkbox(url), shareRow(`${t.waRecipient(name)}
 PIN: ${pin}`, url));
+  // the first copy or share marks the gift as sent (the dashboard's steps)
+  $('#recipientBox').onclick = (ev) => {
+    if (status.sentAt || !ev.target.closest('a, button')) return;
+    status.sentAt = new Date().toISOString();
+    api('/api/manage', { method: 'POST', json: { slug, key, action: 'mark-sent' } }).then(() => { reloadOnClose = true; }).catch(() => {});
+  };
   showScreen('main');
+  if (arrive.added) { arrive.added = false; toast('Your voice is on the gift'); }
+  if (arrive.open === 'invite') { arrive.open = null; sheetFor($('#invitePanel'), 'Invite'); }
 }
 
 // Change the PIN: exactly 4 digits.
@@ -137,10 +180,10 @@ async function demoAction(action, btn, count) {
 
 // Gone for good: the server deletes the message and its recording.
 async function remove(m) {
-  if (!confirm(`Delete ${m.sender}'s message? This can't be undone.`)) return;
+  if (!confirm(`Delete ${m.sender}'s voice? This can't be undone.`)) return;
   try {
     await api('/api/manage', { method: 'POST', json: { slug, key, action: 'delete', id: m.id } });
-    toast('Message deleted');
+    toast('Voice deleted');
     await load();
   } catch (e) {
     toast(e.message);
@@ -153,12 +196,13 @@ $('#refresh').addEventListener('click', load);
 function sheetFor(panel, title) {
   const home = panel.parentElement, next = panel.nextSibling;
   panel.hidden = false;
-  openSheet({ title, content: panel, onClose: () => { panel.hidden = true; home.insertBefore(panel, next); } });
+  openSheet({ title, content: panel, onClose: () => {
+    panel.hidden = true; home.insertBefore(panel, next);
+    if (reloadOnClose) { reloadOnClose = false; load(); }
+  } });
 }
 $('#inviteAct').addEventListener('click', () => sheetFor($('#invitePanel'), 'Invite'));
-$('#voicesAct').addEventListener('click', () => sheetFor($('#voicesPanel'), 'Who recorded'));
-$('#facepile').addEventListener('click', () => sheetFor($('#voicesPanel'), 'Who recorded'));
-$('#sendAct').addEventListener('click', () => sheetFor($('#sendPanel'), `Send it`));
+$('#sendAct').addEventListener('click', () => sheetFor($('#sendPanel'), `Send to ${current.name}`));
 $('#deleteGift').addEventListener('click', async () => {
   if (!confirm("Delete this whole gift, with every message and recording? This can't be undone.")) return;
   try {

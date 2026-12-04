@@ -16,8 +16,11 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 /* ---------- the header: the capsule, fixed, floating ---------- */
 .home-bar {
   position: fixed; z-index: 40; top: var(--bar-top); left: 50%; translate: -50% 0; margin: 0;
-  width: min(calc(100% - 2 * (var(--gutter) - 12px)), calc(var(--content) + 24px));
+  width: min(calc(100% - 2 * (var(--gutter) - 12px)), 1124px);
   display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding: 0 var(--s2) 0 var(--s3);
+}
+@media (min-width: 900px) {
+  .home-bar { width: min(1124px, calc(100vw - 72px)); }
 }
 .home-brand {
   display: inline-flex; align-items: center; gap: 0.2em; min-height: 40px; padding: 8px 4px; font-family: var(--display); font-stretch: 125%; font-weight: 900;

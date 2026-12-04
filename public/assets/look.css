@@ -72,21 +72,21 @@
   --r-md: 16px; --r-lg: 22px; --r-xl: 28px;
   --gutter: 24px; --content: 1180px;
   --page-pad: 24px; /* every page's side padding: the home's gutter below 900 px, so the logo and text line up on every page */
-  --bar-h: 56px; --bar-top: 12px;
+  --bar-h: 56px; --bar-top: calc(12px + env(safe-area-inset-top));
   --t-display: clamp(40px, 10.6vw, 56px); --t-h2: clamp(32px, 8.4vw, 42px); --t-h3: 18px;
   --t-lead: 17px; --t-body: 15px; --t-small: 13px; --t-label: 11px;
 }
 @media (min-width: 900px) {
   :root {
     --gutter: clamp(40px, 5vw, 72px);
-    --bar-h: 60px; --bar-top: 16px; --page-pad: 40px;
+    --bar-h: 60px; --bar-top: calc(16px + env(safe-area-inset-top)); --page-pad: 40px;
     --t-display: clamp(64px, 6.2vw, 100px); --t-h2: clamp(48px, 4.6vw, 72px); --t-h3: 20px;
     --t-lead: 19px; --t-body: 16px;
   }
 }
 
 /* ---------- Base ---------- */
-html, body { color-scheme: dark; background: var(--ink); color: var(--paper); font-family: var(--body); font-weight: 500; }
+html, body { color-scheme: dark; background: var(--ink); color: var(--paper); font-family: var(--body); font-weight: 500; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 @media (max-width: 519px) { html, body { background: var(--ink); } }
 ::selection { background: rgba(255, 90, 31, 0.4); color: var(--paper); }
 * { scrollbar-color: var(--ink-3) transparent; }
@@ -394,9 +394,14 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 }
 .google-box .spinner { --spin: 44px; }
 .google-box .spinner::before { inset: -4px; left: -4px; }
+.google-box .spinner::after { animation-name: vg-gift-reel-sm, vg-gift-pop; }
 @keyframes vg-gift-reel {
   from { background-position-x: 0; }
-  to { background-position-x: calc(-7 * var(--spin)); }
+  to { background-position-x: -784px; }
+}
+@keyframes vg-gift-reel-sm {
+  from { background-position-x: 0; }
+  to { background-position-x: -308px; }
 }
 @keyframes vg-gift-pop {
   0% { transform: scale(0.76) translateY(6px) rotate(-4deg); }
@@ -1090,6 +1095,12 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .top-bar { top: var(--bar-top); margin-inline: -12px; margin-bottom: var(--s2); }
 @media (min-width: 900px) {
   .app, .reveal-page .app { padding: var(--bar-top) var(--page-pad) 40px; }
+  /* One unified glass capsule header width across every desktop page (matches home-bar) */
+  .top-bar:not(.home-bar) {
+    width: min(1124px, calc(100vw - 72px));
+    margin-left: calc(50% - min(1124px, calc(100vw - 72px)) / 2);
+    margin-right: 0;
+  }
   /* Make a gift: the neighbours fade at the column's edges instead of being cut */
   .occ-row { -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
   .kind-carousel { -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }

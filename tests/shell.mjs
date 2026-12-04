@@ -62,7 +62,7 @@ try {
     const bar = await p.evaluate(() => {
       const vis = (e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
       const b = [...document.querySelectorAll('.top-bar')].find(vis);
-      const named = [...document.querySelectorAll('*')].filter((e) => { const n = getComputedStyle(e).viewTransitionName; return vis(e) && n && n !== 'none'; });
+      const named = [...document.querySelectorAll('*')].filter((e) => { const n = getComputedStyle(e).viewTransitionName; return e !== document.documentElement && vis(e) && n && n !== 'none'; });
       const cs = b && getComputedStyle(b);
       return b && { radius: parseFloat(cs.borderTopLeftRadius), pos: cs.position, h: b.getBoundingClientRect().height, blur: cs.backdropFilter, named: named.length };
     });

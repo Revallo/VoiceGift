@@ -16,6 +16,7 @@ const TWM = 3999, APP = 3101, BASE = `http://localhost:${APP}`;
 const TASK = '777001';
 const got = { bytes: 0, eos: false, put: null, tickets: 0, pieces: 0, uploads: 0 };
 const PIECES = ['halo selamat', 'ulang tahun', 'dimas'];
+const LIVE_PIECES = false; // record.js LIVE_PIECES: the friend's page sends pieces (off since 2026-12-04, TWM too slow per piece)
 
 // ---- the fake TWM ----
 const fake = http.createServer((req, res) => {
@@ -97,14 +98,14 @@ try {
   await p.check('#consent');
   await p.click('#startBtn');
   await p.waitForSelector('[data-screen="record"]:not([hidden])');
-  await p.waitForFunction(() => /halo selamat/.test(document.querySelector('#liveWords')?.textContent || ''), null, { timeout: 10000 }).catch(() => errors.push('no live words while recording'));
+  if (LIVE_PIECES) await p.waitForFunction(() => /halo selamat/.test(document.querySelector('#liveWords')?.textContent || ''), null, { timeout: 10000 }).catch(() => errors.push('no live words while recording'));
   await p.screenshot({ path: 'tests/screenshots/live-recording.png' });
   await p.waitForTimeout(2500);
   await p.click('#stopBtn');
   await p.waitForSelector('[data-screen="caption"]:not([hidden])', { timeout: 15000 });
   const words = await p.inputValue('#captionText');
   if (words !== 'halo selamat ulang tahun dimas') errors.push(`the words box has "${words}", expected TWM's stored words`);
-  if (got.pieces < 1) errors.push('no piece was sent while recording');
+  if (LIVE_PIECES ? got.pieces < 1 : got.pieces) errors.push(`${got.pieces} pieces sent while recording`);
   if (got.uploads !== 1) errors.push(`${got.uploads} saved recognitions, expected 1 (the whole voice, once)`);
   if (!(await p.isHidden('#twist'))) errors.push('the twist shows before OK');
   if ((await p.textContent('#sendBtn')).trim() !== 'OK, next') errors.push('the first button is not "OK, next"');
@@ -127,7 +128,7 @@ try {
   await p.press('#key', 'Enter');
   await p.waitForSelector('text=Live words while recording', { timeout: 30000 });
   const notes = await p.textContent('#out');
-  if (!/pieces [1-9]/.test(notes)) errors.push('/admin/asr: no live note for the recording');
+  if (LIVE_PIECES && !/pieces [1-9]/.test(notes)) errors.push('/admin/asr: no live note for the recording');
   await p.click('text=Test live words');
   await p.waitForSelector('#out pre:has-text("mic on")', { timeout: 10000 }).catch(() => {});
   await p.waitForTimeout(2500);

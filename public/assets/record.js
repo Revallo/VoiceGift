@@ -283,11 +283,23 @@ function speechHintStart() {
 
 // ---------- live words (assets/live-chunks.js: a phrase at a time, recognised by TWM through our server) ----------
 let liveGen = 0; // a new recording (or stopLive) makes an older one void
+// Off (2026-12-04): each piece is a TWM job of its own and TWM took 5-16 s per piece, which also held up the upload's
+// recognition (words 5-10 s after stopping). Back on once TWM answers fast (see CLAUDE.md, ASR).
+const LIVE_PIECES = false;
 function openLive() {
   const gen = ++liveGen;
   liveBuf = null;
   liveResult = null;
   liveWhy = '';
+  if (!LIVE_PIECES) {
+    live = null;
+    liveP = Promise.resolve(null);
+    // without TWM (local, mock ASR) the browser's own recognition gives the mock a hint
+    api(`/api/message?${new URLSearchParams({ slug, live: 'check', consent: '1' })}`, { method: 'POST' })
+      .then((r) => { if (!r?.on && gen === liveGen && (rec || starting) && !speechRec) speechHintStart(); })
+      .catch(() => {});
+    return liveP;
+  }
   const el = $('#liveWords');
   el.hidden = false;
   el.classList.add('waiting');

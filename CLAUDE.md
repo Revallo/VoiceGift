@@ -223,7 +223,7 @@ accounts: `users/<id>/user.json` (+ `gifts`/`thanks` slug lists), `users/<id>/th
 `asrText` and `finalText` are kept separately — **the difference is the training label**. Don't merge them.
 
 ## ASR
-**Live words while recording, a phrase at a time (2026-12-04, what the friend's page uses):** the browser cannot stream to TWM
+**Live words while recording, a phrase at a time (2026-12-04; switched OFF the same day, `LIVE_PIECES` in record.js: TWM took 5-16 s per piece and held up the upload's recognition):** the browser cannot stream to TWM
 (Chrome refuses the gateway's WebSocket handshake for a real ticket, "Invalid status line"; the ASR server's own `/ws/v1/transcript`
 refuses the gateway's ticket, 401 認證失敗; ask TWM to fix the gateway). So `assets/live-chunks.js` cuts the voice at each pause (0.3 s,
 or every 5 s of talk) and posts the piece to `POST /api/message?slug&live=piece&consent=1` (WAV); the server has TWM recognise it

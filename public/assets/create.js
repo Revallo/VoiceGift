@@ -338,6 +338,16 @@ function wheel(box, entries, current, draw, onPick, onTapChosen) {
     onPick(chosen);
   }));
   box._stop = () => { ro.disconnect(); box.removeEventListener('scroll', onScroll); clearTimeout(aiming); };
+  // picked somewhere else (swiping the big gift in Customize): the strip slides to it too, without picking again
+  box._to = (key) => {
+    const el = items.find((x) => x.dataset.v === key);
+    if (!el || key === chosen) return;
+    chosen = key;
+    mark();
+    clearTimeout(aiming);
+    aiming = setTimeout(() => (aiming = 0), 650);
+    center(el, 'smooth');
+  };
   mark();
 }
 const chip = (label, style) => h('button', { type: 'button', class: 'chip', style }, label);
@@ -361,6 +371,7 @@ function retheme() {
   const same = t.scene === before.scene && t.theme === before.theme && ['flavor', 'accent', 'pattern', 'topper', 'backdrop'].every((k) => d[k] === bd[k]) && Object.keys(d.toppers).join() === Object.keys(bd.toppers).join();
   if (same && scene) { // only the style or the words changed: reshape the gift, keep everything else as it is
     scene.setShape(state.shape);
+    scene.lightAll(); // a new style rebuilds the items: keep them lit, as they show in Customize (money notes, not buds)
     if (!state.nameTouched) { $('#cakeName').value = d.name(recipientOr()); scene.setName($('#cakeName').value); }
     renderTools();
     renderStickerTray();
@@ -391,6 +402,7 @@ function setShape(k) {
   if (k === state.shape) return;
   state.shape = k;
   retheme();
+  $('#styles')._to?.(k); // the Style strip follows a swipe on the gift (asked 2026-12-04)
 }
 function stepShape(dir) {
   const keys = Object.keys(t.decorate.shapes);

@@ -310,8 +310,10 @@ await fctx.addInitScript(() => sessionStorage.setItem('vg-vt-off', '1'));
     const ta = await box('#captionText'), send = await box('#sendBtn');
     if (!ta || !send || !(send.top > ta.bottom)) errors.push(`/g/ caption: Send is not below the words (${JSON.stringify({ ta, send })})`);
     if (await shown('[data-screen="uploading"]')) errors.push('/g/ caption: the uploading card is still shown');
+    // step 1 (2026-12-04): only the words; the gift and the twist come after "OK, next"
     const scenes = await f.evaluate(() => document.querySelectorAll('#seenScene .stage-wrap').length);
-    if (scenes !== 1) errors.push(`/g/ caption: ${scenes} live scenes in #seenScene`);
+    if (scenes !== 0) errors.push(`/g/ caption (words step): ${scenes} live scenes in #seenScene, expected none yet`);
+    if (await shown('#twist')) errors.push('/g/ caption (words step): the twist shows before the words are checked');
   }
   await locked('caption');
   if (await shown('[data-screen="record"]')) errors.push('/g/ caption: submitting the form brought the recorder back');
@@ -334,6 +336,16 @@ await fctx.addInitScript(() => sessionStorage.setItem('vg-vt-off', '1'));
   await recordOnce();
   await f.waitForSelector('[data-screen="caption"]:not([hidden])', { timeout: 15000 });
   await f.fill('#captionText', 'Selamat menempuh hidup baru, semoga bahagia selalu.');
+  await f.click('#sendBtn'); // OK, next
+  await f.waitForSelector('#twist:not([hidden])');
+  await f.waitForTimeout(900);
+  {
+    const scenes = await f.evaluate(() => document.querySelectorAll('#seenScene .stage-wrap').length);
+    if (scenes !== 1) errors.push(`/g/ twist step: ${scenes} live scenes in #seenScene`);
+    if (await shown('#captionText')) errors.push('/g/ twist step: the words box is still open (the words are read-only now)');
+  }
+  await sideways('twist');
+  await fshot('friend-twist');
   await f.click('#sendBtn');
   await f.waitForSelector('[data-screen="done"]:not([hidden])', { timeout: 15000 });
   await f.waitForTimeout(900);

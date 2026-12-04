@@ -45,6 +45,8 @@ async function load() {
   $('#inviteLead').textContent = `Send it to ${friends}. Keep it secret from ${name}!`;
   $('#friendLink').textContent = friend.replace(/^https?:\/\//, '');
   $('#recordAct').href = new URL(friend).pathname; // the friends' page: the organizer records like everyone else
+  // …and its back button comes back here, not to home (record.js reads it; the key stays in this tab only)
+  $('#recordAct').onclick = () => sessionStorage.setItem(`vg-back:${slug}`, location.pathname + location.search);
   const b = $('#copyFriend');
   b.innerHTML = icon.copy(14);
   b.append(h('span', {}, 'Copy'));

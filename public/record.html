@@ -75,6 +75,8 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
           <p class="center small muted" id="recLeft" style="margin:0" aria-live="polite">1:30 left</p>
           <div class="meter" id="meter" aria-hidden="true"></div>
           <p class="center small muted" style="margin:0">Tap to finish</p>
+          <!-- what the ASR hears, live, while they speak (assets/live-asr.js); hidden when there is no live stream -->
+          <p class="live-words" id="liveWords" aria-live="polite" hidden></p>
         </div>
       </form>
 

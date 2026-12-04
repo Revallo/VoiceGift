@@ -243,3 +243,64 @@
 @keyframes starTwinkle { 0%, 100% { transform: scale(1) rotate(0deg); } 50% { transform: scale(0.72) rotate(20deg); } }
 @keyframes starAway { to { transform: translateY(-90px) scale(0.4); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .voice-star.lit::before, .voice-star.out { animation: none; } }
+
+/* ==================== Fireworks (fireworks.js, 2026-12-04, New Year) ==================== */
+/* The sky is the gift's own picture (rounded, like the river's night). Every voice is a firework: unlit = a little
+   shell waiting low in the sky; lit = a spark rises from the ground (--rise) and bursts in --c, then twinkles.
+   The finale (.grand): every burst blooms again, bigger, gold glitter rains, then each fades into sparks (.out). */
+.stage-wrap:has(> .stage.fireworks) { position: relative; border-radius: 14px; overflow: hidden; }
+.stage.fireworks .fw-name { color: #FFF6E6; font-size: 28px; pointer-events: none;
+  text-shadow: 0 0 10px rgba(255, 214, 140, 0.75), 0 0 26px rgba(255, 140, 60, 0.45), 0 2px 0 rgba(0, 0, 0, 0.5); }
+.stage.fireworks .local-drape { z-index: 1; }
+.stage.fireworks > .stickers { z-index: 4; } /* over the city, which stands over the fireworks */
+.stage.fireworks .topper { z-index: 1; filter: drop-shadow(0 0 8px rgba(255, 236, 180, 0.6)); }
+.fw-sky .fw-twinkle { animation: vg-fw-twinkle 2.6s ease-in-out var(--tw, 0s) infinite; }
+.fw { position: absolute; padding: 0; margin: 0; border: 0; background: transparent; cursor: default; -webkit-tap-highlight-color: transparent; }
+:is(.fw, .mini-fw) .fw-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+:is(.fw, .mini-fw) .fw-ray { fill: none; stroke: var(--c); stroke-width: 2.6; stroke-linecap: round; }
+:is(.fw, .mini-fw) .fw-soft { stroke: color-mix(in srgb, var(--c) 55%, #FFD27A); stroke-width: 1.8; opacity: 0.85; }
+:is(.fw, .mini-fw) .fw-thick { stroke-width: 4.2; }
+:is(.fw, .mini-fw) .fw-d { fill: var(--c); }
+:is(.fw, .mini-fw) .fw-w { fill: #FFFFFF; }
+:is(.fw, .mini-fw) .fw-g { fill: #FFE08A; }
+:is(.fw, .mini-fw) .fw-halo { fill: none; stroke: var(--c); stroke-width: 1.2; opacity: 0.35; }
+:is(.fw, .mini-fw) .fw-core { fill: #FFFFFF; }
+.mini-fw { border-radius: 50%; background: radial-gradient(closest-side, #1A2556, #0B0F26); --c: #F9B949; }
+.mini-fw .fw-art { filter: drop-shadow(0 0 3px var(--c)); }
+/* waiting: a small dim shell, its colour just showing */
+.fw .fw-art { opacity: 0.55; transform: scale(0.16); transition: transform 0.4s ease, opacity 0.4s ease; }
+.fw .fw-sparks { opacity: 0; }
+.fw .fw-core { fill: color-mix(in srgb, var(--c) 50%, #FFFFFF); }
+/* a shell not yet launched: a small warm spark, so the place is there */
+.fw:not(.lit):not(.spot)::after { content: ''; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 60%, #FFFFFF); box-shadow: 0 0 8px var(--c); opacity: 0.7; }
+.fw.spot { border: 1.5px dashed rgba(244, 239, 232, 0.22); border-radius: 50%; transform: scale(0.35); }
+.stage.interactive .fw.lit { cursor: pointer; }
+/* lit: the spark rises, then the burst */
+.fw-trail { position: absolute; left: 50%; top: 50%; width: 3px; height: 34px; margin-left: -1.5px; border-radius: 2px; opacity: 0; pointer-events: none;
+  background: linear-gradient(180deg, #FFFFFF, color-mix(in srgb, var(--c) 70%, transparent) 30%, transparent); }
+.fw.lit .fw-trail { animation: vg-fw-rise 0.7s cubic-bezier(0.2, 0.7, 0.4, 1) calc(var(--i, 0) * 0.04s) 1 both; }
+.fw.lit .fw-art { opacity: 1; transform: none; filter: drop-shadow(0 0 5px var(--c)) drop-shadow(0 0 14px color-mix(in srgb, var(--c) 55%, transparent));
+  animation: vg-fw-burst 1.25s cubic-bezier(0.2, 0.8, 0.3, 1) calc(var(--i, 0) * 0.04s) 1 both; }
+.fw.lit .fw-sparks { opacity: 1; animation: vg-fw-sparkle 3.2s ease-in-out calc(1.3s + var(--i, 0) * 0.17s) infinite; }
+.fw.lit .fw-core { fill: #FFFFFF; }
+.fw.active .fw-art { transform: scale(1.14); filter: drop-shadow(0 0 8px var(--c)) drop-shadow(0 0 22px var(--c)); animation: none; }
+.fw.speaking .fw-art { scale: calc(1 + var(--lvl, 0) * 0.3); }
+.fw.mine::before { content: ''; position: absolute; inset: 4px; border: 2px solid var(--emerald-light, #FF5A1F); border-radius: 50%; }
+/* the finale */
+.stage.fireworks.grand .fw.lit:not(.out) .fw-art { animation: vg-fw-grand 1.6s cubic-bezier(0.2, 0.8, 0.3, 1) calc(var(--i, 0) * 0.05s) infinite; }
+.fw.out .fw-art { animation: vg-fw-fade 1.8s ease-in 1 both; }
+.fw-shower { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.8s ease; z-index: 2; }
+.fw-shower i { position: absolute; top: -8px; aspect-ratio: 1; border-radius: 50%; background: #FFE08A; box-shadow: 0 0 6px #FFC24A; animation: vg-fw-gold linear infinite paused; }
+.stage.fireworks.grand .fw-shower { opacity: 1; }
+.stage.fireworks.grand .fw-shower i { animation-play-state: running; }
+.stage-wrap.mood-dangdut .fw.lit, .stage-wrap:is(.mood-odong, .mood-lukthung, .mood-morlam, .mood-lion, .mood-keroncong, .mood-rondalla) .fw.lit { animation: vg-beat 0.46s ease-in-out infinite; }
+.stage-wrap.mood-helium .fw.speaking { translate: 0 -16px; transition: translate 0.6s cubic-bezier(0.2, 1.4, 0.4, 1); }
+@keyframes vg-fw-rise { 0% { opacity: 1; transform: translateY(var(--rise)); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
+@keyframes vg-fw-burst { 0%, 48% { opacity: 0; transform: scale(0.05); } 62% { opacity: 1; transform: scale(1.12); } 100% { opacity: 1; transform: none; } }
+@keyframes vg-fw-sparkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.62; } }
+@keyframes vg-fw-twinkle { 0%, 100% { opacity: 0.9; } 50% { opacity: 0.2; } }
+@keyframes vg-fw-grand { 0% { transform: scale(0.2); opacity: 0.4; } 35% { transform: scale(1.38); opacity: 1; } 100% { transform: scale(1.05); opacity: 0.9; } }
+@keyframes vg-fw-fade { 0% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0.18; transform: translateY(18px) scale(1.25); filter: blur(1px); } }
+@keyframes vg-fw-gold { from { transform: translateY(0); } to { transform: translateY(360px); } }
+@media (prefers-reduced-motion: reduce) { .fw.lit .fw-art, .fw.lit .fw-trail, .fw.lit .fw-sparks, .fw-sky .fw-twinkle, .fw-shower i, .stage.fireworks.grand .fw.lit .fw-art { animation: none; } }

@@ -7,7 +7,8 @@ import { route, send, query, rawBody, jsonBody, cleanText, HttpError } from '../
 import { loadGift, loadMessages, createMessage, findMessage, updateMessage, deleteMessage, analyzeWav, CONSENT_VERSION, isSlug, cleanMood, cleanCandle, MAX_RECORDING_SEC } from '../lib/gifts.js';
 import { transcribe, asrProvider, evenWords, computeCorrections, syncCorrection } from '../lib/asr.js';
 import { requireUser } from '../lib/accounts.js';
-import { LIMITS, countRecording } from '../lib/limits.js';
+import { LIMITS, countRecording, countLive } from '../lib/limits.js';
+import { twmConfigured, twmLiveUrl, twmTaskText } from '../lib/twm-asr.js';
 import { cleanFlower, cleanLantern, cleanDish, cleanItem } from '../lib/gifts.js';
 
 async function authorized(body) {
@@ -17,11 +18,30 @@ async function authorized(body) {
   return found;
 }
 
+// The words of a live stream (the page streamed to TWM while recording, assets/live-asr.js): read back from TWM, so the
+// label is TWM's and not the page's; the page's copy only if TWM has not written it yet. No words: null (the WAV is recognised as usual).
+async function liveWords(q, durationSec, speechStartSec, speechEndSec) {
+  if (asrProvider !== 'twm' || !/^[0-9]{1,20}$/.test(String(q.liveTask || ''))) return null;
+  let text = '';
+  try { text = await twmTaskText(q.liveTask); } catch (e) { console.error(e); }
+  if (!text) text = cleanText(q.liveText, 2000);
+  if (!text) return null;
+  return { text, words: evenWords(text, durationSec, new Set(), speechStartSec, speechEndSec), typos: [], taskId: String(q.liveTask), live: true };
+}
+
 export default route({
   async POST(req, res) {
     const user = await requireUser(req, 'Please log in to record your message.');
     const q = query(req);
     const gift = await loadGift(q.slug);
+    if (q.live === '1') {
+      // Live words: only the stream's URL with its ticket goes to the page, never TWM's login or token.
+      if (q.consent !== '1') throw new HttpError(400, 'Please allow saving your voice first.');
+      if (asrProvider !== 'twm' || !twmConfigured()) return send(res, 200, { url: null });
+      await countLive(user.id);
+      try { return send(res, 200, { url: await twmLiveUrl(`vg-${gift.slug}-live`) }); }
+      catch (e) { console.error(e); return send(res, 200, { url: null, error: 'Live words are not available right now.' }); }
+    }
     const name = cleanText(q.name, 40);
     if (!name) throw new HttpError(400, 'Please enter your name.');
     if (q.consent !== '1') throw new HttpError(400, 'Please allow saving your voice first.');
@@ -37,8 +57,8 @@ export default route({
     if (mine >= LIMITS.recordingsPerGift) throw new HttpError(429, `You’ve already sent ${mine} messages to this gift. That’s the most one person can send.`);
     await countRecording(user.id);
 
-    let asr;
-    try {
+    let asr = await liveWords(q, durationSec, speechStartSec, speechEndSec);
+    if (!asr) try {
       asr = await transcribe({
         wav,
         durationSec,
@@ -66,6 +86,7 @@ export default route({
       asrWords: asr.words,
       asrTypos: asr.typos || [],
       asrTaskId: asr.taskId ?? null, // the task on the ASR side (TWM), where the correction is written back
+      asrLive: asr.live || undefined, // recognised live while recording (the page streamed to TWM)
       asrError: asr.text ? undefined : asr.error || 'no words', // why the speaker got an empty box (shown on /admin/asr)
       finalText: null,
       edited: false,

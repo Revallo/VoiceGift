@@ -1,5 +1,6 @@
 // What a gift says and how it looks, from two free choices:
-//  - the GIFT (gift.cake.family): the drawing and how it opens — cake, tumpeng, bouquet, lanterns, angpao tree, river lights, gift box.
+//  - the GIFT (gift.cake.family): the drawing and how it opens — cake, tumpeng, bouquet, lanterns, angpao tree, river lights, gift box,
+//    Christmas tree, fireworks.
 //    gift.cake.shape is that gift's style (a key of its scene's SHAPES: drip cake, tall cone, flower box, ketupat…).
 //  - the OCCASION (gift.occasion): the words — greeting, inscription, sample wish, stickers, page colour. Adding one = one
 //    object in OCCASIONS, no drawing. "Other" (custom) builds its words from the title the organizer typed (gift.customTitle).
@@ -14,6 +15,7 @@ import { createLixi, FLAVORS as BLOSSOMS, SHAPES as POTS, SWATCH as BLOSSOM_SWAT
 import { attach3d } from './gl.js';
 import { createXmasTree, FLAVORS as TREE_COLORS, SHAPES as TREE_SHAPES, SWATCH as TREE_SWATCH, ACCENTS as TREE_SKIRTS, PATTERNS as TREE_DECOR, TOPPERS as XMAS_TOPS } from './xmas-tree.js';
 import { createGiftBox, FLAVORS as PAPERS, SHAPES as BOX_SHAPES, SWATCH as PAPER_SWATCH, ACCENTS as BOX_RIBBONS, PATTERNS as BOX_PATTERNS, TOPPERS as BOX_TOPPERS } from './gift-box.js';
+import { createFireworks, FLAVORS as FW_SKIES, SHAPES as FW_SHOWS, SWATCH as FW_SWATCH, ACCENTS as FW_GROUNDS, PATTERNS as FW_SKY_MARKS, TOPPERS as FW_TOPS } from './fireworks.js';
 import { createKrathong, FLAVORS as NIGHTS, SHAPES as FLOATS, SWATCH as NIGHT_SWATCH, ACCENTS as BANKS, PATTERNS as SKIES, TOPPERS as SKY_MARKS } from './krathong.js';
 
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -239,7 +241,7 @@ export const OCCASIONS = {
   },
 
   newyear: {
-    key: 'newyear', label: 'New Year', bg: '#F7F6FC', emoji: '🎆', suggest: ['lanterns', 'cake', 'giftbox'], sample: 'Selamat tahun baru! Semoga tahun ini lebih baik buat kamu.',
+    key: 'newyear', label: 'New Year', bg: '#F7F6FC', emoji: '🎆', suggest: ['fireworks', 'lanterns', 'cake'], sample: 'Selamat tahun baru! Semoga tahun ini lebih baik buat kamu.',
     who: { one: 'friend', many: 'friends' },
     callName: firstName, people: (n) => count(n, 'person', 'people'),
     recipientLabel: 'Their name', recipientPlaceholder: 'e.g. Dimas',
@@ -316,7 +318,8 @@ export const GIFT_INFO = {
   angpao: { label: 'Angpao tree', emoji: '🧧', icon: 'envelope' },
   river: { label: 'River lights', emoji: '🪷', icon: 'sparkle' },
   giftbox: { label: 'Gift box', emoji: '🎁', icon: 'gift' },
-  tree: { label: 'Christmas tree', emoji: '🎄', icon: 'tree' }
+  tree: { label: 'Christmas tree', emoji: '🎄', icon: 'tree' },
+  fireworks: { label: 'Fireworks', emoji: '🎆', icon: 'firework' }
 };
 export const GIFT_KEYS = Object.keys(GIFT_INFO);
 
@@ -498,6 +501,30 @@ const GIFTS = {
     finaleBtn: 'Light the star', finaleTitle: 'Light the star!',
     finaleSub: (n) => (n === 1 ? 'One last light, just for you.' : `The star, and all ${n} lights with it.`),
     finaleAction: 'Tap to light', finaleHint: 'And let it snow.'
+  }),
+
+  // Fireworks over a night sky (2026-12-04, made for New Year, fine for any occasion): every voice is a firework the
+  // friend picks (burst + colour). The opening launches them one by one; the finale lights up the whole sky.
+  fireworks: (w) => ({
+    scene: 'fireworks', item: 'firework', items: 'fireworks', itemsOn: 'bursting',
+    pickLabel: 'Your firework',
+    decorate: { shapeLabel: 'Show', shapes: FW_SHOWS, swatchLabel: 'Sky', swatches: FW_SKIES, swatch: FW_SWATCH, flavor: 'midnight', accentLabel: 'Ground', accents: FW_GROUNDS, patternLabel: 'Stars', patterns: FW_SKY_MARKS, topperLabel: 'In the sky', toppers: FW_TOPS, topper: 'moon', noBackdrop: true,
+      stickers: ['🎆', '🎇', '✨', '🥂', '🎉', '🌙', '⭐', '🎊'] },
+    countLine: (n) => (n ? `${count(n, `${w.one} has`, `${w.many} have`)} launched a firework` : 'Be the first to launch a firework'),
+    doneTitle: 'Your firework is in the sky',
+    doneCount: (n) => `${count(n, 'firework', 'fireworks')} · yours is the one circled`,
+    reveal: { readyTitle: 'A sky full of fireworks,\njust for you.', readySub: `Every firework holds a ${w.one}’s wish, in their own voice.`,
+      libraryTitle: 'The people behind the fireworks', idleTitle: 'There’s a voice in every firework.', idleSub: 'Tap a firework or a name below. Their words will appear here.' },
+    lightingTitle: `Your ${w.many} are lighting up the sky…`,
+    lightingSub: `Every firework is one ${w.one}.`,
+    gaveLine: (n) => `${count(n, 'person', 'people')} launched a firework for you.`,
+    progress: (i, n) => (i === n ? `All ${n} ${n === 1 ? 'firework is' : 'fireworks are'} up` : `${i} of ${n} fireworks up`),
+    tapHint: `Every firework is a ${w.one}. Tap one to hear them.`,
+    idleTitle: 'Tap a firework to hear who launched it',
+    allHeard: 'You heard everyone. Now light up the whole sky.',
+    finaleBtn: 'Light up the sky', finaleTitle: 'Light up the sky!',
+    finaleSub: (n) => (n === 1 ? 'One last burst, just for you.' : `All ${n} fireworks, all at once.`),
+    finaleAction: 'Tap to launch', finaleHint: 'Every wish bursts at once.'
   })
 };
 
@@ -631,11 +658,11 @@ const MODELS = {
   lanterns: () => import('./lanterns-3d.js'), lixi: () => import('./lixi-3d.js'), krathong: () => import('./krathong-3d.js'),
   giftbox: () => import('./gift-box-3d.js'), xmastree: () => import('./xmas-tree-3d.js')
 };
-const SCENES = { xmastree: createXmasTree, giftbox: createGiftBox, cake: createCake, tumpeng: createTumpeng, bouquet: createBouquet, lanterns: createLanterns, lixi: createLixi, krathong: createKrathong };
+const SCENES = { fireworks: createFireworks, xmastree: createXmasTree, giftbox: createGiftBox, cake: createCake, tumpeng: createTumpeng, bouquet: createBouquet, lanterns: createLanterns, lixi: createLixi, krathong: createKrathong };
 
 // How many items a gift shows before it is "full" (2026-12-04, picked so each still looks good on a phone). Every voice
 // after that is a little star round the gift (stars.js), still tapped to play. Keyed by gift (family).
-export const ITEM_CAP = { cake: 12, tumpeng: 24, bouquet: 20, lanterns: 24, angpao: 20, river: 24, giftbox: 30, tree: 30 };
+export const ITEM_CAP = { cake: 12, tumpeng: 24, bouquet: 20, lanterns: 24, angpao: 20, river: 24, giftbox: 30, tree: 30, fireworks: 24 };
 export const itemCap = (gift) => ITEM_CAP[giftTheme(gift).family] || 20;
 
 export function createScene(host, gift, opts = {}) {

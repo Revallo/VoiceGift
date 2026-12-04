@@ -4,14 +4,16 @@ import { startRecording, micSupported, micErrorHelp, MAX_RECORDING_SEC, clock } 
 import { requireLogin } from './auth.js';
 import { moodsFor, playVoice, moodShow } from './voicefx.js';
 import { CANDLES, FLAMES, FLAME_SHAPES, miniCandle, styleCandle } from './cake.js';
-import { ITEM_COLORS, FLOWER_TYPES, SNACK_TYPES, ENVELOPE_TYPES, KRATHONG_TYPES, BULB_SHAPES } from './item-options.js';
+import { ITEM_COLORS, FLOWER_TYPES, SNACK_TYPES, ENVELOPE_TYPES, KRATHONG_TYPES, BULB_SHAPES, FIREWORK_TYPES } from './item-options.js';
 import { envelopeKey, miniEnvelope } from './lixi.js';
 import { krathongKey, miniKrathong } from './krathong.js';
 import { bulbKey, miniBulb } from './xmas-tree.js';
+import { fireworkKey, miniFirework } from './fireworks.js';
 import { DISHES, dishKey, miniDish } from './tumpeng.js';
 import { miniFlower, SHAPES as WRAP_SHAPES } from './bouquet.js';
 import { snacksFor, snackKey, miniSnack } from './local.js';
 import { computeWordDiffs } from './word-diff.js';
+import { liveAsr } from './live-asr.js';
 
 $$('[data-logo]').forEach((el) => (el.innerHTML = icon.gift(15)));
 $$('[data-icon]').forEach((el) => (el.innerHTML = icon[el.dataset.icon](18)));
@@ -22,6 +24,9 @@ let gift, t, count = 0, first = '';
 let rec = null, recorded = null, sent = null, sentDone = false; // sent = { id, token, asrText, asrTypos, waveform }
 let lastCorrections = [];
 let speechRec = null, speechHint = '';
+// Live words while recording (assets/live-asr.js): the stream (a promise, it is asked for when the mic opens), the audio
+// recorded before it is there, and what it heard when the voice ended ({ text, taskId }, sent with the upload)
+let liveP = null, liveBuf = null, live = null, liveResult = null;
 // The twist the friend adds after recording (kept when they record again).
 let mood = 'normal', candleStyle = { body: 'stripe', flame: 'classic', shape: 'drop' };
 let flowerStyle = { type: 'round', color: 'pink' }, lanternStyle = { color: 'gold' }, dishStyle = { type: 'satay' };
@@ -31,11 +36,14 @@ const ITEM_PICKS = {
   lixi: { types: ENVELOPE_TYPES, key: envelopeKey, mini: (k) => miniEnvelope(k, 42) },
   krathong: { types: KRATHONG_TYPES, key: krathongKey, mini: (k) => miniKrathong(k, 44, gift.cake?.shape) },
   // Christmas tree: the bulb's shape here, its colour in a second row (message.item = { type, color })
-  xmastree: { types: BULB_SHAPES, key: (_, i) => bulbKey({}, i).type, mini: (k) => miniBulb({ type: k, color: itemStyle.color }, 40) }
+  xmastree: { types: BULB_SHAPES, key: (_, i) => bulbKey({}, i).type, mini: (k) => miniBulb({ type: k, color: itemStyle.color }, 40), colored: true },
+  // Fireworks: the burst here, its colour in a second row (message.item = { type, color })
+  fireworks: { types: FIREWORK_TYPES, key: (_, i) => fireworkKey({}, i).type, mini: (k) => miniFirework({ type: k, color: itemStyle.color }, 44), colored: true }
 };
 const itemPick = () => ITEM_PICKS[t?.scene];
 
 window.addEventListener('pagehide', () => {
+  stopLive();
   if (sent && !sentDone) {
     try {
       fetch('/api/message', {
@@ -130,7 +138,7 @@ async function load() {
   if (treat() === 'snack') flowerStyle.snack = snackKey('', count, gift.cake?.local);
   lanternStyle = { color: defaultColor };
   dishStyle = { type: dishKey('', count) };
-  if (itemPick()) itemStyle = t.scene === 'xmastree' ? bulbKey({}, count) : { type: itemPick().key('', count) };
+  if (itemPick()) itemStyle = t.scene === 'xmastree' ? bulbKey({}, count) : t.scene === 'fireworks' ? fireworkKey({}, count) : { type: itemPick().key('', count) };
   first = t.callName(gift.recipient);
   document.title = t.inviteTitle(first);
   $('#invitedBy').textContent = `For ${first}`;
@@ -142,6 +150,13 @@ async function load() {
   $('#name').value = user.name;
   $('#signedIn').textContent = `Logged in as ${user.email}`;
   $('#signedIn').hidden = false;
+  // came from the gift's own page (its "Record yours"): back goes there, not home (manage.js)
+  const back = sessionStorage.getItem(`vg-back:${slug}`);
+  if (back?.startsWith('/m/')) {
+    $$('.top-bar a.icon-btn[href="/"]').forEach((a) => { a.href = back; a.setAttribute('aria-label', 'Back to your gift'); });
+    const own = $('[data-screen="done"] a.btn[href="/new"]');
+    if (own) { own.href = back; own.textContent = 'Back to your gift'; }
+  }
   block('loading').hidden = true; // the top of the one page; the blocks under it start hidden
   block('invite').hidden = false;
   topGift();
@@ -209,35 +224,103 @@ async function beginRecording() {
   let autoStopped = false;
   starting = true;
   try {
-    rec = await startRecording({
+    // startRecording first: it makes the AudioContext inside the tap (iOS); the live stream is asked for meanwhile
+    const recP = startRecording({
       maxSec: MAX_RECORDING_SEC,
       onLevel: (lv) => { bars[levelIdx++ % bars.length].style.height = `${Math.round(6 + lv * 80)}px`; },
       onTick: (s) => { $('#timer').textContent = clock(Math.min(MAX_RECORDING_SEC, s)); showLeft(s); },
-      onAutoStop: () => { if (!autoStopped) { autoStopped = true; finishRecording(); } }
+      onAutoStop: () => { if (!autoStopped) { autoStopped = true; finishRecording(); } },
+      onPcm: (pcm) => { if (live) live.send(pcm); else if (liveBuf && liveBuf.length < 600) liveBuf.push(pcm); }
     });
-    // Optional browser SpeechRecognition to capture real spoken words when supported
-    try {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (SR) {
-        speechRec = new SR();
-        speechRec.lang = 'id-ID';
-        speechRec.continuous = true;
-        speechRec.interimResults = true;
-        speechRec.onresult = (ev) => {
-          let txt = '';
-          for (let i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript + ' ';
-          if (txt.trim()) speechHint = txt.trim();
-        };
-        speechRec.onerror = () => {};
-        speechRec.start();
-      }
-    } catch {}
+    openLive();
+    try { rec = await recP; } catch (e) { stopLive(); throw e; }
+    // Without live words (TWM not set up, or no stream): the browser's own recognition gives the mock ASR a hint
+    const mine = rec;
+    liveP.then((l) => { if (!l && rec === mine) speechHintStart(); });
   } catch (e) {
     return showMicHelp(e);
   } finally {
     starting = false;
   }
   showBlock('record', { scroll: false }); // in place: the stop button takes the mic's spot, the page does not move
+  liveInView();
+}
+
+function speechHintStart() {
+  try {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return;
+    speechRec = new SR();
+    speechRec.lang = 'id-ID';
+    speechRec.continuous = true;
+    speechRec.interimResults = true;
+    speechRec.onresult = (ev) => {
+      let txt = '';
+      for (let i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript + ' ';
+      if (txt.trim()) speechHint = txt.trim();
+    };
+    speechRec.onerror = () => {};
+    speechRec.start();
+  } catch {}
+}
+
+// ---------- live words (assets/live-asr.js) ----------
+let liveGen = 0; // a new stream (or stopLive) makes an older answer void
+function openLive() {
+  const gen = ++liveGen;
+  liveBuf = [];
+  live = null;
+  liveResult = null;
+  const el = $('#liveWords');
+  el.hidden = true;
+  el.textContent = '';
+  liveP = api(`/api/message?${new URLSearchParams({ slug, live: '1', consent: '1' })}`, { method: 'POST' })
+    .then((r) => (r?.url ? liveAsr(r.url, { onText: showLiveWords }) : null))
+    .catch(() => null)
+    .then((l) => {
+      if (gen !== liveGen) { l?.cancel(); return null; } // recorded again, or left, meanwhile
+      if (l && liveBuf) { for (const b of liveBuf) l.send(b); }
+      liveBuf = null;
+      live = l;
+      if (l && (rec || starting)) {
+        el.hidden = false;
+        el.classList.add('waiting');
+        el.textContent = 'Your words appear here as you speak…';
+        liveInView();
+      }
+      return l;
+    });
+  return liveP;
+}
+// On a phone the box sits under the meter, below the fold: bring it up (the stop button stays in view).
+function liveInView() {
+  const el = $('#liveWords');
+  if (!el.hidden && !block('record').hidden) requestAnimationFrame(() => el.scrollIntoView({ behavior: smooth(), block: 'nearest' }));
+}
+function showLiveWords(done, now) {
+  const el = $('#liveWords');
+  if (!done && !now) return;
+  if (el.classList.contains('waiting')) liveInView(); // the first words
+  el.classList.remove('waiting');
+  el.replaceChildren(...(done ? [h('span', {}, done + ' ')] : []), ...(now ? [h('span', { class: 'now' }, now)] : []));
+  el.scrollTop = el.scrollHeight;
+}
+// The voice is over: TWM's last words (a few seconds at most) → liveResult for the upload.
+async function endLive() {
+  const l = await (liveP || null);
+  liveP = null;
+  live = null;
+  liveResult = l ? await l.finish().catch(() => null) : null;
+}
+function stopLive() {
+  liveGen++;
+  const p = liveP;
+  liveP = null;
+  live?.cancel();
+  live = null;
+  liveBuf = null;
+  p?.then((l) => l?.cancel());
+  $('#liveWords').hidden = true;
 }
 
 function showMicHelp(e) {
@@ -259,9 +342,12 @@ async function finishRecording() {
   if (speechRec) { try { speechRec.stop(); } catch {} speechRec = null; }
   recorded = await r.stop();
   if (recorded.durationSec < 1) {
+    stopLive();
     resetBlocks();
     return err($('#inviteError'), 'That was too short. Please record again.');
   }
+  showBlock('uploading');
+  await endLive();
   await upload();
 }
 
@@ -269,7 +355,8 @@ async function upload() {
   showBlock('uploading');
   try {
     const qs = new URLSearchParams({ slug, name: $('#name').value.trim(), consent: '1' });
-    if (speechHint) qs.set('hint', speechHint);
+    if (liveResult?.taskId) { qs.set('liveTask', liveResult.taskId); if (liveResult.text) qs.set('liveText', liveResult.text.slice(0, 2000)); }
+    else if (speechHint) qs.set('hint', speechHint);
     const res = await api(`/api/message?${qs}`, { method: 'POST', body: recorded.wav });
     sent = {
       id: res.id,
@@ -283,7 +370,8 @@ async function upload() {
     $('#seenLabel').textContent = `How ${first} will see it`;
     $('#previewLetterLabel').textContent = t.reveal.letterLabel;
     $('#seenHint').textContent = `Tap your ${t.item} to hear your wish.`;
-    showSeenScene();
+    $('#seenScene').textContent = ''; // the gift comes with the twist, after the words are checked
+    seenScene = null;
     $('#seenAvatar').textContent = initials($('#name').value.trim());
     $('#seenAvatar').style.background = itemColor();
     $('#seenName').textContent = $('#name').value.trim();
@@ -292,9 +380,8 @@ async function upload() {
     $('#ownDur').textContent = clock(Math.round(recorded.durationSec));
     $('#againBtn').innerHTML = icon.redo(15);
     $('#againBtn').append(h('span', {}, 'Record again'));
-    sendLabel(`Send to ${first}`);
     setupPlayer();
-    buildTwist();
+    wordsStep(true);
     showBlock('caption');
     refreshTypoStudio();
   } catch (e) {
@@ -387,7 +474,7 @@ let ac = null, buffer = null, playing = null, raf = 0, seenWords = [], seenScene
 const isCake = () => typeof seenScene?.setCandleStyle === 'function';
 
 // The colour of this friend's item (their avatar wears it).
-const itemColor = () => t.scene === 'bouquet' ? ITEM_COLORS[flowerStyle.color].hex : t.scene === 'lanterns' ? ITEM_COLORS[lanternStyle.color].hex : t.scene === 'tumpeng' ? DISHES[dishStyle.type].tint : t.scene === 'xmastree' ? ITEM_COLORS[itemStyle.color].hex : itemPick() ? itemPick().types[itemStyle.type].tint : colorFor(count);
+const itemColor = () => t.scene === 'bouquet' ? ITEM_COLORS[flowerStyle.color].hex : t.scene === 'lanterns' ? ITEM_COLORS[lanternStyle.color].hex : t.scene === 'tumpeng' ? DISHES[dishStyle.type].tint : itemPick()?.colored ? ITEM_COLORS[itemStyle.color].hex : itemPick() ? itemPick().types[itemStyle.type].tint : colorFor(count);
 
 // The gift as the recipient will find it, with this friend's item ready to be tapped.
 function showSeenScene() {
@@ -454,6 +541,7 @@ function pauseOwn() {
   $('#editHint').textContent = 'Paused · tap a word to fix it, or play to go on.';
 }
 function editAt(i, phrase) {
+  if (wordsChecked) wordsStep(true); // back to the words
   const at = haltAudio();
   if (at != null) paused = { at };
   showPlayButton(Boolean(paused));
@@ -554,7 +642,7 @@ function buildTwist() {
   $('#twistSub').textContent = 'Tap one to hear it';
   // the second tab is this gift's own item: a candle, a flower, a dish, an envelope…
   let item = isCake() ? ['candle', 'Candle'] : t.scene === 'tumpeng' ? ['bowl', 'Dish'] : t.scene === 'lanterns' ? ['lantern', 'Lantern']
-    : t.scene === 'lixi' ? ['envelope', 'Envelope'] : t.scene === 'krathong' ? ['flower', 'Light'] : t.scene === 'xmastree' ? ['tree', 'Bulb']
+    : t.scene === 'lixi' ? ['envelope', 'Envelope'] : t.scene === 'krathong' ? ['flower', 'Light'] : t.scene === 'xmastree' ? ['tree', 'Bulb'] : t.scene === 'fireworks' ? ['firework', 'Firework']
     : t.scene === 'bouquet' && treat() === 'snack' ? ['gift', 'Snack'] : t.scene === 'bouquet' && !treat() ? ['flower', 'Flower'] : null;
   // the gift is full (2026-12-04): this voice is a little star round it, so there is no candle / flower… to pick
   const full = count >= itemCap(gift);
@@ -585,7 +673,7 @@ function buildTwist() {
   if (itemPick()) {
     $('#itemPickLabel').textContent = t.pickLabel;
     const p = itemPick();
-    const tree = t.scene === 'xmastree';
+    const tree = Boolean(p.colored); // a shape and a colour (the tree's bulb, a firework)
     const shapeRow = () => pickRow($('#itemRow'), Object.entries(p.types).map(([k, v]) => [k, (b) => b.append(p.mini(k), h('span', {}, v.label))]), (k) => k === itemStyle.type, (k) => {
       itemStyle = tree ? { ...itemStyle, type: k } : { type: k }; seenScene.setItemStyle(count, itemStyle); seenScene.light(count); seenScene.setActive(count); $('#seenAvatar').style.background = itemColor();
     });
@@ -635,10 +723,30 @@ $('#againBtn').addEventListener('click', async () => {
   resetBlocks(); // back to the mic: they tap it when they're ready
 });
 
+// Two steps under the mic (2026-12-04): first the words right under the voice (check them, OK), then the gift with
+// the twist (mood, their own candle / flower / dish…) and Send. A word tapped in the second step goes back to the first.
+let wordsChecked = false;
+function wordsStep(on) {
+  wordsChecked = !on;
+  block('caption').classList.toggle('words-step', on);
+  block('caption').classList.toggle('twist-step', !on);
+  $('#twist').hidden = on;
+  sendLabel(on ? 'OK, next' : `Send to ${first}`);
+}
+
 $('#sendBtn').addEventListener('click', async () => {
   const text = $('#captionText').value.trim();
   if (!text) return err($('#capError'), 'Please write what you said.');
   err($('#capError'), '');
+  if (!wordsChecked) {
+    stopOwn();
+    refreshTypoStudio();
+    wordsStep(false);
+    if (!seenScene) showSeenScene();
+    buildTwist();
+    $('#seenLabel').scrollIntoView({ behavior: smooth(), block: 'start' });
+    return;
+  }
   refreshTypoStudio();
   const btn = $('#sendBtn');
   btn.disabled = true;

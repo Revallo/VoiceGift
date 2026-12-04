@@ -117,6 +117,7 @@ const CASES = {
   // added 2026-12-01: Teachers' Day on a bouquet, New Year on lanterns (Valentine's uses the same words machinery)
   teacher: { occasion: 'teacher', gift: 'bouquet', style: 'classic', recipient: 'Bu Sari', swatch: 2, friends: [['Rafi', 'Terima kasih, Bu Sari, sudah sabar mengajar kami.'], ['Tika', 'Selamat Hari Guru, Bu!']] },
   newyear: { occasion: 'newyear', gift: 'lanterns', style: 'classic', recipient: 'Dimas', swatch: 2, friends: [['Budi', 'Selamat tahun baru, Dimas, sukses terus!'], ['Ayu', 'Happy New Year, semoga makin bahagia!']] },
+  fireworks: { occasion: 'newyear', gift: 'fireworks', style: 'heart', recipient: 'Dimas', swatch: 3, friends: [['Budi', 'Selamat tahun baru, Dimas, sukses terus!'], ['Ayu', 'Happy New Year, semoga makin bahagia!']] },
   wedding: { occasion: 'wedding', gift: 'lanterns', style: 'heart', recipient: 'Rina & Bayu', swatch: 6, extraGuests: 24, friends: [['Ibu Wati', 'Rina, anak Ibu, selamat menempuh hidup baru.'], ['Pak Joko', 'Selamat ya Bayu dan Rina, langgeng terus.']] }
 };
 
@@ -143,7 +144,7 @@ async function runGift(occasion, c) {
   await p.fill('#organizer', 'Sari');
   // the gifts: a carousel of all eight live gifts (the Christmas tree since 2026-12-03) for every occasion (its usual ones first); the one in the middle is the gift
   await p.waitForTimeout(300);
-  if ((await p.$$('#kinds .kind')).length !== 8) errors.push(`${occasion}: the carousel does not show all eight gifts`);
+  if ((await p.$$('#kinds .kind')).length !== 9) errors.push(`${occasion}: the carousel does not show all nine gifts (fireworks since 2026-12-04)`);
   const lastKind = await p.$eval('#kinds', (b) => b.lastElementChild.dataset.v);
   // a plain tap (Playwright's click would first scroll the gift into the middle, and a tap on the gift in the middle opens Customize)
   const tapKind = (k) => p.$eval(`#kinds [data-v="${k}"]`, (el) => el.click());
@@ -261,7 +262,12 @@ async function runGift(occasion, c) {
       if (!(mm * 60 + ss > 15)) errors.push(`${occasion}: a long recording was cut short (${dur})`);
     }
     if (k === 0) await shot(f, P('06-caption'));
+    // two steps (2026-12-04): the words first (OK, next), then the gift + twist, then Send
+    if (!(await f.isHidden('#twist'))) errors.push(`${occasion}: the twist showed before the words were checked`);
     await f.fill('#captionText', text);
+    await f.click('#sendBtn');
+    await f.waitForSelector('#twist:not([hidden])');
+    if (k === 0) await shot(f, P('06b-twist'));
     await f.click('#sendBtn');
     await f.waitForSelector('[data-screen="done"]:not([hidden])', { timeout: 15000 });
     await f.waitForTimeout(400);

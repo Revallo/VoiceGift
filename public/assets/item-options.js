@@ -50,6 +50,9 @@ export const ENVELOPE_TYPES = {
 // The bulb a friend hangs on the Christmas tree's string (message.item = { type, color }): a shape from here and a
 // colour from ITEM_COLORS. Drawings in xmas-tree.js (2026-12-03).
 export const BULB_SHAPES = { round: { label: 'Round' }, drop: { label: 'Drop' }, star: { label: 'Star' }, heart: { label: 'Heart' } };
+// The firework a friend launches over the New Year sky (message.item = { type, color }, 2026-12-04): a burst shape from
+// here and a colour from ITEM_COLORS. Drawings in fireworks.js. Keys differ from every other item list (cleanItem tells them apart).
+export const FIREWORK_TYPES = { peony: { label: 'Peony' }, willow: { label: 'Willow' }, ring: { label: 'Ring' }, palm: { label: 'Palm' }, glitter: { label: 'Glitter' }, love: { label: 'Heart' } };
 export const KRATHONG_TYPES = {
   marigold: { label: 'Marigold', tint: '#F59A1E' }, lotus: { label: 'Lotus', tint: '#F38BB0' },
   orchid: { label: 'Orchid', tint: '#B47AE0' }, jasmine: { label: 'Jasmine', tint: '#F4EEDC' },

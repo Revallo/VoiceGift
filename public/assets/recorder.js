@@ -13,7 +13,8 @@ export function micSupported() {
 }
 
 // Call this directly inside a click handler (iOS needs the AudioContext created during the tap).
-export async function startRecording({ maxSec = MAX_RECORDING_SEC, onLevel, onTick, onAutoStop } = {}) {
+// onPcm(Int16Array): each piece as it is recorded, already 16 kHz mono 16-bit (live words: assets/live-asr.js).
+export async function startRecording({ maxSec = MAX_RECORDING_SEC, onLevel, onTick, onAutoStop, onPcm } = {}) {
   const AC = window.AudioContext || window.webkitAudioContext;
   const ctx = new AC();
   let stream;
@@ -36,6 +37,7 @@ export async function startRecording({ maxSec = MAX_RECORDING_SEC, onLevel, onTi
     const data = e.inputBuffer.getChannelData(0);
     chunks.push(new Float32Array(data));
     samples += data.length;
+    if (onPcm) onPcm(toInt16(downsample(data, ctx.sampleRate, TARGET_RATE)));
     let sum = 0;
     for (let i = 0; i < data.length; i += 4) sum += data[i] * data[i];
     onLevel?.(Math.min(1, Math.sqrt(sum / (data.length / 4)) * 4));
@@ -77,6 +79,15 @@ function downsample(input, fromRate, toRate) {
     let sum = 0;
     for (let j = start; j < end; j++) sum += input[j];
     out[i] = sum / Math.max(1, end - start);
+  }
+  return out;
+}
+
+function toInt16(samples) {
+  const out = new Int16Array(samples.length);
+  for (let i = 0; i < samples.length; i++) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
   }
   return out;
 }

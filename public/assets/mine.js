@@ -48,6 +48,44 @@ export async function renderGifts(listEl) {
   }
 }
 
+// "For you" (2026-12-04): what other accounts sent this one in the app. A finished gift opens the recipient's page
+// (its PIN rides along in this tab, so they don't type it); an invite goes to the friends' page to record.
+// Returns the items, so home can say what is new.
+function inboxCard(n, onGone) {
+  const isGift = n.kind === 'gift';
+  const mini = h('div', { class: 'mini', inert: true });
+  const card = h('a', { class: 'mine-card', href: isGift ? `/r/${n.slug}?k=${encodeURIComponent(n.k)}` : `/g/${n.slug}`,
+    'aria-label': isGift ? `Open your gift from ${n.from.name}` : `Record your voice for ${n.recipient}` },
+    h('span', { class: 'mine-thumb' }, mini),
+    h('div', { class: 'mine-text' }, h('b', {}, isGift ? 'A gift for you' : `For ${n.recipient}`),
+      h('small', {}, isGift ? `From ${n.from.name}` : `${n.from.name} asks for your voice`)),
+    h('span', { class: 'mine-chip go' }, isGift ? 'Open' : 'Record'));
+  card._gift = { occasion: n.occasion, recipient: n.recipient, customTitle: n.customTitle, cake: n.cake, count: 0 };
+  if (isGift) card.addEventListener('click', () => { try { sessionStorage.setItem(`vg-pin:${n.slug}`, n.pin); } catch { /* private mode: they type it */ } });
+  const wrap = h('div', { class: 'for-you-item' }, card);
+  if (!isGift) wrap.append(h('button', { type: 'button', class: 'for-you-x', 'aria-label': `Dismiss the invite for ${n.recipient}`, html: icon.x(10),
+    onclick: async () => {
+      wrap.remove();
+      onGone();
+      await api('/api/account', { method: 'POST', json: { action: 'inbox-dismiss', kind: n.kind, slug: n.slug } }).catch(() => {});
+    } }));
+  return wrap;
+}
+export async function renderInbox(listEl, sectionEl) {
+  const { inbox = [] } = await api('/api/account?inbox=1').catch(() => ({}));
+  const items = inbox.filter((n) => n?.slug && n.from && (n.kind === 'invite' || (n.kind === 'gift' && n.k)));
+  const hideIfEmpty = () => { sectionEl.hidden = !listEl.children.length; };
+  // drawn when it comes near the screen, like Your gifts (its own watcher: renderGifts restarts the other one)
+  const near = new IntersectionObserver((seen) => seen.forEach((en) => {
+    if (!en.isIntersecting) return;
+    near.unobserve(en.target);
+    thumb(en.target.querySelector('.mini'), en.target.firstChild._gift);
+  }), { rootMargin: '200px' });
+  listEl.replaceChildren(...items.map((n) => { const w = inboxCard(n, hideIfEmpty); near.observe(w); return w; }));
+  hideIfEmpty();
+  return items;
+}
+
 // Thank-yous received, each gone 7 days after it was opened. No notes: the section hides.
 // Returns the notes, so home's pop-up (the unread ones) needs no second request.
 export async function renderThanks(listEl, sectionEl, { hideUnread = false } = {}) {

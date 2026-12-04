@@ -162,9 +162,9 @@ export function loginBox({ onDone }) {
 // The log-in pop-up (home, 2026-12-04): a sheet on a phone, a dialog on a laptop. `why` says what is waiting.
 export function openLoginSheet({ why = '', onDone }) {
   const close = h('button', { type: 'button', class: 'icon-btn login-x', 'aria-label': 'Close', onclick: closeSheet, html: icon.x(14) });
+  // No mark on top (2026-12-04): the title, what is waiting, Google's button.
   openSheet({ content: h('div', { class: 'login-sheet' }, close,
-    h('div', { class: 'login-mark', 'aria-hidden': 'true', html: icon.gift(36) }),
-    h('h2', {}, 'Log in'),
+    h('h2', {}, 'Log ', h('em', {}, 'in')),
     why && h('p', { class: 'login-why' }, why),
     loginBox({ onDone: async (user) => { closeSheet(); await onDone(user); } })) });
 }

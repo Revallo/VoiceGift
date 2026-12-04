@@ -80,6 +80,13 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
         <p class="lead" id="inviteLead"></p>
         <div class="linkbox"><span id="friendLink"></span><button type="button" id="copyFriend"></button></div>
         <div id="waBtn"></div>
+        <!-- friends on Voice Gift: a tap puts the invite on their home (logged-in organizers only) -->
+        <div class="in-app" id="inviteApp" hidden>
+          <p class="or-line">or invite in the app</p>
+          <div id="inviteChips"></div>
+          <div id="inviteWho"></div>
+          <p class="in-app-note">It shows on their Voice Gift home.</p>
+        </div>
       </div>
 
       <div class="dash-panel stack" id="sendPanel" hidden>
@@ -91,6 +98,14 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
           <span class="nav-chev" data-icon="chevronRight"></span>
         </button>
         <div id="recipientBox" class="stack" style="gap:12px"></div>
+        <!-- or straight to their account: the gift and its PIN land on their home -->
+        <div class="in-app" id="sendApp" hidden>
+          <p class="or-line">or send to their account</p>
+          <p class="sent-to" id="sentTo" hidden></p>
+          <div id="sendChips"></div>
+          <div id="sendWho"></div>
+          <p class="in-app-note">The gift and its PIN land on their Voice Gift home.</p>
+        </div>
       </div>
     </div>
   </section>

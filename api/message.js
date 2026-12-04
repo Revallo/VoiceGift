@@ -7,6 +7,7 @@ import { route, send, query, rawBody, jsonBody, cleanText, HttpError } from '../
 import { loadGift, loadMessages, createMessage, findMessage, updateMessage, deleteMessage, analyzeWav, CONSENT_VERSION, isSlug, cleanMood, cleanCandle, MAX_RECORDING_SEC } from '../lib/gifts.js';
 import { transcribe, asrProvider, evenWords, computeCorrections, syncCorrection } from '../lib/asr.js';
 import { requireUser } from '../lib/accounts.js';
+import { dismissInbox } from '../lib/social.js';
 import { LIMITS, countRecording, countLive } from '../lib/limits.js';
 import { twmConfigured, twmLiveUrl, twmTaskText } from '../lib/twm-asr.js';
 import { cleanFlower, cleanLantern, cleanDish, cleanItem } from '../lib/gifts.js';
@@ -129,6 +130,8 @@ export default route({
     msg.sentAt = new Date().toISOString();
     msg.asrSync = await syncCorrection(msg, text);
     await updateMessage(path, msg);
+    // their voice is in: the invite to record leaves their home (never at the cost of the save)
+    if (msg.userId) await dismissInbox(msg.userId, 'invite', body.slug).catch(() => {});
     send(res, 200, { ok: true, edited: msg.edited, corrections: msg.corrections });
   },
 

@@ -1,16 +1,23 @@
 // GET  /api/account               → { user: { name, email } | null, googleClientId, devLogin }: who is logged in on this browser
 // GET  /api/account?gifts=1       → also the gifts they made, each with its dashboard key + ASR stats
 // GET  /api/account?thanks=1      → also the thank-you notes this account received
+// GET  /api/account?friends=1     → also their friends: [{ name, username }]
+// GET  /api/account?inbox=1       → also their inbox (lib/social.js): invites to record, gifts sent to them (with k + pin)
+// PATCH /api/account { name?, bio?, prefs?, username? }           → edit the profile (a taken username: 409)
 // POST /api/account { action: "google", credential }             → "Continue with Google" (an ID token): logged in for 30 days
 //                                                                   (HttpOnly cookie), the account made if new
 //                   { action: "dev-login", email, name }         → the same without Google: only locally with DEV_LOGIN=1 (tests)
 //                   { action: "logout" }
 //                   { action: "claim", gifts: [{ slug, key }] }  → gifts this browser made before accounts join the account
 //                   { action: "thanks-read", slug? }             → a thank-you note was opened (its 7 days start)
+//                   { action: "friend-add", who }                → { friend: { name, username } }: who = @username, username or email
+//                   { action: "friend-remove", username }
+//                   { action: "inbox-dismiss", kind, slug }      → takes an invite or a gift off their home
 import { route, send, query, jsonBody, HttpError } from '../lib/http.js';
 import { loadGift, saveGift, loadMessages } from '../lib/gifts.js';
 import { startSession, endSession, currentUser, requireUser, publicUser, updateProfile, addGifts, forgetGift, giftSlugs, listThanks, markThanksRead, googleSignIn } from '../lib/accounts.js';
 import { googleClientId, verifyGoogleToken, devLogin, devProfile } from '../lib/google.js';
+import { addFriend, removeFriend, listFriends, listInbox, dismissInbox } from '../lib/social.js';
 
 // The account's gifts, newest first. Gifts deleted since are skipped (and forgotten).
 async function giftsAndStatsOf(user) {
@@ -131,6 +138,8 @@ export default route({
     const out = { user: publicUser(user), googleClientId, devLogin };
     if (q.gifts) Object.assign(out, await giftsAndStatsOf(user));
     if (q.thanks) out.thanks = (await listThanks(user.id)).map(({ path, ...note }) => note);
+    if (q.friends) out.friends = await listFriends(user);
+    if (q.inbox) out.inbox = await listInbox(user);
     send(res, 200, out);
   },
 
@@ -162,6 +171,17 @@ export default route({
       const user = await currentUser(req);
       if (!user) throw new HttpError(401, 'Please log in first.');
       await markThanksRead(user.id, typeof b.slug === 'string' ? b.slug : undefined);
+      return send(res, 200, { ok: true });
+    }
+    if (b.action === 'friend-add') {
+      return send(res, 200, { friend: await addFriend(await requireUser(req), b.who) });
+    }
+    if (b.action === 'friend-remove') {
+      await removeFriend(await requireUser(req), b.username);
+      return send(res, 200, { ok: true });
+    }
+    if (b.action === 'inbox-dismiss') {
+      await dismissInbox((await requireUser(req)).id, b.kind, b.slug);
       return send(res, 200, { ok: true });
     }
     throw new HttpError(400, 'Unknown action');

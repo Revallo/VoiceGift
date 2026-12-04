@@ -144,6 +144,15 @@ async function load() {
   }
   if ($('#verifyHelp')) $('#verifyHelp').textContent = `No PIN? Ask ${gift.organizer}.`;
   showScreen('verify');
+  // A gift sent to this account in the app (home, "For you") brings its PIN along: it is typed in for them and the gift
+  // opens. The server still checks the key and the PIN, exactly as when they type it.
+  let sentPin = '';
+  try { sentPin = sessionStorage.getItem(`vg-pin:${slug}`) || ''; sessionStorage.removeItem(`vg-pin:${slug}`); } catch { /* private mode */ }
+  if (/^\d{4}$/.test(sentPin)) {
+    pinBoxes.forEach((b, i) => { b.value = sentPin[i]; });
+    syncPinInput();
+    return $('#verifyForm')?.requestSubmit();
+  }
   setTimeout(() => {
     if (pinBoxes.every(b => !b.value) && !pinBoxes.includes(document.activeElement)) pinBoxes[0]?.focus();
   }, 80);

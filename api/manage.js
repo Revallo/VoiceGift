@@ -5,11 +5,16 @@
 //                                            action "add-demo" + count (5 or 15): demo items from the bundled TTS recordings
 //                                            action "remove-demo": takes the demo voices out again
 //                                            action "mark-sent": the organizer copied / shared the recipient's link (once)
-// GET also returns status {sentAt, openedAt, thankedAt} and mine (the logged-in account has its own voice here)
+//                                            action "invite" + to: [who, …] (logged in): friends find it on their home
+//                                              → { ok, invited: [{ name, username }], failed: [{ who, error }] }
+//                                            action "send-to" + to: who (logged in): the recipient finds the gift (key + PIN)
+//                                              on their home → { ok, sentTo: { name, username } }
+// GET also returns status {sentAt, openedAt, thankedAt, sentTo} and mine (the logged-in account has its own voice here)
 import { route, send, query, jsonBody, HttpError } from '../lib/http.js';
 import { loadGift, saveGift, publicGift, loadMessages, findMessage, deleteMessage, deleteGift } from '../lib/gifts.js';
 import { DEMO_COUNTS, demoCount, isDemoId, hasDemo } from '../lib/demo.js';
-import { forgetGift, currentUser } from '../lib/accounts.js';
+import { forgetGift, currentUser, requireUser, loadUser, publicPerson } from '../lib/accounts.js';
+import { lookUp, befriend, deliver, dismissInbox, inboxItem } from '../lib/social.js';
 
 // Demo voices (lib/demo.js) are not stored: adding them is one gift.json write. Adding again brings back the ones
 // taken out one by one. Demo messages stored by older versions are cleared first, so nothing is doubled.
@@ -29,6 +34,43 @@ async function removeStoredDemos(gift) {
   const stored = (await loadMessages(gift.slug)).filter((m) => m.demo);
   await Promise.all(stored.map((m) => deleteMessage(m._path, m)));
   return stored.length;
+}
+
+// Invites people to record: each becomes the organizer's friend and finds the invite on their home. A name that finds
+// no one lands in `failed`; the others still go.
+async function invite(gift, me, to) {
+  if (!Array.isArray(to) || !to.length || to.length > 20) throw new HttpError(400, 'Invite 1 to 20 people at a time.');
+  const invited = [], failed = [], seen = new Set([me.id]); // yourself is skipped
+  for (const who of to) { // one at a time: each one writes the organizer's own friends list
+    try {
+      const other = await lookUp(me, who);
+      if (seen.has(other.id)) continue;
+      seen.add(other.id);
+      await befriend(me, other);
+      await deliver(other.id, inboxItem('invite', gift, me));
+      invited.push(publicPerson(other));
+    } catch (e) {
+      if (!(e instanceof HttpError)) throw e;
+      failed.push({ who: String(who ?? ''), error: e.message });
+    }
+  }
+  return { ok: true, invited, failed };
+}
+
+// Hands the gift to its recipient in the app: its key + PIN land on their home, what the organizer would otherwise send
+// by WhatsApp. The organizer can never open their own gift, so neither they nor the gift's owner can be sent it.
+// Sent to someone else later, it leaves the first person's home.
+async function sendTo(gift, me, who) {
+  const other = await lookUp(me, who);
+  if (other.id === me.id) throw new HttpError(400, 'You can’t send your own gift to yourself.');
+  if (other.id === gift.ownerId) throw new HttpError(400, 'The person who made this gift can’t open it.');
+  await befriend(me, other);
+  if (gift.sentToId && gift.sentToId !== other.id) await dismissInbox(gift.sentToId, 'gift', gift.slug);
+  const sentTo = publicPerson(other);
+  Object.assign(gift, { sentAt: gift.sentAt || new Date().toISOString(), sentToId: other.id, sentTo });
+  await saveGift(gift);
+  await deliver(other.id, inboxItem('gift', gift, me));
+  return { ok: true, sentTo };
 }
 
 async function authed(slug, key) {
@@ -65,7 +107,7 @@ export default route({
       demoAvailable: await hasDemo(gift.occasion), // no recordings yet for the newer occasions
       messages,
       mine: Boolean(user && all.some((m) => !m.demo && m.finalText && m.userId === user.id)),
-      status: { sentAt: gift.sentAt || null, openedAt: gift.openedAt || null, thankedAt: gift.thanks?.at || null }
+      status: { sentAt: gift.sentAt || null, openedAt: gift.openedAt || null, thankedAt: gift.thanks?.at || null, sentTo: gift.sentTo || null }
     });
   },
 
@@ -77,6 +119,14 @@ export default route({
       gift.verifyPin = rawPin.length === 4 ? rawPin : '1234';
       gift.updatedAt = new Date().toISOString();
       await saveGift(gift);
+      if (gift.sentToId) { // sent in the app: the item on the recipient's home carries the PIN, so it goes again
+        const from = (await currentUser(req)) || (gift.ownerId && (await loadUser(gift.ownerId)));
+        if (from) await deliver(gift.sentToId, inboxItem('gift', gift, from));
+      }
+    } else if (b.action === 'invite') {
+      return send(res, 200, await invite(gift, await requireUser(req), b.to));
+    } else if (b.action === 'send-to') {
+      return send(res, 200, await sendTo(gift, await requireUser(req), b.to));
     } else if (b.action === 'mark-sent') {
       if (!gift.sentAt) { gift.sentAt = new Date().toISOString(); await saveGift(gift); }
     } else if (b.action === 'delete') {

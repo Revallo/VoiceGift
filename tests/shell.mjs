@@ -58,7 +58,7 @@ try {
     check(r.radius === '0px' && r.shadow === 'none', `${name} ${w}: .app is still a frame (${r.radius} / ${r.shadow})`);
     check(!['auto', 'scroll'].includes(r.appY) && r.bodyY !== 'hidden', `${name} ${w}: .app scrolls, not the window`);
     check(r.side <= 0, `${name} ${w}: scrolls sideways by ${r.side}px`);
-    const WIDE_SCREENS = ['who', 'decorate', 'main', 'caption', 'invite', 'ready']; // two columns from 900 px (the friend's page and "ready" since 2026-12-04)
+    const WIDE_SCREENS = ['who', 'decorate', 'main', 'caption', 'invite', 'ready', 'me']; // two columns from 900 px (the friend's page and "ready" since 2026-12-04)
     if (w >= 520 && r.screen !== 'home' && !(WIDE_SCREENS.includes(r.screen) && w >= 900)) check(r.secW <= 561, `${name} ${w}: column ${r.secW}px, not ≤ 560`);
     const bar = await p.evaluate(() => {
       const vis = (e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';

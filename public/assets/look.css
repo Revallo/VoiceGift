@@ -354,7 +354,7 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .sheet-sub { color: var(--mute); font-size: 13.5px; text-transform: none; letter-spacing: 0; font-weight: 500; }
 
 /* ---------- Toast, badges, loaders ---------- */
-.toast { background: var(--paper); color: var(--ink); font-weight: 600; box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.8); }
+.toast { background: var(--paper); color: var(--ink); font-weight: 600; box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.8); z-index: 120; } /* over a sheet (100): Copy, Invite and Send speak from inside one */
 .badge-pill { border: 0; background: var(--ink-3); box-shadow: none; color: var(--paper); font-weight: 700; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; }
 .badge-pill.gold, .badge-pill.green { background: var(--sel); color: var(--orange); }
 /* 3D gifts rapid-cycling loader: clean icon only, no background gradient, centred */
@@ -563,15 +563,24 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 #thanksArchive { gap: 10px; }
 
 /* ==================== Login and account ==================== */
-.auth-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; margin-top: 4vh; }
-.auth-wrap h1 { margin: 8px 0 0; }
-.auth-wrap .lead { margin: 0 0 8px; max-width: 30ch; }
-.auth-wrap #authBox { width: 100%; text-align: left; }
-.auth-emoji {
-  width: 132px; height: 132px; display: grid; place-items: center; border-radius: 50%; font-size: 64px; line-height: 1;
-  background: radial-gradient(circle at 35% 30%, var(--amber), var(--orange) 55%, #7A1A05);
-  box-shadow: 0 0 0 12px rgba(255, 90, 31, 0.14), 0 0 0 26px rgba(255, 90, 31, 0.06), 0 24px 60px -20px rgba(255, 90, 31, 0.7);
+/* /login and /signup (2026-12-04): no picture. The wordmark sits in the bar; the page is a title and Google's button,
+   a little above the middle so it never looks stranded at the top of a tall phone. */
+.top-bar.bar-brand { display: flex; align-items: center; justify-content: space-between; padding-inline: var(--s4); }
+.home-brand {
+  display: inline-flex; align-items: center; gap: 0.2em; min-height: 40px; padding: 8px 4px; font-family: var(--display); font-stretch: 125%; font-weight: 900;
+  font-size: 17px; line-height: 1; letter-spacing: -0.01em; color: var(--paper); text-decoration: none; white-space: nowrap; background: none; box-shadow: none; border: 0;
 }
+.home-brand:hover { opacity: 1; }
+/* the ● stays in the text; drawn as a dot that breathes like a live mic */
+.home-brand span { position: relative; color: transparent; }
+.home-brand span::after { content: ''; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--orange); animation: home-live 2.4s ease-out infinite; }
+@keyframes home-live { 0% { box-shadow: 0 0 0 0 rgba(255, 90, 31, 0.6); } 70% { box-shadow: 0 0 0 7px rgba(255, 90, 31, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 90, 31, 0); } }
+@media (prefers-reduced-motion: reduce) { .home-brand span::after { animation: none; } }
+.auth-wrap {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s6); text-align: center;
+  min-height: calc(72svh - var(--bar-top) - var(--bar-h));
+}
+.auth-wrap #authBox { width: 100%; max-width: 400px; text-align: left; }
 /* Google's button on a paper pill: Google draws its own button (an iframe), we give it a light rim that reads on ink */
 #googleBtn {
   min-height: 56px; padding: 6px; align-items: center; border-radius: 999px; background: var(--paper);
@@ -1253,3 +1262,66 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
   .ready-gift { grid-column: 2; grid-row: 1 / span 2; }
   .ready-gift #readyGift { width: min(100%, 420px); }
 }
+
+/* ==================== Profile, username and friends (2026-12-04) ==================== */
+/* the @username under the name: a pill, a tap copies it */
+.me-handle {
+  display: inline-flex; align-items: center; gap: var(--s2); height: 34px; margin: 2px 0; padding: 0 12px 0 14px; border: 0; border-radius: 999px;
+  background: var(--tint); color: var(--orange); font: 700 14px/1 var(--body); cursor: pointer; --ico-fill: transparent;
+}
+.me-handle i { display: grid; place-items: center; opacity: 0.8; }
+.me-handle svg { width: 14px; height: 14px; }
+.me-handle:hover { background: rgba(255, 90, 31, 0.24); }
+.me-head .lead { font-size: var(--t-small); color: var(--mute); }
+/* phone: who you are, your numbers, your friends, then log out. Laptop: you on the left, friends on the right. */
+.me-cols { display: flex; flex-direction: column; gap: var(--s5); }
+.me-side { display: contents; }
+.me-cols .friends-box { order: 2; }
+.me-cols .me-logout { order: 3; }
+.me-logout { align-self: center; min-height: 44px; padding: 0 18px; color: var(--soft); --ico-fill: transparent; }
+.me-logout svg { width: 16px; height: 16px; }
+.friends-box { padding-bottom: var(--s4); }
+.friends-count { color: var(--amber); font-family: var(--display); font-weight: 900; font-size: 17px; }
+.friends-lead { margin: 0 0 var(--s3); text-wrap: pretty; }
+.friends-box .who-list { margin-top: var(--s2); }
+.friend-row .del { width: 32px; height: 32px; }
+@media (min-width: 900px) {
+  .app > section[data-screen="me"]:not([hidden]) { max-width: 1120px; }
+  .me-cols {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 72px; align-items: center; align-content: center;
+    min-height: calc(100svh - var(--bar-top) - var(--bar-h) - var(--s2) - 48px);
+  }
+  .me-side { display: flex; flex-direction: column; gap: var(--s5); max-width: 440px; width: 100%; justify-self: end; }
+  .friends-box { max-width: 480px; width: 100%; }
+}
+
+/* the box to type a @username or a Gmail into: the @, the words, the button, all in one pill */
+.who-form { display: flex; flex-direction: column; gap: var(--s2); }
+.who-field { padding: 0 5px 0 18px; gap: 6px; }
+.who-field > span { width: auto; font-size: 16px; letter-spacing: 0; color: var(--orange); }
+.who-field .input { min-width: 0; font-size: 16px; text-transform: none; }
+.who-go {
+  flex: 0 0 auto; height: 46px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--orange); color: var(--ink);
+  font: 700 14px/1 var(--body); cursor: pointer;
+}
+.who-go:hover { background: var(--orange-hover); }
+.who-go:disabled { opacity: 0.55; cursor: default; }
+.who-form .err { padding-left: var(--s4); }
+/* friends as chips: a face, the name; a tap invites or sends, then the face becomes a tick */
+.friend-chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.friend-chips:empty { display: none; }
+.friend-chip { flex: 0 0 auto; cursor: pointer; max-width: 100%; -webkit-tap-highlight-color: transparent; } /* never squeezed: the row wraps */
+.friend-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.friend-chip .chip-face { color: #FFFFFF; font: 700 13px/1 var(--body); }
+.friend-chip.on .chip-face { background: var(--orange) !important; }
+.friend-chip.on svg path { stroke: var(--ink); }
+.friend-chip:disabled { cursor: default; }
+.friend-chip:disabled:not(.on) { opacity: 0.6; }
+/* "or in the app": the second way in the Invite and Send sheets */
+.in-app { display: flex; flex-direction: column; gap: var(--s3); }
+.in-app .or-line { margin: var(--s1) 0 0; }
+.in-app-note { margin: 0; text-align: center; color: var(--mute); font-size: var(--t-small); text-wrap: pretty; }
+.sent-to { display: flex; align-items: center; gap: var(--s2); margin: 0; padding: 10px 14px; border-radius: var(--r-md); background: var(--sel); color: var(--paper); font-size: var(--t-small); font-weight: 600; }
+.sent-to i { display: grid; place-items: center; width: 22px; height: 22px; flex: 0 0 auto; border-radius: 50%; background: var(--orange); }
+.sent-to svg path { stroke: var(--ink); }
+

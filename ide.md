@@ -4,6 +4,11 @@ Short list so nothing gets forgotten. ✅ = built, ⏳ = not yet. 🎯 = also br
 Add new ideas here, one line each.
 
 ## Built
+- ✅ 🎯 **Usernames, friends, "For you"** (2026-12-04): every account has a `@username` (made from the Gmail name, changed in Edit profile). Friends are added by @username or Gmail (instant, both ways) on Profile. On the gift's page a friend is invited to record with one tap, and the finished gift can go straight to the recipient's account: both land on that person's home under "For you" (a pop-up once). More invited friends = more recordings + corrected captions.
+- ✅ **Login without a picture** (2026-12-04): the login page and pop-up are the wordmark, "Log in", what is waiting, Google's button. Profile is one screen: you, your numbers, your friends.
+- ⏳ 🎯 **Tell people outside the app** (email or Web Push): today an in-app invite or gift is only seen when that person opens Voice Gift, so WhatsApp stays the way to reach them.
+- ⏳ **A gift for someone not on Voice Gift yet**: address it to their Gmail; it lands on their home the first time they log in.
+- ⏳ 🎯 **A reminder for friends who were invited and have not recorded**, one tap from the gift's page.
 - ✅ **Soft redesign** (2026-11-26): light pastel look, Montserrat in capitals, black pills, cute two-tone icons, no card boxes; `/new` in one screen (kind carousel, occasion tiles, slide to create) + Customize as its own page with icon tabs; organizer page = three actions in sheets; bottom nav on home and account; twist pickers as round tiles in two tabs.
 - ✅ **Ketupat, Imlek, wrap motifs** (2026-11-26): wedding kind `ketupat` (woven ketupat instead of lanterns, a Ramadan feel), wedding kind `imlek` (red-gold angpao tree, dragon / scale / cloud envelopes, dragon backdrop), each country's motif printed on the bouquet's wrapping paper.
 - ✅ **The country on every gift** (2026-11-26): picking a country no longer swaps the backdrop; the cake gets the country's mat + flower garland, the bouquet its motif on the wrap, a wedding its hanging decoration (janur, jasmine, capiz, red-gold swags). Customize shows the kinds before and after peeking in at the sides, with dots, so it's plain the gift can be swiped.

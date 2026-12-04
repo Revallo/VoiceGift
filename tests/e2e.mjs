@@ -489,11 +489,12 @@ const slugs = {};
 for (const [occasion, c] of Object.entries(CASES)) if (!only || only === occasion) slugs[occasion] = await runGift(occasion, c);
 await accountFlow(...Object.entries(slugs)[0]);
 
-// a gift picked on the home page while logged out → log in (in that occasion's colors) + desktop
+// a gift picked on the home page while logged out → log in (one dark look since 2026-12-02: the login page wears no
+// occasion colours and, since 2026-12-04, no picture) and the pick is kept in ?next= + desktop
 const l = await page();
 await l.goto(BASE + '/new?occasion=wedding');
 await l.waitForSelector('[data-screen="auth"]:not([hidden])');
-if ((await l.evaluate(() => document.body.dataset.theme)) !== 'wedding') errors.push('the login page lost the picked colors');
+if (await l.evaluate(() => Boolean(document.querySelector('.auth-emoji, .login-mark')))) errors.push('the login page shows a picture again');
 if (!/occasion%3Dwedding/.test(l.url())) errors.push('logged-out /new went to ' + l.url());
 await l.waitForTimeout(500);
 await shot(l, 'login-wedding');

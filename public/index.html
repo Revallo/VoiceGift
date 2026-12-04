@@ -107,6 +107,8 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
         <div class="acc-glow" style="width: 60vmax; height: 60vmax; right: -24vmax; top: -10vmax"></div>
       </div>
       <div class="part-inner">
+        <!-- sent to this account in the app: a finished gift to open, or an invite to record (hidden when there is none) -->
+        <div class="for-you" id="forYouSec" hidden><p class="eyebrow">For you</p><div class="mine-grid" id="inbox"></div></div>
         <div class="part-head"><p class="eyebrow">Your gifts</p><h2 id="giftsTitle">Collecting voices</h2></div>
         <div class="mine-grid" id="gifts"></div>
         <div id="thanksSec" hidden><p class="eyebrow thanks-eyebrow">Thank-you</p><div class="stack" id="thanksArchive"></div></div>

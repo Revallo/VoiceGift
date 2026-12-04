@@ -22,15 +22,7 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 @media (min-width: 900px) {
   .home-bar { width: min(1124px, calc(100vw - 72px)); }
 }
-.home-brand {
-  display: inline-flex; align-items: center; gap: 0.2em; min-height: 40px; padding: 8px 4px; font-family: var(--display); font-stretch: 125%; font-weight: 900;
-  font-size: 17px; line-height: 1; letter-spacing: -0.01em; color: var(--paper); text-decoration: none; white-space: nowrap; background: none; box-shadow: none; border: 0;
-}
-.home-brand:hover { opacity: 1; }
-/* the ● stays in the text; drawn as a dot that breathes like a live mic */
-.home-brand span { position: relative; color: transparent; }
-.home-brand span::after { content: ''; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--orange); animation: home-live 2.4s ease-out infinite; }
-@keyframes home-live { 0% { box-shadow: 0 0 0 0 rgba(255, 90, 31, 0.6); } 70% { box-shadow: 0 0 0 7px rgba(255, 90, 31, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 90, 31, 0); } }
+/* the wordmark (.home-brand) is in look.css: the login page wears it too */
 .bar-chip {
   display: inline-flex; align-items: center; gap: var(--s2); height: 42px; padding: 0 var(--s4) 0 5px; border: 0; border-radius: 999px;
   background: rgba(244, 239, 232, 0.07); box-shadow: inset 0 0 0 1px rgba(244, 239, 232, 0.14);
@@ -168,7 +160,17 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 .mine-text small { color: var(--mute); font-size: var(--t-small); font-weight: 500; }
 .mine-chip { font-weight: 700; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; padding: 7px 10px; border-radius: 999px; background: var(--tint); color: var(--orange); }
 .mine-chip.thanked { background: var(--ink-3); color: var(--paper); }
+.mine-grid > .gifts-empty { grid-column: 1 / -1; }
 .thanks-eyebrow { margin: var(--s6) 0 var(--s3); }
+/* "For you": sent to this account in the app. Same cards as Your gifts, an orange ring and an orange chip. */
+.for-you { margin-bottom: var(--s7); }
+.for-you > .eyebrow { margin: 0 0 var(--s3); }
+.for-you-item { position: relative; min-width: 0; }
+.for-you-item .mine-card { height: 100%; box-shadow: inset 0 0 0 1.5px rgba(255, 90, 31, 0.55); }
+.mine-chip.go { background: var(--orange); color: var(--ink); }
+.for-you-x { position: absolute; top: var(--s2); right: var(--s2); width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--ink-3); color: var(--mute); cursor: pointer; }
+.for-you-x:hover { color: var(--paper); }
+.eyebrow-link { color: var(--amber); text-decoration: underline; text-underline-offset: 3px; }
 #thanksArchive .thanks-card { border: 0; border-radius: var(--r-lg); background: linear-gradient(135deg, #3A1406, #1A0D07); }
 @media (min-width: 900px) {
   .mine-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); }
@@ -194,8 +196,8 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 
 /* ---------- the login pop-up ---------- */
 .login-sheet { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--s3); padding: var(--s2) 2px var(--s1); text-align: center; }
-.login-sheet .login-mark { width: 88px; height: 88px; margin-top: var(--s2); border-radius: 50%; display: grid; place-items: center; background: var(--orange); color: var(--ink); --ico-fill: rgba(11, 10, 9, 0.18); box-shadow: 0 18px 40px -16px rgba(255, 90, 31, 0.8); }
-.login-sheet h2 { margin: var(--s4) 0 0; font-size: 30px; }
+.login-sheet h2 { margin: var(--s5) 0 0; font-size: 30px; }
+.login-sheet h2 em { color: var(--orange); font-style: normal; }
 .login-sheet .lead { margin: 0 0 var(--s2); }
 .login-sheet .login-why { margin: 0 0 var(--s2); padding: var(--s2) 14px; border-radius: 999px; background: var(--ink-3); color: var(--soft); font-size: var(--t-small); font-weight: 600; }
 .login-sheet .login-x { position: absolute; top: -2px; right: -4px; width: 38px; height: 38px; }

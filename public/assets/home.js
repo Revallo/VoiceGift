@@ -3,7 +3,7 @@
 import { $, $$, h, icon, showScreen, initials, openSheet, closeSheet, toast } from './common.js';
 import { noteCard, markRead, stopNoteVoice } from './thanksnote.js';
 import { me, logOut, openLoginSheet } from './auth.js';
-import { renderGifts, renderThanks } from './mine.js';
+import { renderGifts, renderThanks, renderInbox } from './mine.js';
 import { firstName } from './themes.js';
 import { heroGift3d } from './hero-gift.js';
 import { drawCards, startFlips } from './home-cards.js';
@@ -47,9 +47,37 @@ async function renderAuth(u) {
   if (!u) return;
   // One request at a time: the first read of a new account fills in its lists in user.json, and two at once could clash.
   const thanks = await renderThanks($('#thanksArchive'), $('#thanksSec'), { hideUnread: true });
+  const inbox = await renderInbox($('#inbox'), $('#forYouSec'));
   await renderGifts($('#gifts'));
   if (location.hash === '#gifts') $('#giftsSec').scrollIntoView({ block: 'start' });
-  showThanks(thanks);
+  // "Hi Sari · 2 for you": the hero says something is waiting, a tap goes down to it
+  if (inbox.length) {
+    $('#heroEyebrow').append(' · ', h('a', { href: '#forYouSec', class: 'eyebrow-link', onclick: (e) => { e.preventDefault(); $('#giftsSec').scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, `${inbox.length} for you`));
+  }
+  // what arrived since the last visit pops up once; a thank-you waits for the next visit then
+  if (!showArrived(inbox)) showThanks(thanks);
+}
+
+// Something sent to this account since the last visit (a gift, or an invite to record): one pop-up, the newest first.
+// What was seen is remembered on this device only.
+const SEEN = 'vg-seen-inbox';
+function showArrived(inbox) {
+  const id = (n) => `${n.kind}:${n.slug}:${n.at}`;
+  let seen = [];
+  try { seen = JSON.parse(localStorage.getItem(SEEN) || '[]'); } catch { /* private mode */ }
+  const fresh = inbox.filter((n) => !seen.includes(id(n)));
+  try { localStorage.setItem(SEEN, JSON.stringify(inbox.map(id))); } catch { /* private mode */ }
+  const n = fresh.find((x) => x.kind === 'gift') || fresh[0];
+  if (!n) return false;
+  const isGift = n.kind === 'gift';
+  const go = h('button', { type: 'button', class: 'btn', onclick: () => { closeSheet(); $(`#inbox a[href*="/${n.slug}"]`)?.click(); } }, isGift ? 'Open it' : 'Record now');
+  const later = h('button', { type: 'button', class: 'btn ghost', onclick: closeSheet }, 'Later');
+  openSheet({
+    title: isGift ? 'A gift for you' : `${n.from.name} asks for your voice`,
+    subtitle: isGift ? `From ${n.from.name}` : `A gift for ${n.recipient}. They won’t know.`,
+    content: h('div', { class: 'stack arrived', style: { gap: '10px' } }, go, later)
+  });
+  return true;
 }
 
 // The hero's glow and sound-wave rings sit around the 3D box, wherever the layout puts it.

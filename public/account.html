@@ -33,46 +33,47 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
 <main class="app" id="app">
   <section data-screen="loading"><div class="loading"><div class="spinner"></div></div></section>
 
-  <!-- /signup and /login: the occasion's colours, one big emoji, a title, the Google button -->
+  <!-- /signup and /login (2026-12-04): the wordmark in the bar, a title, what is waiting, Google's button. No picture. -->
   <section data-screen="auth" hidden>
-    <header class="top-bar">
-      <a class="icon-btn" href="/" id="authBack" aria-label="Back" data-icon="back" hidden></a>
+    <header class="top-bar bar-brand">
+      <a class="home-brand" href="/" aria-label="Voice Gift, home">VOICE<span>●</span>GIFT</a>
     </header>
     <div class="auth-wrap">
-      <div class="auth-emoji" id="authEmoji">🎁</div>
-      <h1 id="authTitle"></h1>
-      <p class="lead" id="authLead"></p>
+      <div class="page-head">
+        <span class="eyebrow" id="authLead"></span>
+        <h1 class="page-title" id="authTitle">Log <em>in</em></h1>
+      </div>
       <div id="authBox"></div>
     </div>
   </section>
 
-  <!-- /account: who you are, your numbers, settings (each opens a sheet). Reached from the avatar on home. -->
+  <!-- /account: who you are (name, @username), your numbers, your friends, then edit / log out. Reached from the avatar on home. -->
   <section data-screen="me" hidden>
     <header class="top-bar">
       <a class="icon-btn" href="/" aria-label="Back" data-icon="back"></a>
-      <b class="top-title">Profile</b>
-      <span class="icon-btn ghost" aria-hidden="true"></span>
+      <span class="top-pill">Profile</span>
+      <button type="button" class="icon-btn" id="rowEditProfile" aria-label="Edit profile" data-icon="edit"></button>
     </header>
-    <div class="me-head">
-      <span class="me-ava" id="acctAvatar" aria-hidden="true"></span>
-      <h1 id="hello"></h1>
-      <p class="lead" id="meEmail"></p>
-    </div>
-    <div class="stat-row">
-      <div class="stat-tile"><b class="t-num" id="acctHeroVal">0</b><span>Voices</span><i data-icon="mic"></i></div>
-      <div class="stat-tile alt"><b class="t-num" id="acctGiftCount">0</b><span>Gifts</span><i data-icon="gift"></i></div>
-    </div>
-    <div class="nav-list">
-      <button type="button" class="nav-row" id="rowEditProfile">
-        <span class="nav-ico" data-icon="edit"></span>
-        <div class="nav-info"><b>Edit profile</b><small id="rowProfileSub"></small></div>
-        <span class="nav-chev" data-icon="chevronRight"></span>
-      </button>
-      <button type="button" class="nav-row danger" id="logout">
-        <span class="nav-ico" data-icon="lock"></span>
-        <div class="nav-info"><b>Log out</b><small>This device only</small></div>
-        <span class="nav-chev" data-icon="chevronRight"></span>
-      </button>
+    <div class="me-cols">
+      <div class="me-side">
+        <div class="me-head">
+          <span class="me-ava" id="acctAvatar" aria-hidden="true"></span>
+          <h1 id="hello"></h1>
+          <button type="button" class="me-handle" id="meHandle" aria-label="Copy your username"><span id="meUsername"></span><i data-icon="copy"></i></button>
+          <p class="lead" id="meEmail"></p>
+        </div>
+        <div class="stat-row">
+          <div class="stat-tile"><b class="t-num" id="acctHeroVal">0</b><span>Voices</span><i data-icon="mic"></i></div>
+          <div class="stat-tile alt"><b class="t-num" id="acctGiftCount">0</b><span>Gifts</span><i data-icon="gift"></i></div>
+        </div>
+        <button type="button" class="soft-btn me-logout" id="logout"><i data-icon="lock"></i><span>Log out</span></button>
+      </div>
+      <div class="voices-box friends-box">
+        <div class="voices-head"><h2>Friends</h2><span class="friends-count t-num" id="friendCount"></span></div>
+        <p class="small muted friends-lead">Add someone by username or Gmail. Then invite them to record, or send them a gift, in one tap.</p>
+        <div id="friendAdd"></div>
+        <div class="who-list" id="friendList"></div>
+      </div>
     </div>
   </section>
 </main>

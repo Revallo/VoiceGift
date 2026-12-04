@@ -3,6 +3,7 @@ import { createScene, applyTheme, itemCap } from './themes.js';
 import { clock } from './recorder.js';
 import { friendUrl, recipientUrl, shareRow, linkbox } from './share.js';
 import { me } from './auth.js';
+import { loadFriends, friendChips, whoBox } from './friends.js';
 
 $$('[data-logo]').forEach((el) => (el.innerHTML = icon.gift(14)));
 $$('[data-icon]').forEach((el) => (el.innerHTML = icon[el.dataset.icon]()));
@@ -132,9 +133,61 @@ PIN: ${pin}`, url));
     status.sentAt = new Date().toISOString();
     api('/api/manage', { method: 'POST', json: { slug, key, action: 'mark-sent' } }).then(() => { reloadOnClose = true; }).catch(() => {});
   };
+  drawInApp(name, status, n);
   showScreen('main');
   if (arrive.added) { arrive.added = false; toast('Your voice is on the gift'); }
   if (arrive.open === 'invite') { arrive.open = null; sheetFor($('#invitePanel'), 'Invite'); }
+}
+
+// In the app (2026-12-04): friends are invited with a tap, and the finished gift can go straight to the recipient's
+// account, by @username or Gmail. Both land on that person's home ("For you"). Only for a logged-in organizer:
+// a dashboard opened with the key alone keeps the links.
+const post = (json) => api('/api/manage', { method: 'POST', json: { slug, key, ...json } });
+const invitedKey = `vg-invited:${slug}`;
+const invitedNow = () => { try { return JSON.parse(sessionStorage.getItem(invitedKey) || '[]'); } catch { return []; } };
+async function drawInApp(name, status, voices) {
+  const user = await me();
+  $('#inviteApp').hidden = $('#sendApp').hidden = !user;
+  if (!user) return;
+  const friends = await loadFriends().catch(() => []);
+
+  // invite: a chip per friend, or type someone new (they become a friend)
+  const invite = async (who) => {
+    const r = await post({ action: 'invite', to: [who] });
+    if (!r.invited?.length) throw new Error(r.failed?.[0]?.error || 'Could not invite them.');
+    const p = r.invited[0];
+    try { sessionStorage.setItem(invitedKey, JSON.stringify([...new Set([...invitedNow(), p.username])])); } catch { /* private mode */ }
+    toast(`${p.name} is invited`);
+    return p;
+  };
+  const inviteChips = friendChips(friends, { done: invitedNow(), doneLabel: 'Invited', onPick: (p) => invite('@' + p.username) });
+  $('#inviteChips').replaceChildren(inviteChips);
+  $('#inviteWho').replaceChildren(whoBox({ label: 'Invite', onSubmit: async (who) => { inviteChips.addPerson(await invite(who), true); } }));
+
+  // send: the gift goes to one account. Asked first, because they can open it straight away.
+  const showSent = (p) => {
+    $('#sentTo').hidden = !p;
+    if (p) $('#sentTo').replaceChildren(h('i', { html: icon.check(12, 3.4) }), `Sent to ${p.name} (@${p.username})`);
+  };
+  const send = async (who, label) => {
+    if (!confirm(voices ? `Send this gift to ${label}? They can open it right away.` : `Nobody has recorded yet. Send the empty gift to ${label} anyway?`)) return false;
+    const { sentTo } = await post({ action: 'send-to', to: who });
+    status.sentAt ||= new Date().toISOString();
+    status.sentTo = sentTo;
+    reloadOnClose = true;
+    showSent(sentTo);
+    drawSendChips();
+    toast(`Sent to ${sentTo.name}`);
+    return sentTo;
+  };
+  const drawSendChips = () => {
+    const list = status.sentTo && !friends.some((f) => f.username === status.sentTo.username) ? [status.sentTo, ...friends] : friends;
+    $('#sendChips').replaceChildren(friendChips(list, { done: status.sentTo ? [status.sentTo.username] : [], doneLabel: 'Sent',
+      onPick: async (p) => ((await send('@' + p.username, `${p.name} (@${p.username})`)) ? undefined : false) }));
+  };
+  showSent(status.sentTo);
+  drawSendChips();
+  $('#sendWho').replaceChildren(whoBox({ label: 'Send', onSubmit: async (who) => { await send(who, who); } }));
 }
 
 // Change the PIN: exactly 4 digits.

@@ -3,6 +3,7 @@
 // Local only:  DEV_LOGIN=1 npm run dev   then   BASE=http://localhost:3000 node tests/shell.mjs
 // Prints "ERRORS none" when everything passed.
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 const BASE = process.env.BASE || 'http://localhost:3000';
 assert(['localhost', '127.0.0.1'].includes(new URL(BASE).hostname), 'Local development only.');
@@ -59,7 +60,36 @@ try {
     check(!['auto', 'scroll'].includes(r.appY) && r.bodyY !== 'hidden', `${name} ${w}: .app scrolls, not the window`);
     check(r.side <= 0, `${name} ${w}: scrolls sideways by ${r.side}px`);
     if (w >= 520 && r.screen !== 'home' && !(r.screen === 'who' && w >= 900)) check(r.secW <= 561, `${name} ${w}: column ${r.secW}px, not ≤ 560`);
+    const bar = await p.evaluate(() => {
+      const vis = (e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
+      const b = [...document.querySelectorAll('.top-bar')].find(vis);
+      const named = [...document.querySelectorAll('*')].filter((e) => vis(e) && getComputedStyle(e).viewTransitionName === 'site-bar');
+      const cs = b && getComputedStyle(b);
+      return b && { radius: parseFloat(cs.borderTopLeftRadius), pos: cs.position, h: b.getBoundingClientRect().height, blur: cs.backdropFilter, named: named.length, same: named[0] === b };
+    });
+    check(bar && bar.radius >= 28 && /blur/.test(bar.blur), `${name} ${w}: the top bar is not a glass capsule`);
+    check(bar && Math.abs(bar.h - (w >= 900 ? 60 : 56)) <= 1, `${name} ${w}: the bar is ${bar?.h}px tall`);
+    check(bar && (name === 'home' ? ['sticky', 'fixed'] : ['sticky']).includes(bar.pos), `${name} ${w}: the bar is ${bar?.pos}`);
+    check(bar && bar.named === 1 && bar.same, `${name} ${w}: ${bar?.named} visible elements are named site-bar`);
+    if (name === 'manage' && w === 390) {
+      await p.evaluate(() => {
+        // a short page cannot scroll: make sure it can by at least 20 px, then scroll as far as it allows (max 600)
+        const room = document.documentElement.scrollHeight - innerHeight;
+        if (room < 20) { const sp = document.createElement('div'); sp.style.cssText = `flex:none;height:${innerHeight}px`; document.querySelector('.app').append(sp); }
+        scrollTo(0, Math.min(600, document.documentElement.scrollHeight - innerHeight));
+      });
+      await p.waitForTimeout(300);
+      const s = await p.evaluate(() => { const b = [...document.querySelectorAll('.top-bar')].find((e) => e.getClientRects().length); return { top: b.getBoundingClientRect().top, y: scrollY, cls: document.documentElement.classList.contains('scrolled') }; });
+      check(s.y >= 20 && Math.abs(s.top - 8) <= 1 && s.cls, `manage: after scrolling ${s.y}px the bar top is ${s.top} and scrolled=${s.cls}`);
+    }
     await c.close();
+  }
+
+  // Every page loads vt.js in <head> before its first module script
+  for (const f of readdirSync('public').filter((n) => n.endsWith('.html'))) {
+    const html = readFileSync('public/' + f, 'utf8'), head = html.slice(0, html.indexOf('</head>'));
+    const i = head.indexOf('<script src="/assets/vt.js"></script>'), m = html.indexOf('<script type="module"');
+    check(i >= 0 && (m < 0 || i < m), `${f}: vt.js is not in <head> before the first module script`);
   }
 
   // Sheets: a bottom sheet on a phone, a centred dialog from 900 px

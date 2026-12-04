@@ -37,8 +37,12 @@
     e.preventDefault();
     set('vg-vt-back', '1');
     history.back();
-    // If this page is still here a moment later, going back did not work: follow the link.
-    setTimeout(() => { set('vg-vt-back', null); location.href = a.href; }, 300);
+    if (window.navigation?.currentEntry) return; // the check above proved that going back lands on the link's page
+    // Without the Navigation API: if this page is still here and visible a while later, going back did not work: follow the link.
+    const timer = setTimeout(() => { if (document.visibilityState === 'visible') { set('vg-vt-back', null); location.replace(a.href); } }, 1500);
+    const stop = () => clearTimeout(timer);
+    addEventListener('pagehide', stop, { once: true });
+    document.addEventListener('visibilitychange', stop, { once: true });
   });
 
   addEventListener('pageswap', (e) => {

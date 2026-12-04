@@ -24,4 +24,15 @@
 .item-color { display: block; width: 28px; height: 28px; border-radius: 50%; border: 1px solid #0002; }
 .record-page .lantern-color-sample { display: grid; place-items: center; height: 36px; border-radius: 44%; color: #382817; font-style: normal; font-weight: 700; }
 .record-page .mini-flower { flex-shrink: 0; }
+.record-page .diff-line { align-items: flex-start; }
+.diff-list {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text);
+  font-weight: 600;
+}
 @media(max-width:359px) { .record-page #captionText { font-size: 20px; } }

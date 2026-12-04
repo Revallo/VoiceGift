@@ -11,6 +11,7 @@ import { bulbKey, miniBulb } from './xmas-tree.js';
 import { DISHES, dishKey, miniDish } from './tumpeng.js';
 import { miniFlower, SHAPES as WRAP_SHAPES } from './bouquet.js';
 import { snacksFor, snackKey, miniSnack } from './local.js';
+import { computeWordDiffs } from './word-diff.js';
 
 $$('[data-logo]').forEach((el) => (el.innerHTML = icon.gift(15)));
 $$('[data-icon]').forEach((el) => (el.innerHTML = icon[el.dataset.icon](18)));
@@ -312,49 +313,15 @@ function hasPhrase(text, phrase) {
   return re.test(text);
 }
 
-// Compute live word-level diffs between original ASR text and current textarea content
-function computeLiveDiffs(asrText, currentText, knownTypos = []) {
-  const raw = String(asrText || '').trim();
-  const cur = String(currentText || '').trim();
-  if (!raw || !cur || raw === cur) return [];
-
-  const diffs = [];
-  const seen = new Set();
-
-  for (const tp of knownTypos) {
-    if (tp.wrong && tp.right && hasPhrase(raw, tp.wrong) && hasPhrase(cur, tp.right) && !hasPhrase(cur, tp.wrong)) {
-      diffs.push({ from: tp.wrong, to: tp.right });
-      seen.add(tp.right.toLowerCase());
-    }
-  }
-
-  const clean = (w) => w.replace(/^[.,!?""''()]+|[.,!?""''()]+$/g, '');
-  const a = raw.split(/\s+/).map(clean).filter(Boolean);
-  const b = cur.split(/\s+/).map(clean).filter(Boolean);
-  let i = 0, j = 0;
-  while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) { i++; j++; continue; }
-    if (i + 1 < a.length && (a[i] + a[i + 1]).toLowerCase() === b[j].toLowerCase()) {
-      if (!seen.has(b[j].toLowerCase())) {
-        diffs.push({ from: `${a[i]} ${a[i + 1]}`, to: b[j] });
-        seen.add(b[j].toLowerCase());
-      }
-      i += 2; j += 1; continue;
-    }
-    if (i + 1 < a.length && j + 1 < b.length && a[i + 1].toLowerCase() === b[j + 1].toLowerCase()) {
-      if (!seen.has(b[j].toLowerCase())) {
-        diffs.push({ from: a[i], to: b[j] });
-        seen.add(b[j].toLowerCase());
-      }
-      i++; j++; continue;
-    }
-    i++; j++;
-  }
-
-  if (!diffs.length && raw !== cur) {
-    diffs.push({ from: raw.split(/\s+/).slice(0, 3).join(' ') + '…', to: cur.split(/\s+/).slice(0, 3).join(' ') + '…' });
-  }
-  return diffs;
+function renderDiffList(diffs) {
+  return h('ul', { class: 'diff-list' }, ...diffs.map((d) => {
+    const text = d.kind === 'add' || !d.from
+      ? `+ “${d.to}”`
+      : d.kind === 'remove' || !d.to
+        ? `− “${d.from}”`
+        : `“${d.from}” → “${d.to}”`;
+    return h('li', {}, text);
+  }));
 }
 
 function refreshTypoStudio() {
@@ -388,19 +355,17 @@ function refreshTypoStudio() {
   paintSeen(-1);
 
   // Update live diff feedback line
-  const diffs = computeLiveDiffs(sent.asrText, cur, typos);
+  const diffs = computeWordDiffs(sent.asrText, cur);
   lastCorrections = diffs;
   const diffEl = $('#diffLine');
   diffEl.textContent = '';
   diffEl.hidden = !diffs.length;
   if (diffs.length > 0) {
-    const summary = diffs.slice(0, 3).map((d) => `“${d.from}” → “${d.to}”`).join(', ');
-    const more = diffs.length > 3 ? ` (+${diffs.length - 3})` : '';
     diffEl.append(
       h('span', { class: 'diff-check', html: icon.check(10, 3.5) }),
       h('div', { class: 'grow' },
-        h('span', {}, `Fixed ${diffs.length}: `),
-        h('b', {}, summary + more)
+        h('span', {}, `Fixed ${diffs.length}:`),
+        renderDiffList(diffs)
       )
     );
   }
@@ -476,13 +441,15 @@ function stopOwn() {
   showPlayButton(false);
   $('#captionEditor').hidden = false;
   $('#seenCaption').hidden = true;
-  $('#editHint').textContent = 'Tap the words above to fix anything the AI misheard.';
+  $('#editHint').textContent = '';
+  $('#editHint').hidden = true;
 }
 function pauseOwn() {
   const at = haltAudio();
   if (at == null) return;
   paused = { at };
   showPlayButton(true);
+  $('#editHint').hidden = false;
   $('#editHint').textContent = 'Paused · tap a word to fix it, or play to go on.';
 }
 function editAt(i, phrase) {
@@ -491,7 +458,13 @@ function editAt(i, phrase) {
   showPlayButton(Boolean(paused));
   $('#captionEditor').hidden = false;
   $('#seenCaption').hidden = true;
-  $('#editHint').textContent = paused ? 'Fix the words, then play to go on from where you stopped.' : 'Tap the words above to fix anything the AI misheard.';
+  if (paused) {
+    $('#editHint').hidden = false;
+    $('#editHint').textContent = 'Fix the words, then play to go on from where you stopped.';
+  } else {
+    $('#editHint').textContent = '';
+    $('#editHint').hidden = true;
+  }
   const ta = $('#captionText');
   const words = [...ta.value.matchAll(/\S+/g)];
   let from = words[i]?.index ?? -1, len = words[i]?.[0].length || 0;
@@ -527,6 +500,7 @@ async function playOwn(resume = false) {
   $('#playOwn').setAttribute('aria-label', 'Pause');
   $('#captionEditor').hidden = true;
   $('#seenCaption').hidden = false;
+  $('#editHint').hidden = false;
   $('#editHint').textContent = 'Listening · tap a word to fix it.';
   seenScene?.setActive(count, true);
   const paint = () => {
@@ -588,7 +562,7 @@ function buildTwist() {
   if (full) item = null;
   $('#itemTab').hidden = !item;
   if (item) { $('#itemTabIco').innerHTML = icon[item[0]](20); $('#itemTabLabel').textContent = item[1]; }
-  pickRow($('#moodRow'), moodsFor(gift.cake?.local).map(([k, m]) => [k, (b) => b.append(h('span', { class: 'pick-emoji' }, m.emoji), h('span', {}, m.label))]),
+  pickRow($('#moodRow'), moodsFor().map(([k, m]) => [k, (b) => b.append(h('span', { class: 'pick-emoji' }, m.emoji), h('span', {}, m.label))]),
     (k) => k === mood,
     (k) => {
       mood = k;
@@ -695,8 +669,10 @@ async function showDone() {
     if (lastCorrections.length > 0) {
       card.hidden = false;
       $('#doneCheckIco').innerHTML = icon.check(10, 3.5);
-      const examples = lastCorrections.slice(0, 2).map((d) => `“${d.from}” → “${d.to}”`).join(', ');
-      $('#asrThanksText').textContent = `Thanks for fixing ${lastCorrections.length === 1 ? '1 word' : `${lastCorrections.length} words`}: ${examples}. ${first} will read it right.`;
+      $('#asrThanksText').replaceChildren(
+        h('span', {}, `Thanks for fixing ${lastCorrections.length === 1 ? '1 word' : `${lastCorrections.length} words`}. ${first} will read it right.`),
+        renderDiffList(lastCorrections)
+      );
     } else {
       card.hidden = true;
     }

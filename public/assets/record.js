@@ -26,7 +26,7 @@ let lastCorrections = [];
 let speechRec = null, speechHint = '';
 // Live words while recording (assets/live-asr.js): the stream (a promise, it is asked for when the mic opens), the audio
 // recorded before it is there, and what it heard when the voice ended ({ text, taskId }, sent with the upload)
-let liveP = null, liveBuf = null, live = null, liveResult = null;
+let liveP = null, liveBuf = null, live = null, liveResult = null, liveWhy = '';
 // The twist the friend adds after recording (kept when they record again).
 let mood = 'normal', candleStyle = { body: 'stripe', flame: 'classic', shape: 'drop' };
 let flowerStyle = { type: 'round', color: 'pink' }, lanternStyle = { color: 'gold' }, dishStyle = { type: 'satay' };
@@ -271,12 +271,16 @@ function openLive() {
   liveBuf = [];
   live = null;
   liveResult = null;
+  liveWhy = '';
   const el = $('#liveWords');
   el.hidden = true;
   el.textContent = '';
   liveP = api(`/api/message?${new URLSearchParams({ slug, live: '1', consent: '1' })}`, { method: 'POST' })
-    .then((r) => (r?.url ? liveAsr(r.url, { onText: showLiveWords }) : null))
-    .catch(() => null)
+    .then((r) => {
+      if (!r?.url) { liveWhy = r?.error || 'no stream: TWM is not set up'; return null; }
+      return liveAsr(r.url, { onText: showLiveWords }) || ((liveWhy = 'the browser could not open the socket'), null);
+    })
+    .catch((e) => { liveWhy = `no ticket: ${e.message}`; return null; })
     .then((l) => {
       if (gen !== liveGen) { l?.cancel(); return null; } // recorded again, or left, meanwhile
       if (l && liveBuf) { for (const b of liveBuf) l.send(b); }
@@ -357,6 +361,8 @@ async function upload() {
     const qs = new URLSearchParams({ slug, name: $('#name').value.trim(), consent: '1' });
     if (liveResult?.taskId) { qs.set('liveTask', liveResult.taskId); if (liveResult.text) qs.set('liveText', liveResult.text.slice(0, 2000)); }
     else if (speechHint) qs.set('hint', speechHint);
+    const why = liveResult?.note || liveWhy; // how the live words went, for /admin/asr
+    if (why) qs.set('liveNote', why.slice(0, 300));
     const res = await api(`/api/message?${qs}`, { method: 'POST', body: recorded.wav });
     sent = {
       id: res.id,

@@ -5,7 +5,6 @@
 // Drawn in a fixed 390×340 stage, same API as the other scenes. The sky is the gift's own picture (like the river's
 // night), rounded, with no backdrop of its own. The name is written low over the ground (in the ring's middle for "Ring").
 import { ITEM_COLORS, FIREWORK_TYPES } from './item-options.js';
-import { drapeSvg } from './local.js';
 import { div, seeded, createStage, createDrawing, createStickers, createTopper, itemStates, nameText } from './stage.js';
 
 // The sky (gift.cake.flavor): top and bottom of the night, and the glow over the horizon.
@@ -239,10 +238,6 @@ export function createFireworks(host, opts = {}) {
   art.classList.add('fw-sky');
   Object.assign(art.style, { position: 'absolute', left: '0', top: '0', width: `${W}px`, height: `${H}px` });
   body.append(art);
-  // the country (gift.cake.local): what hangs across the top of a celebration there
-  const drape = div('local-drape');
-  body.append(drape);
-  const paintDrape = (k) => { drape.innerHTML = drapeSvg(k, W); }; // static markup
   const ground = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   ground.setAttribute('viewBox', `0 0 ${W} ${H}`);
   ground.setAttribute('aria-hidden', 'true');
@@ -253,7 +248,7 @@ export function createFireworks(host, opts = {}) {
   const words = div('fw-name', { position: 'absolute', left: '24px', width: `${W - 48}px`, textAlign: 'center', whiteSpace: 'nowrap', overflow: 'hidden', lineHeight: '1.25', zIndex: '3' });
   const wordsFont = nameText(words, true);
   stage.append(words);
-  const placeTopper = createTopper(body, { x: 336, base: 22, size: 30 });
+  const placeTopper = createTopper(body, { x: 330, base: 52, size: 30 }); // low enough that the moon never pokes out of the sky
   // the finale's gold rain
   const shower = div('fw-shower');
   const rnd = seeded(5);
@@ -264,11 +259,10 @@ export function createFireworks(host, opts = {}) {
   }
   stage.append(shower);
 
-  let sky = FLAVORS.midnight, shapeKey = 'classic', groundKey = 'city', pattern = 'stars', topper = 'moon', local = opts.local;
+  let sky = FLAVORS.midnight, shapeKey = 'classic', groundKey = 'city', pattern = 'stars', topper = 'moon'; // no Local (2026-12-04, asked by Revallo)
   function draw() {
     art.innerHTML = skySvg(sky, pattern, id, shapeKey); // static markup
     ground.innerHTML = `<defs><linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky.bottom}"/><stop offset="1" stop-color="${sky.ground}"/></linearGradient></defs>${groundSvg(groundKey, sky, id)}`;
-    paintDrape(local);
     // the name: in the ring's middle, else low over the ground
     words.style.top = shapeKey === 'ring' ? '116px' : '296px';
     words.classList.toggle('in-ring', shapeKey === 'ring');
@@ -300,7 +294,7 @@ export function createFireworks(host, opts = {}) {
     },
     setAccent(k) { groundKey = ACCENTS[k] ? k : 'city'; draw(); },
     setPattern(k) { pattern = PATTERNS[k] ? k : 'stars'; draw(); },
-    setLocal(k) { local = k; draw(); },
+    setLocal() {}, // fireworks have no Local touch
     setTopper(k) { topper = TOPPERS[k] ? k : 'none'; draw(); },
     setName(text) { words.textContent = text || ''; wordsFont.setSize((text || '').length > 16 ? 22 : 28); },
     setFont: wordsFont.setFont,

@@ -54,7 +54,7 @@ await new Promise((r) => fake.listen(TWM, r));
 
 // ---- the app, pointed at the fake ----
 const app = spawn(process.execPath, ['dev.mjs'], {
-  env: { ...process.env, PORT: String(APP), DEV_LOGIN: '1', TWM_ASR_URL: `http://127.0.0.1:${TWM}/gateway`, TWM_ASR_USER: 'u', TWM_ASR_PASSWORD: 'p' },
+  env: { ...process.env, PORT: String(APP), DEV_LOGIN: '1', TWM_ASR_URL: `http://127.0.0.1:${TWM}/gateway`, TWM_ASR_USER: 'u', TWM_ASR_PASSWORD: 'p', ADMIN_KEY: 'live-test-admin-key-123' },
   stdio: ['ignore', 'pipe', 'pipe']
 });
 app.stderr.on('data', (d) => process.stderr.write(d));
@@ -102,6 +102,21 @@ try {
   if (got.put?.subtitle?.[0]?.text !== 'Halo, selamat ulang tahun Dimas!') errors.push(`the correction written to TWM: ${JSON.stringify(got.put)}`);
   const doneLink = await p.getAttribute('[data-screen="done"] a.btn', 'href');
   if (!doneLink?.startsWith(`/m/${gift.slug}`)) errors.push(`done: the button goes to ${doneLink}, not the gift's page`);
+
+  // /admin/asr: how the stream went is kept, and "Test live words" walks through every step
+  await p.goto(BASE + '/admin/asr');
+  await p.fill('#key', 'live-test-admin-key-123');
+  await p.press('#key', 'Enter');
+  await p.waitForSelector('text=Live words while recording', { timeout: 30000 });
+  const notes = await p.textContent('#out');
+  if (!/words shown live/.test(notes) || !/[0-9]+ partial/.test(notes)) errors.push('/admin/asr: no live note for the recording');
+  await p.click('text=Test live words');
+  await p.waitForTimeout(2500);
+  await p.click('text=Stop');
+  await p.waitForFunction(() => /result: task/.test(document.querySelector('#out pre')?.textContent || ''), null, { timeout: 10000 }).catch(() => {});
+  const log = await p.textContent('#out pre');
+  if (!/code 180/.test(log) || !/partial #0/.test(log) || !/result: task 777001/.test(log)) errors.push('/admin/asr live test log: ' + log);
+  await p.screenshot({ path: 'tests/screenshots/live-admin.png', fullPage: true });
 } catch (e) {
   errors.push('crash: ' + e.message);
 } finally {

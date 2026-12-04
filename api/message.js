@@ -87,6 +87,7 @@ export default route({
       asrTypos: asr.typos || [],
       asrTaskId: asr.taskId ?? null, // the task on the ASR side (TWM), where the correction is written back
       asrLive: asr.live || undefined, // recognised live while recording (the page streamed to TWM)
+      asrLiveNote: cleanText(q.liveNote, 300) || undefined, // how the live stream went ("codes 100 180 · 12 partial · 3 final…"), for /admin/asr
       asrError: asr.text ? undefined : asr.error || 'no words', // why the speaker got an empty box (shown on /admin/asr)
       finalText: null,
       edited: false,

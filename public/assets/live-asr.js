@@ -8,10 +8,22 @@
 
 const WORD_FIELDS = ['transcript', 'translation', 'targetTranscript', 'text'];
 
-// → { send(int16), finish(): Promise<{ text, taskId }>, cancel() }, or null when there is no stream.
-export function liveAsr(url, { onText } = {}) {
+// → { send(int16), finish(): Promise<{ text, taskId, note }>, cancel(), note() }, or null when there is no stream.
+// note(): what happened, in short ("open 100 180 · 12 partial · 3 final · first words 0.9 s · close 1000"), kept on the
+// message (asrLiveNote) and shown on /admin/asr, so a stream that never shows words while speaking can be told apart:
+// no partial results (only "final" ones after each pause) vs. the socket refused vs. no ticket.
+export function liveAsr(url, { onText, onEvent } = {}) {
   let ws;
-  try { ws = new WebSocket(url); } catch { return null; }
+  try { ws = new WebSocket(url); } catch (e) { return null; }
+  const t0 = performance.now();
+  const seen = { codes: [], partial: 0, final: 0, firstWords: null, close: null, error: '', sent: 0 };
+  const event = (line) => onEvent?.(`${((performance.now() - t0) / 1000).toFixed(1)} s · ${line}`);
+  const note = () => [
+    `codes ${seen.codes.join(' ') || 'none'}`, `${seen.partial} partial`, `${seen.final} final`,
+    seen.firstWords != null ? `first words ${seen.firstWords.toFixed(1)} s` : 'no words', `sent ${Math.round(seen.sent / 32000)} s audio`,
+    seen.error, seen.close != null ? `close ${seen.close}` : ''
+  ].filter(Boolean).join(' · ').slice(0, 300);
+  ws.onopen = () => event('socket open');
   ws.binaryType = 'arraybuffer';
   const queue = []; // audio recorded before TWM is ready (code 180)
   const segs = new Map(); // segment number → { text, final }
@@ -35,6 +47,7 @@ export function liveAsr(url, { onText } = {}) {
     if (!m || typeof m !== 'object') return;
     if (m.taskId != null && /^[0-9]{1,20}$/.test(String(m.taskId))) taskId = String(m.taskId);
     const code = Number(m.code);
+    if (code !== 200 && seen.codes.length < 12) { seen.codes.push(code); event(`code ${code}${m.message ? ` ${String(m.message).slice(0, 60)}` : ''}${m.taskId ? ` task ${m.taskId}` : ''}`); }
     if (code === 180 && !ready) {
       ready = true;
       for (const b of queue.splice(0)) ws.send(b);
@@ -44,6 +57,9 @@ export function liveAsr(url, { onText } = {}) {
         const w = WORD_FIELDS.map((f) => r?.[f]).find((x) => typeof x === 'string');
         if (w == null || segs.size > 300) continue;
         segs.set(Number(r.segment) || 0, { text: String(w).slice(0, 2000).trim(), final: Number(r.final) === 1 });
+        if (Number(r.final) === 1) seen.final++; else seen.partial++;
+        if (seen.firstWords == null && String(w).trim()) seen.firstWords = (performance.now() - t0) / 1000;
+        event(`${Number(r.final) === 1 ? 'final' : 'partial'} #${Number(r.segment) || 0}: ${String(w).slice(0, 80)}`);
       }
       report();
       if (Number(m.end) === 1) end();
@@ -51,15 +67,17 @@ export function liveAsr(url, { onText } = {}) {
       end();
     } else if (code >= 400) {
       failed = true;
+      seen.error = `error ${code} ${String(m.message || m.explanation || '').slice(0, 60)}`;
       end();
     }
   };
-  ws.onerror = () => { failed = true; end(); };
-  ws.onclose = () => end();
+  ws.onerror = () => { failed = true; if (!seen.error) seen.error = ws.readyState === 3 && !seen.codes.length ? 'socket refused' : 'socket error'; event(seen.error); end(); };
+  ws.onclose = (e) => { seen.close = e.code; event(`socket closed ${e.code}${e.reason ? ` ${e.reason}` : ''}`); end(); };
 
   return {
     send(int16) {
       if (over) return;
+      seen.sent += int16.byteLength;
       if (ready && ws.readyState === 1) ws.send(int16.buffer);
       else if (queue.length < 600) queue.push(int16.buffer); // ~50 s at most before TWM answers
     },
@@ -71,8 +89,9 @@ export function liveAsr(url, { onText } = {}) {
         await Promise.race([ended, new Promise((r) => setTimeout(r, waitMs))]);
       }
       try { ws.close(); } catch {}
-      return { text: words(), taskId: failed && !segs.size ? null : taskId };
+      return { text: words(), taskId: failed && !segs.size ? null : taskId, note: note() };
     },
-    cancel() { over = true; try { ws.close(); } catch {} }
+    cancel() { over = true; try { ws.close(); } catch {} },
+    note
   };
 }

@@ -1,6 +1,8 @@
 // /admin/asr: the team's view of the company ASR. Needs ADMIN_KEY, sent as the X-Admin-Key header and kept only for this tab
 // (sessionStorage). Everything shown comes from the server and is inserted with h() (text only).
 import { h, toast, icon } from './common.js';
+import { startRecording } from './recorder.js';
+import { liveAsr } from './live-asr.js';
 
 document.querySelectorAll('[data-icon]').forEach((el) => (el.innerHTML = icon[el.dataset.icon]()));
 
@@ -46,14 +48,21 @@ function render(d) {
     parts.push(box('Latest recognitions on TWM', tk?.error ? h('p', { class: 'small' }, dot(false), tk.error)
       : !tk.value.length ? h('p', { class: 'small muted' }, 'None yet.')
         : h('div', { class: 'rows' }, tk.value.map((x) => h('div', { class: 'rowx small' },
-          h('div', {}, dot(x.healthy), `#${x.id} · ${x.status}`, h('div', { class: 'muted' }, `${when(x.createTime)} · ${x.audioLength}s · ${x.wordCount} words${x.model ? ` · ${x.model}` : ''}`),
+          h('div', {}, dot(x.healthy), `#${x.id} · ${x.status}${x.type === 'raw' ? ' · live' : x.type === 'file' ? ' · upload' : ''}${x.type === 'raw' ? (x.transient ? ' (partial words on)' : ' (partial words off)') : ''}`, h('div', { class: 'muted' }, `${when(x.createTime)} · ${x.audioLength}s · ${x.wordCount} words${x.model ? ` · ${x.model}` : ''}`),
             x.error ? h('div', { class: 'muted' }, x.error) : null))))));
   }
 
   const s = d.stats;
   parts.push(box('Captions (training data)', h('div', { class: 'grid' },
     stat('voices', s.voices), stat('captions checked', s.captioned), stat('fixed by the speaker', s.edited),
-    stat('recognised by TWM', s.twm), stat('correction saved on TWM', s.synced), stat('not saved yet', s.failed + s.waiting))));
+    stat('recognised by TWM', s.twm), stat('correction saved on TWM', s.synced), stat('not saved yet', s.failed + s.waiting), stat('words shown live', s.live))));
+
+  // Live words while recording (2026-12-04): how the latest streams went, and a test from this browser
+  parts.push(box('Live words while recording',
+    h('p', { class: 'small muted', style: { margin: 0 } }, 'Words should come while speaking ("partial"), not only after each pause ("final"). Test it here: talk for a few seconds.'),
+    liveTester(),
+    d.liveNotes?.length ? h('div', { class: 'rows' }, d.liveNotes.map((x) => h('div', { class: 'rowx small' },
+      h('div', {}, dot(x.live), x.live ? 'live' : 'not live', h('div', { class: 'muted' }, `${when(x.at)} · ${x.note}`))))) : h('p', { class: 'small muted' }, 'No recordings with live words yet.')));
 
   if (d.empty?.length) {
     parts.push(box('Voices with no words from ASR', h('div', { class: 'rows' }, d.empty.map((x) => h('div', { class: 'rowx small' },
@@ -80,6 +89,40 @@ function render(d) {
     h('button', { class: 'btn sm', type: 'button', onclick: load }, 'Refresh'),
     h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { store.set(''); out.replaceChildren(); form.hidden = false; } }, 'Forget key')));
   out.replaceChildren(...parts);
+}
+
+// Opens a TWM stream from this browser (a ticket from POST /api/asr), streams the mic, and lists every step:
+// the socket, TWM's codes, each partial / final result with its time. Shows exactly where live words stop.
+function liveTester() {
+  const log = h('pre', { class: 'small', style: { whiteSpace: 'pre-wrap', margin: 0, maxHeight: '260px', overflow: 'auto' } });
+  const words = h('p', { style: { margin: 0, fontSize: '18px' } });
+  const btn = h('button', { class: 'btn sm', type: 'button' }, 'Test live words');
+  let rec = null, live = null;
+  const add = (line) => { log.append(line, document.createElement('br')); log.scrollTop = log.scrollHeight; };
+  btn.addEventListener('click', async () => {
+    if (rec) {
+      btn.disabled = true;
+      await rec.stop(); rec = null;
+      add('stopped: EOS sent');
+      const r = await live.finish();
+      add(`result: task ${r.taskId || '–'} · ${r.note}`);
+      btn.disabled = false; btn.textContent = 'Test live words';
+      return;
+    }
+    log.textContent = ''; words.textContent = '';
+    try {
+      const recP = startRecording({ maxSec: 30, onPcm: (p) => live?.send(p) }); // inside the tap (iOS)
+      add('asking for a ticket…');
+      const { url } = await call('POST', { action: 'live-ticket' });
+      add(`ticket ok → ${new URL(url).host}`);
+      live = liveAsr(url, { onEvent: add, onText: (done, now) => words.replaceChildren(h('span', {}, done + ' '), h('span', { class: 'muted' }, now)) });
+      if (!live) { add('the browser could not open the socket'); (await recP).cancel(); return; }
+      rec = await recP;
+      add('mic on: talk now');
+      btn.textContent = 'Stop';
+    } catch (e) { add(`failed: ${e.message}`); }
+  });
+  return h('div', { class: 'stack', style: { gap: '8px' } }, btn, words, log);
 }
 
 async function load() {

@@ -101,7 +101,7 @@ Older designed screens: `design/screens/*.jpg` (the journey still holds; the loo
   a ground (`ACCENTS` city/harbour/hills/beach, silhouettes with warm windows). Every voice is a firework the friend picks: burst (`FIREWORK_TYPES` in
   `item-options.js`: peony, willow, ring, palm, glitter, heart) + colour (`ITEM_COLORS`), saved as `item {type, color}` (`cleanItem`). Show `SHAPES`
   classic (a sunflower spiral over the sky) / heart / arch / ring (a faint trail of sparks draws the curve, so it reads with few fireworks; the name sits in
-  the ring), sky `FLAVORS`, `PATTERNS` stars/glitter/clouds/plain, `TOPPERS` in the sky (moon by default). Lit = a spark rises from the ground (`--rise`)
+  the ring), sky `FLAVORS`, `PATTERNS` stars/glitter/clouds/plain, `TOPPERS` in the sky (moon by default, low enough to stay inside the sky). No Local tool (`noLocal`, asked 2026-12-04). Lit = a spark rises from the ground (`--rise`)
   and bursts. Finale "Light up the sky": `.grand` (every burst blooms again, gold glitter rains), then each fades into sparks. Cap 24. **2D only for now**
   (not in `MODELS_READY`: no 3D model yet). e2e case `fireworks`.
 - Gift box (`gift-box.js`, 2026-11-28): a big wrapped box (paper `FLAVORS`, box `SHAPES` classic/tall/wide/hatbox, ribbon `ACCENTS`,

@@ -2,9 +2,10 @@
 // GET  /api/asr                                → which ASR runs, TWM's health + our latest tasks there, and how many corrected
 //                                                captions reached TWM (+ the ones that did not, to retry). Never message audio.
 // POST /api/asr { action: "retry", slug, id, kind: "message"|"thanks" } → sends that caption to TWM again
+// POST /api/asr { action: "live-ticket" } → { url }: a TWM stream for the page's "Test live words" (2026-12-04)
 import { route, send, jsonBody, requireAdmin, HttpError } from '../lib/http.js';
 import { asrProvider, syncCorrection } from '../lib/asr.js';
-import { twmConfigured, twmBase, twmHealth, twmRecentTasks } from '../lib/twm-asr.js';
+import { twmConfigured, twmBase, twmHealth, twmRecentTasks, twmLiveUrl } from '../lib/twm-asr.js';
 import { listAllGiftSlugs, loadMessages, loadThanksVoices, findMessage, findThanksVoice, updateMessage, isSlug } from '../lib/gifts.js';
 import { putJSON } from '../lib/store.js';
 
@@ -20,7 +21,8 @@ export default route({
     ]);
 
     // our side: every real (non-demo) caption, and whether its correction reached TWM
-    const stats = { voices: 0, captioned: 0, edited: 0, twm: 0, synced: 0, failed: 0, waiting: 0 };
+    const stats = { voices: 0, captioned: 0, edited: 0, twm: 0, synced: 0, failed: 0, waiting: 0, live: 0 };
+    const liveNotes = []; // how the live words went on the latest recordings
     const failed = [];
     const empty = []; // voices the ASR gave no words for, newest first
     for (const slug of await listAllGiftSlugs()) {
@@ -28,6 +30,8 @@ export default route({
       for (const m of [...await loadMessages(slug), ...thanks]) {
         if (m.demo) continue;
         stats.voices++;
+        if (m.asrLive) stats.live++;
+        if (m.asrLiveNote) liveNotes.push({ at: m.createdAt, live: Boolean(m.asrLive), note: m.asrLiveNote });
         if (!m.asrText && m.asrError) empty.push({ slug, id: m.id, kind: m.kind || 'message', at: m.createdAt, provider: m.asrProvider, error: m.asrError });
         if (!m.finalText) continue;
         stats.captioned++;
@@ -47,6 +51,7 @@ export default route({
       twm: twm ? { host: new URL(twmBase()).host, model: process.env.TWM_ASR_MODEL || '', health, tasks } : null,
       stats,
       failed,
+      liveNotes: liveNotes.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 10),
       empty: empty.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 10)
     });
   },
@@ -54,6 +59,10 @@ export default route({
   async POST(req, res) {
     requireAdmin(req, 'The ASR page');
     const body = await jsonBody(req);
+    if (body.action === 'live-ticket') {
+      if (!twmConfigured()) throw new HttpError(400, 'TWM is not set up (TWM_ASR_USER + TWM_ASR_PASSWORD).');
+      return send(res, 200, { url: await twmLiveUrl('vg-admin-livetest') });
+    }
     if (body.action !== 'retry') throw new HttpError(400, 'Unknown action');
     if (!isSlug(body.slug)) throw new HttpError(404, 'Gift not found');
     const id = String(body.id || '');

@@ -508,7 +508,7 @@ const GIFTS = {
   fireworks: (w) => ({
     scene: 'fireworks', item: 'firework', items: 'fireworks', itemsOn: 'bursting',
     pickLabel: 'Your firework',
-    decorate: { shapeLabel: 'Show', shapes: FW_SHOWS, swatchLabel: 'Sky', swatches: FW_SKIES, swatch: FW_SWATCH, flavor: 'midnight', accentLabel: 'Ground', accents: FW_GROUNDS, patternLabel: 'Stars', patterns: FW_SKY_MARKS, topperLabel: 'In the sky', toppers: FW_TOPS, topper: 'moon', noBackdrop: true,
+    decorate: { shapeLabel: 'Show', shapes: FW_SHOWS, swatchLabel: 'Sky', swatches: FW_SKIES, swatch: FW_SWATCH, flavor: 'midnight', accentLabel: 'Ground', accents: FW_GROUNDS, patternLabel: 'Stars', patterns: FW_SKY_MARKS, topperLabel: 'In the sky', toppers: FW_TOPS, topper: 'moon', noBackdrop: true, noLocal: true,
       stickers: ['🎆', '🎇', '✨', '🥂', '🎉', '🌙', '⭐', '🎊'] },
     countLine: (n) => (n ? `${count(n, `${w.one} has`, `${w.many} have`)} launched a firework` : 'Be the first to launch a firework'),
     doneTitle: 'Your firework is in the sky',

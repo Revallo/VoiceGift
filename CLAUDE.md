@@ -188,7 +188,7 @@ Older designed screens: `design/screens/*.jpg` (the journey still holds; the loo
 - Moving between pages (2026-11-26): `me()` remembers the account for the tab (sessionStorage `vg-me`) so a page draws at once;
   the server is still asked in the background and a different answer reloads the page. Display only: every API checks the cookie.
   **No cross-document page transitions**: pages change directly; `assets/vt.js` (a classic script in every page's head) only toggles `html.scrolled` so the sticky glass capsule header turns more solid on scroll. Every page has speculation rules (prerender `/`, `/new`, `/account`; prefetch other
-  links) and a one-shot reload if a module fails to link; `/assets/*` is served `stale-while-revalidate` (`vercel.json`).
+  links) and a one-shot reload if a module fails to link; `/assets/*` is served `max-age=0, must-revalidate` (`vercel.json`; was stale-while-revalidate until 2026-12-04: a returning visitor got the new page with last visit's scripts, "Cannot set properties of null").
 - Dashboards still open with the key alone (old gifts, co-organizers). Gifts a browser made before accounts
   (localStorage `vg-mine`) join the account when that browser logs in (`claim`, proven by the manage key).
 - **Demo voices** (updated 2026-11-19; only birthday, graduation and wedding have recordings, the other occasions (incl. Christmas, Teachers' Day, Valentine's, New Year, New business, Other) hide the button, `hasDemo()`): the gift's page has "+ 5 demo voices" / "+ 15 demo voices" (2026-12-04, `DEMO_COUNTS` in `lib/demo.js`, the choice kept as `gift.demo.count`; 10 recordings per occasion, so voices 11-15 reuse 1-5 under other names) and "Remove demos"; deleted ones can be added back.
@@ -224,7 +224,7 @@ accounts: `users/<id>/user.json` (+ `gifts`/`thanks` slug lists), `users/<id>/th
 
 ## ASR
 **Live words while recording (2026-12-04):** Vercel can't hold a WebSocket, so the page streams to TWM itself. `POST /api/message?slug&live=1&consent=1`
-(logged in, 40 a day, `countLive`) asks TWM for a one-time stream ticket (~30 s) and returns only `{ url }` (wss:// + ticket; never the login or token;
+(logged in, 40 a day, `countLive`) asks TWM for a one-time stream ticket (~30 s) and returns only `{ url }` (wss:// + ticket; never the login or token; the path `/gateway/ws/…` is turned into the server's own `/ws/…` because Chrome refuses the gateway's handshake, "Invalid status line", 2026-12-04;
 `{ url: null }` when TWM isn't set up). `assets/live-asr.js` sends the recorder's 16 kHz PCM (`onPcm` in `recorder.js`) as it is recorded
 (`type=raw`, `enableTransient=1`, `saveResult=1`), shows the words under the meter (grey while TWM may still change them), sends `EOS` on stop and
 waits ≤ 6 s for the last words. The upload then carries `liveTask` (+ `liveText`): the server reads the words back from TWM

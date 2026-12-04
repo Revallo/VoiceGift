@@ -27,7 +27,7 @@ export function liveAsr(url, { onText, onEvent } = {}) {
   ws.binaryType = 'arraybuffer';
   const queue = []; // audio recorded before TWM is ready (code 180)
   const segs = new Map(); // segment number → { text, final }
-  let ready = false, over = false, failed = false, taskId = null, sentEos = false;
+  let ready = false, over = false, failed = false, taskId = null, sentEos = false, lastMsgAt = 0;
   let endNow;
   const ended = new Promise((r) => (endNow = r));
   const end = () => { over = true; endNow(); };
@@ -45,6 +45,7 @@ export function liveAsr(url, { onText, onEvent } = {}) {
     let m;
     try { m = JSON.parse(ev.data); } catch { return; }
     if (!m || typeof m !== 'object') return;
+    lastMsgAt = performance.now();
     if (m.taskId != null && /^[0-9]{1,20}$/.test(String(m.taskId))) taskId = String(m.taskId);
     const code = Number(m.code);
     if (code !== 200 && seen.codes.length < 12) { seen.codes.push(code); event(`code ${code}${m.message ? ` ${String(m.message).slice(0, 60)}` : ''}${m.taskId ? ` task ${m.taskId}` : ''}`); }
@@ -86,9 +87,20 @@ export function liveAsr(url, { onText, onEvent } = {}) {
       if (!over) {
         sentEos = true;
         if (ready && ws.readyState === 1) ws.send('EOS');
-        await Promise.race([ended, new Promise((r) => setTimeout(r, waitMs))]);
+        const eosAt = performance.now();
+        // TWM may not say "done" (204 / end=1) right after EOS: once every sentence is final and it has been quiet for
+        // a moment, the words are complete; no need to sit out the whole wait (the friend is looking at a loader).
+        const quiet = new Promise((r) => {
+          const iv = setInterval(() => {
+            const pending = [...segs.values()].some((s) => !s.final);
+            if (over || (segs.size && !pending && performance.now() - Math.max(lastMsgAt, eosAt) > 900)) { clearInterval(iv); r(); }
+          }, 150);
+          ended.then(() => clearInterval(iv));
+        });
+        await Promise.race([ended, quiet, new Promise((r) => setTimeout(r, waitMs))]);
       }
       try { ws.close(); } catch {}
+      console.info(`[live words] ${note()}`); // for the team: how the stream went, in the browser's console
       return { text: words(), taskId: failed && !segs.size ? null : taskId, note: note() };
     },
     cancel() { over = true; try { ws.close(); } catch {} },

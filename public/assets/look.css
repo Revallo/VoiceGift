@@ -1011,6 +1011,61 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
   .make-look { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 0; }
   .make-title { margin-bottom: 8px; }
   .kind-carousel { margin-inline: 0; }
+
+  /* Customize (/new -> decorate): 2-column studio so the 3D gift and all tool tabs fit in one desktop screen */
+  .app > section[data-screen="decorate"]:not([hidden]) {
+    max-width: 1020px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    column-gap: 48px;
+    row-gap: 16px;
+    align-content: start;
+  }
+  [data-screen="decorate"] .top-bar { grid-column: 1 / -1; }
+  [data-screen="decorate"] .decor-kinds { grid-column: 1; grid-row: 2; margin-inline: 0; }
+  [data-screen="decorate"] .kind-switch { grid-column: 1; grid-row: 3; }
+  [data-screen="decorate"] .tool-tabs { grid-column: 2; grid-row: 2; flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; align-self: end; }
+  [data-screen="decorate"] .decor-tools { grid-column: 2; grid-row: 3; align-self: start; }
+
+  /* Manage gift (/m/:slug): 2-column dashboard so the gift and all 4 actions fit on one desktop screen */
+  .app > section[data-screen="main"]:not([hidden]) { max-width: 1020px; }
+  .dash {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 56px;
+    row-gap: 14px;
+    align-items: start;
+  }
+  .dash-name { grid-column: 1; grid-row: 1; margin: 4px 0 0; }
+  .dash-scene { grid-column: 1; grid-row: 2; }
+  .facepile-row { grid-column: 1; grid-row: 3; justify-self: center; margin: 0; }
+  .dash-actions { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+  .delete-link { grid-column: 1 / -1; justify-self: center; margin-top: 4px; }
+
+  /* Record page (/g/:slug): wide 2-column caption + live 3D preview on desktop */
+  .record-page .app > section[data-screen="caption"]:not([hidden]) { max-width: 980px; }
+  .record-page .seen-clip {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    column-gap: 32px;
+    row-gap: 10px;
+    align-items: start;
+  }
+  .record-page .seen-label { grid-column: 1; grid-row: 1; }
+  .record-page .caption-scene { grid-column: 1; grid-row: 2; align-self: center; }
+  .record-page #captionCard { grid-column: 2; grid-row: 1 / span 2; }
+  .record-page .friend-block .pick-row { margin-inline: 0; padding-inline: 0; flex-wrap: wrap; overflow: visible; }
+  .record-page .app > section.done-card:not([hidden]) { max-width: 680px; }
+
+  /* Reveal (/r/:slug): fit the opening scene cleanly inside 800px laptop height */
+  .reveal-page [data-screen="scene"] { gap: 12px; }
+}
+
+/* Compact phone tweaks (<= 380px, e.g. 360x640) */
+@media (max-width: 380px) {
+  .make-custom { padding: 0 11px; font-size: 11px; }
+  .make-step { font-size: 15px; }
+  .record-page #seenScene { max-width: 260px; }
 }
 /* Occasion tiles with a real photo and the label under it (2026-12-03) */
 .occ.photo { min-width: 0; width: 96px; flex: 0 0 96px; padding: 0 0 8px; gap: 7px; justify-content: flex-start; background: none; box-shadow: none; min-height: 0; border-radius: 18px; }

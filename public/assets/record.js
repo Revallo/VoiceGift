@@ -380,7 +380,7 @@ async function upload() {
   showBlock('uploading', { scroll: false });
   try {
     const qs = new URLSearchParams({ slug, name: $('#name').value.trim(), consent: '1' });
-    if (liveResult?.taskId) { qs.set('liveTask', liveResult.taskId); if (liveResult.text) qs.set('liveText', liveResult.text.slice(0, 2000)); }
+    if (liveResult?.taskId && liveResult.complete) { qs.set('liveTask', liveResult.taskId); if (liveResult.text) qs.set('liveText', liveResult.text.slice(0, 2000)); }
     else if (speechHint) qs.set('hint', speechHint);
     const why = liveResult?.note || liveWhy; // how the live words went, for /admin/asr
     if (why) qs.set('liveNote', why.slice(0, 300));

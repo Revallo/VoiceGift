@@ -34,7 +34,7 @@ wss.on('connection', (ws, req) => {
   }
   ws.send(JSON.stringify({ code: 100, taskId: Number(TASK) }));
   setTimeout(() => ws.send(JSON.stringify({ code: 180 })), 300);
-  let said = 0;
+  let said = 0, bytes = 0; // per stream: the page's and the admin test's
   ws.on('message', (data, isBinary) => {
     if (!isBinary) {
       if (String(data) === 'EOS') {
@@ -45,8 +45,9 @@ wss.on('connection', (ws, req) => {
       return;
     }
     got.bytes += data.length;
+    bytes += data.length;
     // a word every ~0.5 s of audio (16 kHz × 2 bytes), not final yet
-    const n = Math.floor(got.bytes / 16000);
+    const n = Math.floor(bytes / 16000);
     if (n > said && n <= 4) { said = n; ws.send(JSON.stringify({ code: 200, end: 0, result: [{ segment: 0, transcript: ['halo', 'halo selamat', 'halo selamat ulang', 'halo selamat ulang tahun'][n - 1], final: 0 }] })); }
   });
 });
@@ -82,7 +83,7 @@ try {
   await p.waitForSelector('[data-screen="record"]:not([hidden])');
   await p.waitForFunction(() => /halo selamat/.test(document.querySelector('#liveWords')?.textContent || ''), null, { timeout: 8000 }).catch(() => errors.push('no live words while recording'));
   await p.screenshot({ path: 'tests/screenshots/live-recording.png' });
-  await p.waitForTimeout(500);
+  await p.waitForTimeout(2500); // headless audio runs slower than the clock: a short wait can make a voice "too short"
   await p.click('#stopBtn');
   await p.waitForSelector('[data-screen="caption"]:not([hidden])', { timeout: 15000 });
   const words = await p.inputValue('#captionText');
@@ -112,6 +113,7 @@ try {
   const notes = await p.textContent('#out');
   if (!/words shown live/.test(notes) || !/[0-9]+ partial/.test(notes)) errors.push('/admin/asr: no live note for the recording');
   await p.click('text=Test live words');
+  await p.waitForSelector('#out pre:has-text("mic on")', { timeout: 10000 }).catch(() => {});
   await p.waitForTimeout(2500);
   await p.click('text=Stop');
   await p.waitForFunction(() => /result: task/.test(document.querySelector('#out pre')?.textContent || ''), null, { timeout: 10000 }).catch(() => {});

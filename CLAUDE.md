@@ -223,16 +223,17 @@ accounts: `users/<id>/user.json` (+ `gifts`/`thanks` slug lists), `users/<id>/th
 `asrText` and `finalText` are kept separately — **the difference is the training label**. Don't merge them.
 
 ## ASR
-**Live words while recording, a phrase at a time (2026-12-04; switched OFF the same day, `LIVE_PIECES` in record.js: TWM took 5-16 s per piece and held up the upload's recognition):** the browser cannot stream to TWM
-(Chrome refuses the gateway's WebSocket handshake for a real ticket, "Invalid status line"; the ASR server's own `/ws/v1/transcript`
-refuses the gateway's ticket, 401 認證失敗; ask TWM to fix the gateway). So `assets/live-chunks.js` cuts the voice at each pause (0.3 s,
-or every 5 s of talk) and posts the piece to `POST /api/message?slug&live=piece&consent=1` (WAV); the server has TWM recognise it
-(`twmPiece`: type=file, **saveResult=0**, no task) and returns `{ text }`; the words show under the meter while the friend speaks.
-`live=check` → `{ on }` (no TWM: the browser's own speech hint for the mock). 800 pieces per account per day (`countLivePiece`).
-The whole voice is still uploaded and recognised once at the end (saved task). The streaming path below stays for `/admin/asr`'s
-"Test live words" only. Each recording logs `[live words] pieces n · failed n · first words x s` to the console and keeps it as `asrLiveNote`.
-
-**Streaming (2026-12-04, now only /admin/asr's test):** Vercel can't hold a WebSocket, so the page streams to TWM itself. `POST /api/message?slug&live=1&consent=1`
+**Live words while recording (2026-12-04):** Vercel can't hold a WebSocket, so the page streams to TWM itself, **to the ASR server
+directly, not through the gateway**: Chrome refuses the gateway's WebSocket handshake for a real ticket ("Invalid status line") and the
+server's own `wss://asrapi.bronci.ai/ws/v1/transcript` only takes its own tickets, so `twmLiveUrl()` logs in at `LIVE_BASE`
+(`TWM_ASR_LIVE_URL`, default `TWM_ASR_URL` without `/gateway`; same account; a failed login there waits 10 min) and gets the ticket
+there. Uploads and corrections still go through the gateway (same tasks either way). Tested from a real Chromium against TWM
+(2026-12-04): TWM sends **no partial words** for our account (only one model, `normalv2`), only finished sentences, so the stream sets
+`minSilenceDurMs=300` (a sentence ends after 0.3 s of quiet). TWM runs **2–13 s behind the voice** (varies with its load): words show
+a few seconds after each sentence, and after Stop the page waits for TWM's 204 (≤ 15 s); only then (`complete`) does the upload keep
+the stream's task and words; else the WAV is recognised as before. A local check against real TWM: `.env` with `TWM_ASR_USER/PASSWORD`,
+then a dev server with `node --env-file=.env dev.mjs` and Chromium with `--use-file-for-fake-audio-capture=demo/birthday-01.wav`.
+TWM's `subtitle-json` answers `{ data: [ {id, speaker, startTime, endTime, text} ], extra: [speakers] }` (`subtitleLines()`). `POST /api/message?slug&live=1&consent=1`
 (logged in, 40 a day, `countLive`) asks TWM for a one-time stream ticket (~30 s) and returns only `{ url }` (wss:// + ticket; never the login or token;
 `{ url: null }` when TWM isn't set up). `assets/live-asr.js` sends the recorder's 16 kHz PCM (`onPcm` in `recorder.js`) as it is recorded
 (`type=raw`, `enableTransient=1`, `saveResult=1`), shows the words under the meter (grey while TWM may still change them), sends `EOS` on stop and

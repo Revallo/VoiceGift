@@ -8,7 +8,7 @@
 
 const WORD_FIELDS = ['transcript', 'translation', 'targetTranscript', 'text'];
 
-// → { send(int16), finish(): Promise<{ text, taskId, note }>, cancel(), note() }, or null when there is no stream.
+// → { send(int16), finish(): Promise<{ text, taskId, complete, note }>, cancel(), note() }, or null when there is no stream.
 // note(): what happened, in short ("open 100 180 · 12 partial · 3 final · first words 0.9 s · close 1000"), kept on the
 // message (asrLiveNote) and shown on /admin/asr, so a stream that never shows words while speaking can be told apart:
 // no partial results (only "final" ones after each pause) vs. the socket refused vs. no ticket.
@@ -27,7 +27,7 @@ export function liveAsr(url, { onText, onEvent } = {}) {
   ws.binaryType = 'arraybuffer';
   const queue = []; // audio recorded before TWM is ready (code 180)
   const segs = new Map(); // segment number → { text, final }
-  let ready = false, over = false, failed = false, taskId = null, sentEos = false, lastMsgAt = 0;
+  let ready = false, over = false, failed = false, taskId = null, sentEos = false, finished = false;
   let endNow;
   const ended = new Promise((r) => (endNow = r));
   const end = () => { over = true; endNow(); };
@@ -45,7 +45,6 @@ export function liveAsr(url, { onText, onEvent } = {}) {
     let m;
     try { m = JSON.parse(ev.data); } catch { return; }
     if (!m || typeof m !== 'object') return;
-    lastMsgAt = performance.now();
     if (m.taskId != null && /^[0-9]{1,20}$/.test(String(m.taskId))) taskId = String(m.taskId);
     const code = Number(m.code);
     if (code !== 200 && seen.codes.length < 12) { seen.codes.push(code); event(`code ${code}${m.message ? ` ${String(m.message).slice(0, 60)}` : ''}${m.taskId ? ` task ${m.taskId}` : ''}`); }
@@ -63,8 +62,9 @@ export function liveAsr(url, { onText, onEvent } = {}) {
         event(`${Number(r.final) === 1 ? 'final' : 'partial'} #${Number(r.segment) || 0}: ${String(w).slice(0, 80)}`);
       }
       report();
-      if (Number(m.end) === 1) end();
+      if (Number(m.end) === 1) { finished = true; end(); }
     } else if (code === 202 || code === 204) {
+      finished = true;
       end();
     } else if (code >= 400) {
       failed = true;
@@ -83,25 +83,17 @@ export function liveAsr(url, { onText, onEvent } = {}) {
       else if (queue.length < 600) queue.push(int16.buffer); // ~50 s at most before TWM answers
     },
     // Tells TWM the voice is over and waits (a few seconds at most) for its last words.
-    async finish(waitMs = 6000) {
+    async finish(waitMs = 15000) {
       if (!over) {
         sentEos = true;
         if (ready && ws.readyState === 1) ws.send('EOS');
-        const eosAt = performance.now();
-        // TWM may not say "done" (204 / end=1) right after EOS: once every sentence is final and it has been quiet for
-        // a moment, the words are complete; no need to sit out the whole wait (the friend is looking at a loader).
-        const quiet = new Promise((r) => {
-          const iv = setInterval(() => {
-            const pending = [...segs.values()].some((s) => !s.final);
-            if (over || (segs.size && !pending && performance.now() - Math.max(lastMsgAt, eosAt) > 900)) { clearInterval(iv); r(); }
-          }, 150);
-          ended.then(() => clearInterval(iv));
-        });
-        await Promise.race([ended, quiet, new Promise((r) => setTimeout(r, waitMs))]);
+        // TWM runs a few seconds behind the voice: wait for its "done" (204 / end=1), else the last sentences are missing
+        await Promise.race([ended, new Promise((r) => setTimeout(r, waitMs))]);
       }
       try { ws.close(); } catch {}
       console.info(`[live words] ${note()}`); // for the team: how the stream went, in the browser's console
-      return { text: words(), taskId: failed && !segs.size ? null : taskId, note: note() };
+      // complete = TWM said it was done: only then are its words the whole voice (else the upload recognises the WAV)
+      return { text: words(), taskId: failed && !segs.size ? null : taskId, complete: finished && !failed, note: note() };
     },
     cancel() { over = true; try { ws.close(); } catch {} },
     note

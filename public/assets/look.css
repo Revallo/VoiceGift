@@ -245,7 +245,6 @@ h1 em, .h1 em { color: var(--orange); font-style: normal; }
   box-shadow: inset 0 0 0 1px rgba(244, 239, 232, 0.09), 0 20px 44px -30px rgba(0, 0, 0, 0.95);
 }
 .scrolled .top-bar { background: rgba(22, 20, 18, 0.86); }
-.app > section:not([hidden]) .top-bar { view-transition-name: site-bar; }
 .top-bar > :nth-child(2), .nav-header > :nth-child(2) { justify-self: center; min-width: 0; max-width: 100%; }
 .top-bar > :last-child, .nav-header > :last-child:not(:first-child) { justify-self: end; }
 .top-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-stretch: 110%; }
@@ -970,38 +969,8 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .occ.photo.on span { color: var(--paper); }
 .occ.photo:hover img { opacity: 1; }
 
-/* ---------- page transitions (spec 1.3; vt.js sets html[data-vt] and --vt-x/--vt-y; Chrome/Edge 126+, Safari 18.2+, elsewhere pages just change)
-   Going in: an orange circle opens from where you tapped and swallows the page, then the next page opens from the middle.
-   Going back: the page closes into the middle over the one underneath. A tapped gift flies (`picked-gift`). ---------- */
-@view-transition { navigation: auto; }
-@property --vt-r { syntax: '<length>'; inherits: true; initial-value: 0px; }
-html[data-vt="fwd"]::view-transition { background: #FF5A1F; }
-html[data-vt="fwd"]::view-transition-old(root) {
-  -webkit-mask-image: radial-gradient(circle at var(--vt-x, 50%) var(--vt-y, 50%), transparent var(--vt-r), #000 calc(var(--vt-r) + 1px));
-  mask-image: radial-gradient(circle at var(--vt-x, 50%) var(--vt-y, 50%), transparent var(--vt-r), #000 calc(var(--vt-r) + 1px));
-  animation: vt-hole 0.55s cubic-bezier(0.7, 0, 0.3, 1) both;
-}
-html[data-vt="fwd"]::view-transition-new(root) { animation: vt-open 0.75s 0.42s cubic-bezier(0.65, 0, 0.2, 1) both; }
-html[data-vt="back"]::view-transition-old(root) { z-index: 2; animation: vt-close 0.6s cubic-bezier(0.65, 0, 0.25, 1) both; }
-html[data-vt="back"]::view-transition-new(root) { animation: vt-settle 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-::view-transition-group(picked-gift) { z-index: 5; animation-duration: 1.05s; animation-timing-function: cubic-bezier(0.65, 0, 0.2, 1); }
-::view-transition-group(site-bar) { z-index: 6; }
-html[data-vt] .app > section { animation: none; } /* the screens' slide-up must not play inside the circle */
-@keyframes vt-hole { from { --vt-r: 0px; } to { --vt-r: 150vmax; } }
-@keyframes vt-open { from { clip-path: circle(0 at 50% 50%); } to { clip-path: circle(150vmax at 50% 50%); } }
-@keyframes vt-close { from { clip-path: circle(150vmax at 50% 50%); } to { clip-path: circle(0 at 50% 50%); } }
-@keyframes vt-settle { from { transform: scale(0.94); opacity: 0.3; } }
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
-}
-
-/* /new receives the gift tapped on home (2026-12-04): the carousel centres its gift exactly, and the picture that flew in
-   lands in that spot (#kindLanding, filled by vt.js) until /new's own gift has drawn. */
 .make-look { position: relative; container-type: inline-size; --kind-w: min(62cqi, 320px); --kind-bleed: var(--page-pad); }
 .occ-row { min-height: 88px; }
-.kind-landing { position: absolute; z-index: 3; left: 50%; translate: -50% 0; width: var(--kind-w); aspect-ratio: 39 / 34; pointer-events: none; transition: opacity 0.45s ease; }
-.kind-landing img { width: 100%; height: 100%; object-fit: contain; }
-.kind-landing.gone { opacity: 0; }
 @media (min-width: 900px) { .make-look { --kind-bleed: 0px; } }
 
 /* The gift is full (record page, 2026-12-04): this voice will be a little star */

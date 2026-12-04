@@ -36,7 +36,6 @@ const PAGES = [
 
 const context = async (who, w, h) => {
   const c = await browser.newContext({ viewport: { width: w, height: h } });
-  await c.addInitScript(() => sessionStorage.setItem('vg-vt-off', '1'));
   if (cookies[who]) await c.addCookies(cookies[who].split('; ').map((kv) => { const i = kv.indexOf('='); return { name: kv.slice(0, i), value: kv.slice(i + 1), url: BASE }; }));
   return c;
 };
@@ -63,14 +62,14 @@ try {
     const bar = await p.evaluate(() => {
       const vis = (e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
       const b = [...document.querySelectorAll('.top-bar')].find(vis);
-      const named = [...document.querySelectorAll('*')].filter((e) => vis(e) && getComputedStyle(e).viewTransitionName === 'site-bar');
+      const named = [...document.querySelectorAll('*')].filter((e) => { const n = getComputedStyle(e).viewTransitionName; return vis(e) && n && n !== 'none'; });
       const cs = b && getComputedStyle(b);
-      return b && { radius: parseFloat(cs.borderTopLeftRadius), pos: cs.position, h: b.getBoundingClientRect().height, blur: cs.backdropFilter, named: named.length, same: named[0] === b };
+      return b && { radius: parseFloat(cs.borderTopLeftRadius), pos: cs.position, h: b.getBoundingClientRect().height, blur: cs.backdropFilter, named: named.length };
     });
     check(bar && bar.radius >= 28 && /blur/.test(bar.blur), `${name} ${w}: the top bar is not a glass capsule`);
     check(bar && Math.abs(bar.h - (w >= 900 ? 60 : 56)) <= 1, `${name} ${w}: the bar is ${bar?.h}px tall`);
     check(bar && (name === 'home' ? ['sticky', 'fixed'] : ['sticky']).includes(bar.pos), `${name} ${w}: the bar is ${bar?.pos}`);
-    check(bar && bar.named === 1 && bar.same, `${name} ${w}: ${bar?.named} visible elements are named site-bar`);
+    check(bar && bar.named === 0, `${name} ${w}: ${bar?.named} visible elements have a view-transition-name`);
     if (name === 'manage' && w === 390) {
       await p.evaluate(() => {
         // a short page cannot scroll: make sure it can by at least 20 px, then scroll as far as it allows (max 600)
@@ -85,7 +84,8 @@ try {
     await c.close();
   }
 
-  // Every page loads vt.js in <head> before its first module script
+  // Every page loads vt.js in <head> before its first module script, and look.css has no @view-transition
+  check(!/@view-transition\b/.test(readFileSync('public/assets/look.css', 'utf8')), 'look.css still contains @view-transition');
   for (const f of readdirSync('public').filter((n) => n.endsWith('.html'))) {
     const html = readFileSync('public/' + f, 'utf8'), head = html.slice(0, html.indexOf('</head>'));
     const i = head.indexOf('<script src="/assets/vt.js"></script>'), m = html.indexOf('<script type="module"');

@@ -55,7 +55,7 @@ export function drawCards(row, dots, { name, onOpen }) {
     const o = OCCASIONS[tp.occasion];
     const mini = h('div', { class: 'mini' });
     const front = h('span', { class: 'flip-face flip-front' },
-      h('span', { class: 'flip-art', 'data-vt-gift': tp.id }, mini),
+      h('span', { class: 'flip-art' }, mini),
       h('b', { class: 'flip-label' }, tp.label),
       h('span', { class: 'flip-tag' }, h('i', { html: icon[o.icon](14) }), o.label),
       h('span', { class: 'flip-go', html: icon.arrow(20) }));

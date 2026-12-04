@@ -17,27 +17,15 @@ $('.chip-ico').innerHTML = icon.user(16);
 $$('.how-step .ic').forEach((i) => { i.innerHTML = icon[i.dataset.ico](26); });
 $('#howBars').append(...Array.from({ length: 96 }, (_, i) => h('i', { style: { height: Math.round(14 + 70 * Math.abs(Math.sin(i * 0.37) * Math.cos(i * 0.11))) + '%' } })));
 
-// The gift's picture at tap time (its 2D canvas), so /new can show it before its own 3D gift has drawn.
-function stillOf(card) {
-  const c = [...card.querySelectorAll('.flip-front canvas')].find((cv) => cv.width > 40 && cv.getClientRects().length);
-  try { return c ? c.toDataURL('image/webp', 0.85) : null; } catch { return null; }
-}
-const centreOf = (el) => { const r = el.getBoundingClientRect(); return { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight }; };
-
-// Go somewhere that needs an account: logged in → go now; a guest → the pop-up first, then on (with the transition).
-function go(href, { from, why, card } = {}) {
-  const leave = (afterLogin) => {
-    const flying = card && !card.classList.contains('flipped');
-    window.vgLeave?.({ ...(afterLogin && from ? centreOf(from) : {}), ...(flying ? { gift: card.dataset.tpl, still: stillOf(card) } : {}) });
-    location.href = href;
-  };
-  if (user) return leave(false);
-  openLoginSheet({ why, onDone: () => leave(true) });
+// Go somewhere that needs an account: logged in → go now; a guest → the pop-up first, then on.
+function go(href, { why } = {}) {
+  if (user) { location.href = href; return; }
+  openLoginSheet({ why, onDone: () => { location.href = href; } });
 }
 
 function drawQuick(name) {
   stopFlips();
-  drawCards($('#giftCarousel'), $('#giftDots'), { name, onOpen: (href, card) => go(href, { from: card, card, why: `Log in to start the ${card.querySelector('.flip-label').textContent.toLowerCase()}.` }) });
+  drawCards($('#giftCarousel'), $('#giftDots'), { name, onOpen: (href, card) => go(href, { why: `Log in to start the ${card.querySelector('.flip-label').textContent.toLowerCase()}.` }) });
   for (const a of $$('#giftCarousel .flip-card')) a.toggleAttribute('data-login', !user);
   stopFlips = startFlips($('#giftCarousel'));
 }
@@ -84,7 +72,7 @@ if (!user && location.hash === '#gifts') {
 }
 
 $('#loginChip').addEventListener('click', () => openLoginSheet({ onDone: (u) => renderAuth(u) }));
-$('#makeGift').addEventListener('click', (e) => { e.preventDefault(); go('/new', { from: e.currentTarget, why: 'Log in to make your gift.' }); });
+$('#makeGift').addEventListener('click', (e) => { e.preventDefault(); go('/new', { why: 'Log in to make your gift.' }); });
 // each hint brings up the next part you can see
 $$('.scroll-hint').forEach((b) => b.addEventListener('click', () => {
   const parts = $$('.part').filter((s) => s.getClientRects().length);

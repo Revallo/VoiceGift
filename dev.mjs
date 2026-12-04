@@ -40,7 +40,7 @@ const server = http.createServer(async (req, res) => {
     const file = path.join(ROOT, 'public', path.normalize(p));
     if (!file.startsWith(path.join(ROOT, 'public'))) throw Object.assign(new Error('bad path'), { code: 'ENOENT' });
     const data = await fs.readFile(file);
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': path.extname(file) === '.html' ? 'no-cache' : 'no-store' });
     res.end(data);
   } catch (e) {
     if (e.code === 'ENOENT' || e.code === 'ERR_MODULE_NOT_FOUND') {

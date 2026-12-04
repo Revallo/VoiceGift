@@ -52,6 +52,14 @@ function render(d) {
             x.error ? h('div', { class: 'muted' }, x.error) : null))))));
   }
 
+  // Our side: the latest recordings, whichever ASR read them (so a voice that never reached TWM still shows, with why)
+  parts.push(box('Latest recordings (this app)', d.recent?.length
+    ? h('div', { class: 'rows' }, d.recent.map((x) => h('div', { class: 'rowx small' },
+      h('div', {}, dot(x.provider === 'twm' && x.taskId && !x.error),
+        `${x.provider === 'twm' ? 'Taiwan Mobile ASR' : x.provider || '?'}${x.taskId ? ` · TWM #${x.taskId}` : ' · no TWM task'}${x.provider === 'twm' ? (x.live ? ' · live' : ' · upload') : ''}`,
+        h('div', { class: 'muted' }, `${when(x.at)} · ${x.kind} · ${x.error ? x.error : `${x.words} words`}${x.note ? ` · ${x.note}` : ''}`)))))
+    : h('p', { class: 'small muted' }, 'No recordings yet.')));
+
   const s = d.stats;
   parts.push(box('Captions (training data)', h('div', { class: 'grid' },
     stat('voices', s.voices), stat('captions checked', s.captioned), stat('fixed by the speaker', s.edited),

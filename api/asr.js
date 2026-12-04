@@ -23,6 +23,7 @@ export default route({
     // our side: every real (non-demo) caption, and whether its correction reached TWM
     const stats = { voices: 0, captioned: 0, edited: 0, twm: 0, synced: 0, failed: 0, waiting: 0, live: 0 };
     const liveNotes = []; // how the live words went on the latest recordings
+    const recent = []; // every real recording, newest first: which ASR read it, its TWM task, live or not (2026-12-04)
     const failed = [];
     const empty = []; // voices the ASR gave no words for, newest first
     for (const slug of await listAllGiftSlugs()) {
@@ -31,6 +32,8 @@ export default route({
         if (m.demo) continue;
         stats.voices++;
         if (m.asrLive) stats.live++;
+        recent.push({ at: m.createdAt, kind: m.kind || 'message', provider: m.asrProvider || '', taskId: m.asrTaskId || null, live: Boolean(m.asrLive),
+          words: (m.asrText || '').split(/\s+/).filter(Boolean).length, error: m.asrText ? '' : String(m.asrError || '').slice(0, 160), note: String(m.asrLiveNote || '').slice(0, 160) });
         if (m.asrLiveNote) liveNotes.push({ at: m.createdAt, live: Boolean(m.asrLive), note: m.asrLiveNote });
         if (!m.asrText && m.asrError) empty.push({ slug, id: m.id, kind: m.kind || 'message', at: m.createdAt, provider: m.asrProvider, error: m.asrError });
         if (!m.finalText) continue;
@@ -51,6 +54,7 @@ export default route({
       twm: twm ? { host: new URL(twmBase()).host, model: process.env.TWM_ASR_MODEL || '', health, tasks } : null,
       stats,
       failed,
+      recent: recent.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 10),
       liveNotes: liveNotes.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 10),
       empty: empty.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 10)
     });

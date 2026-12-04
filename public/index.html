@@ -40,7 +40,13 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
 
   <section data-screen="home" hidden>
     <header class="top-bar home-bar" id="siteBar">
-      <a class="home-brand" href="/" aria-label="Voice Gift">VOICE<span>●</span>GIFT</a>
+      <a class="home-brand" href="/" aria-label="Voice Gift"><span>Voice</span><em>Gift</em></a>
+      <nav class="bar-nav" aria-label="On this page">
+        <a class="out-only" href="#howSec">How it works</a>
+        <a class="in-only" href="#giftsSec">Your gifts</a>
+        <a href="#quickSec">Pick a gift</a>
+        <a href="/r/sample">Sample</a>
+      </nav>
       <button type="button" class="bar-chip out-only" id="loginChip"><i class="chip-ico" aria-hidden="true"></i><span>Log in</span></button>
       <a class="bar-chip in-only" id="meChip" href="/account" aria-label="Profile"><i class="chip-ava" aria-hidden="true"></i><span class="me-name"></span></a>
     </header>
@@ -72,7 +78,6 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
     <!-- 2 · how it works (guests only) -->
     <section class="part out-only" id="howSec" aria-labelledby="howTitle">
       <div class="part-acc" aria-hidden="true">
-        <div class="acc-glow amber" style="width: 70vmax; height: 70vmax; left: -28vmax; top: -18vmax"></div>
         <div class="acc-word" style="right: -2vw; top: 14%; font-size: 22vw">00:00</div>
         <div class="acc-bars" id="howBars"></div>
       </div>
@@ -98,7 +103,6 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
     <!-- 3 · quick start: cards that turn from the gift to an occasion -->
     <section class="part" id="quickSec" aria-labelledby="quickTitle">
       <div class="part-acc" aria-hidden="true">
-        <div class="acc-glow" style="width: 90vmax; height: 60vmax; left: 50%; bottom: -36vmax; transform: translateX(-50%)"></div>
         <div class="acc-word" style="left: -1vw; top: 9%; font-size: 24vw">GIFTS</div>
       </div>
       <div class="part-inner">
@@ -113,7 +117,6 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
     <section class="part in-only" id="giftsSec" aria-labelledby="giftsTitle">
       <div class="part-acc" aria-hidden="true">
         <div class="acc-dots"></div>
-        <div class="acc-glow" style="width: 60vmax; height: 60vmax; right: -24vmax; top: -10vmax"></div>
       </div>
       <div class="part-inner">
         <!-- sent to this account in the app: a finished gift to open, or an invite to record (hidden when there is none) -->
@@ -124,8 +127,16 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
       </div>
     </section>
 
-    <footer class="site-foot">
+    <footer class="site-foot" id="siteFoot">
+      <div class="foot-cta">
+        <h2><span class="out-only">Whose turn <em>is it?</em></span><span class="in-only">Someone else <em>to surprise?</em></span></h2>
+        <div class="foot-actions">
+          <a class="btn" href="/new" id="footMake"><span class="out-only">Make a gift</span><span class="in-only">Make another gift</span><i class="mk-arrow" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></a>
+          <a class="foot-sample" href="/r/sample"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></i><span>Hear a sample gift</span></a>
+        </div>
+      </div>
       <div class="foot-row">
+        <p>© 2026 Voice Gift</p>
         <a href="/privacy">Privacy</a>
         <button type="button" class="in-only" id="footLogout">Log out</button>
       </div>

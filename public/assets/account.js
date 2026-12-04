@@ -1,5 +1,5 @@
 // /signup and /login: "Continue with Google". /account: your profile: name, @username, your numbers and your friends.
-import { $, $$, h, api, icon, showScreen, toast, openSheet, closeSheet, copyText, initials } from './common.js';
+import { $, $$, h, api, icon, showScreen, toast, openSheet, closeSheet, copyText, initials, avatar } from './common.js';
 import { me, logOut, loginBox, remember } from './auth.js';
 import { addFriend, removeFriend, blockFriend, unblockFriend, personRow, whoBox } from './friends.js';
 import { pushRow } from './push.js';
@@ -26,7 +26,7 @@ function showAuth(mode) {
 
 function populateUserUI(user) {
   currentUser = user;
-  $('#acctAvatar').textContent = initials(user.name || user.email || '?');
+  avatar($('#acctAvatar'), user);
   $('#hello').textContent = user.name || 'You';
   $('#meUsername').textContent = '@' + (user.username || '');
   $('#meHandle').hidden = !user.username;

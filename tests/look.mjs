@@ -154,6 +154,8 @@ await visibleH1();
         if (!a) return null;
         const range = document.createRange();
         range.selectNodeContents(a);
+        const mark = a.querySelector('.brand-mark'); // the tile beside the words is not a line of text
+        if (mark) range.setStartAfter(mark);
         const r = range.getBoundingClientRect(), y = r.top + r.height / 2; // the text itself, not the link's box
         const lines = new Set([...range.getClientRects()].map((q) => Math.round(q.top / 4))).size;
         const xs = [r.left + 3, r.left + r.width / 2, r.right - 3];
@@ -165,7 +167,7 @@ await visibleH1();
   });
   if (!r.logo) errors.push('home: no logo link in the top bar');
   else {
-    if (r.logo.text !== 'VOICE●GIFT') errors.push(`home: the logo reads "${r.logo.text}"`);
+    if (r.logo.text !== 'VoiceGift') errors.push(`home: the logo reads "${r.logo.text}"`);
     if (!(r.logo.h < 40) || r.logo.lines > 1) errors.push(`home: the logo is ${Math.round(r.logo.h)}px tall on ${r.logo.lines} lines, not one line`);
     if (r.logo.ring) errors.push('home: the logo has a ring or a fill behind it');
     if (r.logo.covered) errors.push(`home: something is drawn over the logo at ${r.logo.covered} of 3 points`);
@@ -573,7 +575,7 @@ await lctx.addInitScript(() => sessionStorage.setItem('vg-vt-off', '1'));
       if (!archivo(r.h1)) errors.push(`${name}: title font ${r.h1}`);
       if (r.doc[0] > r.doc[1]) errors.push(`${name}: scrolls sideways`);
       if (!inApp) {
-        if (!r.g || r.g.bg !== PAPER || parseFloat(r.g.radius) < 20) errors.push(`${name}: Google's button is not on a paper pill ${JSON.stringify(r.g)}`);
+        if (!r.g || r.g.bg !== PAPER || parseFloat(r.g.radius) !== 10) errors.push(`${name}: Google's button is not on a paper rectangle ${JSON.stringify(r.g)}`);
       } else {
         if (!r.hint || r.hint.bg !== INK2 || parseFloat(r.hint.border) > 0) errors.push(`${name}: the in-app hint is not an ink-2 surface ${JSON.stringify(r.hint)}`);
         if (!r.copy || r.copy.bg !== 'rgba(0, 0, 0, 0)' || r.copy.color !== PAPER) errors.push(`${name}: the copy-link button is not a ring button ${JSON.stringify(r.copy)}`);

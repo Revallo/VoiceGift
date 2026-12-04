@@ -67,7 +67,7 @@ try {
       const cs = b && getComputedStyle(b);
       return b && { radius: parseFloat(cs.borderTopLeftRadius), pos: cs.position, h: b.getBoundingClientRect().height, blur: cs.backdropFilter, named: named.length };
     });
-    check(bar && bar.radius >= 28 && /blur/.test(bar.blur), `${name} ${w}: the top bar is not a glass capsule`);
+    check(bar && bar.radius === 0 && !/blur/.test(bar.blur), `${name} ${w}: the top bar is still a capsule (plain bar since 2026-12-05)`);
     check(bar && Math.abs(bar.h - (w >= 900 ? 60 : 56)) <= 1, `${name} ${w}: the bar is ${bar?.h}px tall`);
     check(bar && (name === 'home' ? ['sticky', 'fixed'] : ['sticky']).includes(bar.pos), `${name} ${w}: the bar is ${bar?.pos}`);
     check(bar && bar.named === 0, `${name} ${w}: ${bar?.named} visible elements have a view-transition-name`);

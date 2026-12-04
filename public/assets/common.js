@@ -77,6 +77,17 @@ export function fmtAgo(iso) {
   return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
+// The account's own face: its Google picture when there is one, else its initials on solid orange (CSS).
+export function avatar(el, user) {
+  const text = initials(user.name || user.email || '?');
+  if (!user.picture) { el.textContent = text; return; }
+  const img = new Image();
+  img.alt = '';
+  img.referrerPolicy = 'no-referrer';
+  img.onerror = () => { el.textContent = text; };
+  img.src = user.picture;
+  el.replaceChildren(img);
+}
 export function initials(name) {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return '?';

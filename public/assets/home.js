@@ -1,6 +1,6 @@
 // Home v3 (2026-12-04): open to guests. Parts of one screen each: hero → How it works (guests) → Quick start (flip cards)
 // → Your gifts + thank-yous (logged in) → footer. Logging in is a pop-up, asked when it is needed; the page redraws in place.
-import { $, $$, h, icon, showScreen, initials, openSheet, closeSheet, toast } from './common.js';
+import { $, $$, h, icon, showScreen, initials, avatar, openSheet, closeSheet, toast } from './common.js';
 import { noteCard, markRead, stopNoteVoice } from './thanksnote.js';
 import { me, logOut, openLoginSheet } from './auth.js';
 import { renderGifts, renderThanks, renderInbox } from './mine.js';
@@ -37,7 +37,7 @@ async function renderAuth(u) {
   document.body.dataset.auth = u ? 'in' : 'out';
   $('#makeGift').toggleAttribute('data-login', !u);
   if (u) {
-    $('.chip-ava').textContent = initials(u.name || u.email || '?');
+    avatar($('.chip-ava'), u);
     $('#meChip .me-name').textContent = firstName(u.name || '');
     $('#heroEyebrow').textContent = `Hi ${firstName(u.name || '')}`;
   } else {
@@ -101,7 +101,9 @@ if (!user && location.hash === '#gifts') {
 }
 
 $('#loginChip').addEventListener('click', () => openLoginSheet({ onDone: (u) => renderAuth(u) }));
-$('#makeGift').addEventListener('click', (e) => { e.preventDefault(); go('/new', { why: 'Log in to make your gift.' }); });
+for (const id of ['#makeGift', '#footMake']) $(id).addEventListener('click', (e) => { e.preventDefault(); go('/new', { why: 'Log in to make your gift.' }); });
+// the footer's wordmark fills with orange, left to right, the first time it comes on screen
+new IntersectionObserver(([en], io) => { if (en.isIntersecting) { en.target.classList.add('seen'); io.disconnect(); } }, { threshold: 0.4 }).observe($('.site-foot .word'));
 // each hint brings up the next part you can see
 $$('.scroll-hint').forEach((b) => b.addEventListener('click', () => {
   const parts = $$('.part').filter((s) => s.getClientRects().length);

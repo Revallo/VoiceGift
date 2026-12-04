@@ -27,6 +27,7 @@ const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isM
 
 async function page(ctxOpts = phone, expected) { // expected: a regex for console errors the test causes on purpose
   const ctx = await browser.newContext(ctxOpts);
+  await ctx.addInitScript(() => sessionStorage.setItem('vg-vt-off', '1'));
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   p.on('console', (m) => { if (m.type() === 'error' && !/fonts\.g|Failed to load resource: net::ERR/.test(m.text()) && !expected?.test(m.text())) errors.push('console: ' + m.text()); });
@@ -269,7 +270,9 @@ async function runGift(occasion, c) {
   for (let g = 0; g < (c.extraGuests || 0); g++) await apiGuest(slug, `Tamu ${g + 1}`, `Selamat menempuh hidup baru, semoga bahagia selalu. (${g + 1})`);
 
   // friends who change /g/ into /r/ can't listen: the recipient's link has its own key
-  const peek = await (await browser.newContext(phone)).newPage(); // its 403 is expected, so no error listener
+  const peekCtx = await browser.newContext(phone);
+  await peekCtx.addInitScript(() => sessionStorage.setItem('vg-vt-off', '1'));
+  const peek = await peekCtx.newPage(); // its 403 is expected, so no error listener
   await peek.goto(`${BASE}/r/${slug}`);
   await peek.waitForSelector('[data-screen="error"]:not([hidden])');
   await shot(peek, P('08-no-key'));

@@ -4,6 +4,12 @@ export { icon };
 
 export const PALETTE = ['#FF6B6B', '#F9A01B', '#2EC4B6', '#5B8DEF', '#A66CFF', '#FF7FB0', '#43AA8B', '#F9844A', '#3DA5D9', '#7B61FF', '#EF476F', '#8AC926'];
 
+// A redirect the code makes without a tap (the login bounces): the page changes with no transition (vt.js).
+export function redirect(url) {
+  try { sessionStorage.setItem('vg-vt-skip', '1'); } catch { /* private mode */ }
+  location.replace(url);
+}
+
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 

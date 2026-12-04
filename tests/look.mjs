@@ -21,6 +21,7 @@ const ORANGE = 'rgb(255, 90, 31)';
 const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
 const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, permissions: ['microphone'] };
 const ctx = await browser.newContext(phone);
+await ctx.addInitScript(() => sessionStorage.setItem('vg-vt-off', '1'));
 const p = await ctx.newPage();
 p.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
 p.on('console', (m) => { if (m.type() === 'error' && !/fonts\.g|Failed to load resource: net::ERR/.test(m.text())) errors.push('console: ' + m.text()); });
@@ -231,6 +232,7 @@ await p.waitForSelector('[data-screen="me"]:not([hidden])');
     body: JSON.stringify({ recipient, organizer: 'Lia', occasion: 'wedding', verifyPin: '1234', cake: { family: 'cake', shape: 'classic' } })
   })).json();
   const fctx = await browser.newContext(phone);
+await fctx.addInitScript(() => sessionStorage.setItem('vg-vt-off', '1'));
   // count the times the mic is opened: a second recording must never start while one is on screen
   await fctx.addInitScript(() => {
     window.__mics = 0;
@@ -471,6 +473,7 @@ await p.waitForSelector('[data-screen="me"]:not([hidden])');
     // The recipient (another account): the PIN, the gift opening, the player, the keepsake, thank everyone
     const rc = await login('Rina', `rina.look.${RUN}@example.com`);
     const rctx = await browser.newContext(phone);
+await rctx.addInitScript(() => sessionStorage.setItem('vg-vt-off', '1'));
     await rctx.addCookies([{ name: rc.split('=')[0], value: rc.split('=').slice(1).join('='), url: BASE }]);
     const r2 = await rctx.newPage();
     r2.on('pageerror', (e) => errors.push('reveal pageerror: ' + e.message));
@@ -526,6 +529,7 @@ await p.waitForSelector('[data-screen="me"]:not([hidden])');
   // Login: Google's button on a paper pill; inside an app's browser, the "open in Chrome or Safari" hint
   for (const inApp of [false, true]) {
     const lctx = await browser.newContext({ ...phone, ...(inApp && { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 300.0' }) });
+await lctx.addInitScript(() => sessionStorage.setItem('vg-vt-off', '1'));
     // pretend Google is set up: the server's answer gets a client id, Google's script is a stand-in that draws a button
     await lctx.route('**/api/account', async (route) => {
       if (route.request().method() !== 'GET') return route.continue();

@@ -1,4 +1,4 @@
-import { $, $$, h, api, icon, showScreen, addStars, toast, openSheet, closeSheet } from './common.js';
+import { $, $$, h, api, icon, showScreen, addStars, toast, openSheet, closeSheet, redirect } from './common.js';
 import { NAME_FONTS, DEFAULT_FONT, BACKDROPS } from './stage.js';
 import { TUNES, playTune } from './music.js';
 import { OCCASIONS, GIFT_INFO, GIFT_KEYS, TEMPLATES, theme as themeOf, normalize, createScene, applyTheme as applyThemeOf } from './themes.js';
@@ -202,7 +202,7 @@ $('#recipient').addEventListener('input', () => {
 // Logged in: "Your name" starts as the account's name.
 // Logged out: log in first, then come back here.
 me().then((u) => {
-  if (!u) return location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search));
+  if (!u) return redirect('/login?next=' + encodeURIComponent(location.pathname + location.search));
   if (!$('#organizer').value.trim()) $('#organizer').value = u.name;
 });
 

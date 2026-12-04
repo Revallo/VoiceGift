@@ -9,7 +9,7 @@ assert(['localhost', '127.0.0.1'].includes(new URL(BASE).hostname), 'Local devel
 const errors = [];
 const check = (ok, msg) => { if (!ok) errors.push(msg); };
 const browser = await chromium.launch();
-const ctx = async (w, h) => browser.newContext({ viewport: { width: w, height: h } });
+const ctx = async (w, h) => { const c = await browser.newContext({ viewport: { width: w, height: h } }); await c.addInitScript(() => sessionStorage.setItem('vg-vt-off', '1')); return c; };
 const login = async (p) => {
   await p.goto(`${BASE}/login`);
   await p.evaluate(() => fetch('/api/account', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'dev-login', email: `rev.${Date.now()}@example.com`, name: 'Rev Tester' }) }));

@@ -13,7 +13,7 @@ import { DISHES, dishKey, miniDish } from './tumpeng.js';
 import { miniFlower, SHAPES as WRAP_SHAPES } from './bouquet.js';
 import { snacksFor, snackKey, miniSnack } from './local.js';
 import { computeWordDiffs } from './word-diff.js';
-import { liveAsr } from './live-asr.js';
+import { liveChunks } from './live-chunks.js';
 
 $$('[data-logo]').forEach((el) => (el.innerHTML = icon.gift(15)));
 $$('[data-icon]').forEach((el) => (el.innerHTML = icon[el.dataset.icon](18)));
@@ -249,13 +249,10 @@ async function beginRecording() {
       onLevel: (lv) => { bars[levelIdx++ % bars.length].style.height = `${Math.round(6 + lv * 80)}px`; $('#recStage').style.setProperty('--lvl', lv.toFixed(2)); },
       onTick: (s) => { $('#timer').textContent = clock(Math.min(MAX_RECORDING_SEC, s)); showLeft(s); },
       onAutoStop: () => { if (!autoStopped) { autoStopped = true; finishRecording(); } },
-      onPcm: (pcm) => { if (live) live.send(pcm); else if (liveBuf && liveBuf.length < 600) liveBuf.push(pcm); }
+      onPcm: (pcm) => live?.send(pcm)
     });
     openLive();
     try { rec = await recP; } catch (e) { stopLive(); throw e; }
-    // Without live words (TWM not set up, or no stream): the browser's own recognition gives the mock ASR a hint
-    const mine = rec;
-    liveP.then((l) => { if (!l && rec === mine) speechHintStart(); });
   } catch (e) {
     return showMicHelp(e);
   } finally {
@@ -284,36 +281,28 @@ function speechHintStart() {
   } catch {}
 }
 
-// ---------- live words (assets/live-asr.js) ----------
-let liveGen = 0; // a new stream (or stopLive) makes an older answer void
+// ---------- live words (assets/live-chunks.js: a phrase at a time, recognised by TWM through our server) ----------
+let liveGen = 0; // a new recording (or stopLive) makes an older one void
 function openLive() {
   const gen = ++liveGen;
-  liveBuf = [];
-  live = null;
+  liveBuf = null;
   liveResult = null;
   liveWhy = '';
   const el = $('#liveWords');
-  el.hidden = true;
-  el.textContent = '';
-  liveP = api(`/api/message?${new URLSearchParams({ slug, live: '1', consent: '1' })}`, { method: 'POST' })
-    .then((r) => {
-      if (!r?.url) { liveWhy = r?.error || 'no stream: TWM is not set up'; return null; }
-      return liveAsr(r.url, { onText: showLiveWords }) || ((liveWhy = 'the browser could not open the socket'), null);
-    })
-    .catch((e) => { liveWhy = `no ticket: ${e.message}`; return null; })
-    .then((l) => {
-      if (gen !== liveGen) { l?.cancel(); return null; } // recorded again, or left, meanwhile
-      if (l && liveBuf) { for (const b of liveBuf) l.send(b); }
-      liveBuf = null;
-      live = l;
-      if (l && (rec || starting)) {
-        el.hidden = false;
-        el.classList.add('waiting');
-        el.textContent = 'Listening…';
-        liveInView();
-      }
-      return l;
-    });
+  el.hidden = false;
+  el.classList.add('waiting');
+  el.textContent = 'Listening…';
+  live = liveChunks({
+    slug,
+    onText: (done, now) => { if (gen === liveGen) showLiveWords(done, now); },
+    // no TWM on the server: no live words; the browser's own recognition gives the mock ASR a hint instead
+    onOff: () => { if (gen !== liveGen) return; el.hidden = true; liveWhy = 'no live words: TWM is not set up'; if (rec && !speechRec) speechHintStart(); }
+  });
+  liveP = Promise.resolve(live);
+  // asked at once (not after the first phrase), so without TWM the browser's own hint starts with the first word
+  api(`/api/message?${new URLSearchParams({ slug, live: 'check', consent: '1' })}`, { method: 'POST' })
+    .then((r) => { if (!r?.on) { live?.cancel(); live = null; liveP = Promise.resolve(null); el.hidden = true; liveWhy = 'no live words: TWM is not set up'; if (gen === liveGen && (rec || starting) && !speechRec) speechHintStart(); } })
+    .catch(() => {});
   return liveP;
 }
 // On a phone the box sits under the meter, below the fold: bring it up (the stop button stays in view).

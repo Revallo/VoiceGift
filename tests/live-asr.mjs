@@ -1,7 +1,8 @@
-// Live words while recording (assets/live-asr.js + POST /api/message?live=1), against a fake TWM server.
+// Live words while recording, against a fake TWM server. The friend's page sends a phrase at a time (assets/live-chunks.js →
+// POST /api/message?live=piece → TWM type=file, saveResult=0); /admin/asr's "Test live words" still streams (assets/live-asr.js, type=raw).
 // Starts its own fake TWM (port 3999) and its own dev server (port 3101, DEV_LOGIN=1, TWM_ASR_URL → the fake), then records
-// in Chromium with a fake mic: the words must appear while recording, the upload must keep the stream's task + TWM's words,
-// the page must show "OK, next" then the twist, and the correction must be written back to the same task.
+// in Chromium with a fake mic: the words must appear while recording, the upload is recognised once (saved, with a task),
+// the page must show "OK, next" then the twist, and the correction must be written back to that task.
 //   node tests/live-asr.mjs        → prints "ERRORS none"
 import http from 'node:http';
 import { spawn } from 'node:child_process';
@@ -13,7 +14,8 @@ const { WebSocketServer } = require('ws');
 const errors = [];
 const TWM = 3999, APP = 3101, BASE = `http://localhost:${APP}`;
 const TASK = '777001';
-const got = { bytes: 0, eos: false, put: null, tickets: 0 };
+const got = { bytes: 0, eos: false, put: null, tickets: 0, pieces: 0, uploads: 0 };
+const PIECES = ['halo selamat', 'ulang tahun', 'dimas'];
 
 // ---- the fake TWM ----
 const fake = http.createServer((req, res) => {
@@ -29,6 +31,21 @@ const fake = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server: fake });
 wss.on('connection', (ws, req) => {
   const u = new URL(req.url, 'http://x');
+  if (u.searchParams.get('type') === 'file') {
+    // a piece (saveResult=0: no task, no file name) or the whole upload (saveResult=1: a task)
+    const save = u.searchParams.get('saveResult') === '1';
+    if (!save && u.searchParams.get('audioFilename')) errors.push('a piece asked TWM to save a file');
+    const n = save ? (got.uploads++, 0) : got.pieces++;
+    ws.send(JSON.stringify(save ? { code: 100, taskId: Number(TASK) } : { code: 100 }));
+    setTimeout(() => ws.send(JSON.stringify({ code: 180 })), 50);
+    ws.on('message', (data, isBinary) => {
+      if (isBinary || String(data) !== 'EOS') return;
+      const text = save ? 'halo selamat ulang tahun dimas' : PIECES[n % PIECES.length];
+      ws.send(JSON.stringify({ code: 200, end: 1, result: [{ segment: 0, transcript: text, final: 1 }] }));
+      setTimeout(() => ws.close(), 50);
+    });
+    return;
+  }
   for (const [k, v] of [['type', 'raw'], ['rate', '16000'], ['enableTransient', '1'], ['saveResult', '1'], ['lang', 'id'], ['ticket', 'tick/et+1']]) {
     if (u.searchParams.get(k) !== v) errors.push(`live stream: ${k}=${u.searchParams.get(k)}, expected ${v}`);
   }
@@ -80,15 +97,15 @@ try {
   await p.check('#consent');
   await p.click('#startBtn');
   await p.waitForSelector('[data-screen="record"]:not([hidden])');
-  await p.waitForFunction(() => /halo selamat/.test(document.querySelector('#liveWords')?.textContent || ''), null, { timeout: 8000 }).catch(() => errors.push('no live words while recording'));
+  await p.waitForFunction(() => /halo selamat/.test(document.querySelector('#liveWords')?.textContent || ''), null, { timeout: 10000 }).catch(() => errors.push('no live words while recording'));
   await p.screenshot({ path: 'tests/screenshots/live-recording.png' });
-  await p.waitForTimeout(500);
+  await p.waitForTimeout(2500);
   await p.click('#stopBtn');
   await p.waitForSelector('[data-screen="caption"]:not([hidden])', { timeout: 15000 });
   const words = await p.inputValue('#captionText');
   if (words !== 'halo selamat ulang tahun dimas') errors.push(`the words box has "${words}", expected TWM's stored words`);
-  if (!got.eos) errors.push('the page never told TWM the voice was over (EOS)');
-  if (got.tickets !== 1) errors.push(`${got.tickets} stream tickets, expected 1 (the upload must not recognise the WAV again)`);
+  if (got.pieces < 1) errors.push('no piece was sent while recording');
+  if (got.uploads !== 1) errors.push(`${got.uploads} saved recognitions, expected 1 (the whole voice, once)`);
   if (!(await p.isHidden('#twist'))) errors.push('the twist shows before OK');
   if ((await p.textContent('#sendBtn')).trim() !== 'OK, next') errors.push('the first button is not "OK, next"');
   await p.screenshot({ path: 'tests/screenshots/live-words.png' });
@@ -110,13 +127,15 @@ try {
   await p.press('#key', 'Enter');
   await p.waitForSelector('text=Live words while recording', { timeout: 30000 });
   const notes = await p.textContent('#out');
-  if (!/words shown live/.test(notes) || !/[0-9]+ partial/.test(notes)) errors.push('/admin/asr: no live note for the recording');
+  if (!/pieces [1-9]/.test(notes)) errors.push('/admin/asr: no live note for the recording');
   await p.click('text=Test live words');
+  await p.waitForSelector('#out pre:has-text("mic on")', { timeout: 10000 }).catch(() => {});
   await p.waitForTimeout(2500);
   await p.click('text=Stop');
   await p.waitForFunction(() => /result: task/.test(document.querySelector('#out pre')?.textContent || ''), null, { timeout: 10000 }).catch(() => {});
   const log = await p.textContent('#out pre');
   if (!/code 180/.test(log) || !/partial #0/.test(log) || !/result: task 777001/.test(log)) errors.push('/admin/asr live test log: ' + log);
+  if (!got.eos) errors.push('"Test live words" never told TWM the voice was over (EOS)');
   await p.screenshot({ path: 'tests/screenshots/live-admin.png', fullPage: true });
 } catch (e) {
   errors.push('crash: ' + e.message);
@@ -126,6 +145,6 @@ try {
   wss.close();
   fake.close();
 }
-console.log('audio sent live:', got.bytes, 'bytes');
+console.log('pieces:', got.pieces, '· saved recognitions:', got.uploads, '· admin test audio:', got.bytes, 'bytes');
 console.log('ERRORS', errors.length ? '\n- ' + errors.join('\n- ') : 'none');
 process.exit(errors.length ? 1 : 0);

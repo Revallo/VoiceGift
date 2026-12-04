@@ -223,8 +223,17 @@ accounts: `users/<id>/user.json` (+ `gifts`/`thanks` slug lists), `users/<id>/th
 `asrText` and `finalText` are kept separately — **the difference is the training label**. Don't merge them.
 
 ## ASR
-**Live words while recording (2026-12-04):** Vercel can't hold a WebSocket, so the page streams to TWM itself. `POST /api/message?slug&live=1&consent=1`
-(logged in, 40 a day, `countLive`) asks TWM for a one-time stream ticket (~30 s) and returns only `{ url }` (wss:// + ticket; never the login or token; the path `/gateway/ws/…` is turned into the server's own `/ws/…` because Chrome refuses the gateway's handshake, "Invalid status line", 2026-12-04;
+**Live words while recording, a phrase at a time (2026-12-04, what the friend's page uses):** the browser cannot stream to TWM
+(Chrome refuses the gateway's WebSocket handshake for a real ticket, "Invalid status line"; the ASR server's own `/ws/v1/transcript`
+refuses the gateway's ticket, 401 認證失敗; ask TWM to fix the gateway). So `assets/live-chunks.js` cuts the voice at each pause (0.3 s,
+or every 5 s of talk) and posts the piece to `POST /api/message?slug&live=piece&consent=1` (WAV); the server has TWM recognise it
+(`twmPiece`: type=file, **saveResult=0**, no task) and returns `{ text }`; the words show under the meter while the friend speaks.
+`live=check` → `{ on }` (no TWM: the browser's own speech hint for the mock). 800 pieces per account per day (`countLivePiece`).
+The whole voice is still uploaded and recognised once at the end (saved task). The streaming path below stays for `/admin/asr`'s
+"Test live words" only. Each recording logs `[live words] pieces n · failed n · first words x s` to the console and keeps it as `asrLiveNote`.
+
+**Streaming (2026-12-04, now only /admin/asr's test):** Vercel can't hold a WebSocket, so the page streams to TWM itself. `POST /api/message?slug&live=1&consent=1`
+(logged in, 40 a day, `countLive`) asks TWM for a one-time stream ticket (~30 s) and returns only `{ url }` (wss:// + ticket; never the login or token;
 `{ url: null }` when TWM isn't set up). `assets/live-asr.js` sends the recorder's 16 kHz PCM (`onPcm` in `recorder.js`) as it is recorded
 (`type=raw`, `enableTransient=1`, `saveResult=1`), shows the words under the meter (grey while TWM may still change them), sends `EOS` on stop and
 waits ≤ 6 s for the last words. The upload then carries `liveTask` (+ `liveText`): the server reads the words back from TWM

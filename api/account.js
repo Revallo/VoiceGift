@@ -65,6 +65,8 @@ async function giftsAndStatsOf(user) {
       editedCount: edited.length,
       cake: g.cake || null,
       customTitle: g.customTitle || '',
+      sent: Boolean(g.sentAt),
+      opened: Boolean(g.openedAt),
       thanked: Boolean(g.thanks)
     };
   }));

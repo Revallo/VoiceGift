@@ -1,11 +1,11 @@
 // What's yours, drawn into a list: the gifts you made (with Delete) and the thank-you notes you got.
 // Home shows both as sections of its one page; the profile reads the counts.
 import { h, api, icon, fmtAgo } from './common.js';
-import { createScene } from './themes.js';
+import { createScene, itemCap } from './themes.js';
 import { noteCard } from './thanksnote.js';
 
 // The gifts you made (home, 2026-12-04): a card each with the gift itself (drawn when it comes near the screen),
-// "For <name>", the voices and a chip: Collecting, or Thanked once the recipient sent their thank-you.
+// "For <name>", a bar of the voices so far and where it stands (four dots + the word). Compact rows since 2026-12-05.
 // Deleting a gift is on its own page. Returns the API answer, so a page can show the counts.
 let drawer;
 function thumb(mini, g) {
@@ -13,13 +13,23 @@ function thumb(mini, g) {
   sc.setCandles(Math.min(g.count || 0, 10));
   sc.lightAll();
 }
+// Where a gift stands, as on its own page: Collecting → Sent → Opened → Thanked. Four dots (the steps done are orange) and the word.
+const STAGES = ['Collecting', 'Sent', 'Opened', 'Thanked'];
+const stageOf = (g) => (g.thanked ? 3 : g.opened ? 2 : g.sent ? 1 : 0);
 function giftCard(g) {
   const mini = h('div', { class: 'mini', inert: true });
-  const voices = `${g.count || 0} ${g.count === 1 ? 'voice' : 'voices'}`;
-  const card = h('a', { class: 'mine-card', href: `/m/${g.slug}?k=${g.key}`, 'aria-label': `Open the gift for ${g.recipient}` },
+  const n = g.count || 0;
+  const cap = itemCap(g);
+  const at = stageOf(g);
+  const bar = h('i', { class: 'mine-bar' }, h('i'));
+  bar.firstChild.style.width = `${Math.min(100, Math.round((n / cap) * 100))}%`;
+  const card = h('a', { class: 'mine-card row', href: `/m/${g.slug}?k=${g.key}`, 'aria-label': `Open the gift for ${g.recipient}: ${STAGES[at]}, ${n} of ${cap} voices` },
     h('span', { class: 'mine-thumb' }, mini),
-    h('div', { class: 'mine-text' }, h('b', {}, `For ${g.recipient}`), h('small', {}, [voices, g.createdAt ? fmtAgo(g.createdAt) : ''].filter(Boolean).join(' · '))),
-    h('span', { class: 'mine-chip' + (g.thanked ? ' thanked' : '') }, g.thanked ? 'Thanked' : 'Collecting'));
+    h('div', { class: 'mine-text' }, h('b', {}, `For ${g.recipient}`),
+      h('span', { class: 'mine-meter' }, bar, h('small', {}, n > cap ? `${n} voices` : `${n} of ${cap} voices`))),
+    h('span', { class: 'mine-stage', 'data-at': at },
+      h('span', { class: 'mine-dots', 'aria-hidden': 'true' }, ...STAGES.map((_, i) => h('i', { class: i <= at ? 'on' : '' }))),
+      h('b', {}, STAGES[at])));
   card._gift = g;
   return card;
 }

@@ -2,7 +2,9 @@
 // now and then a card turns to show an occasion on its back ("For Valentine's"): gift and occasion are two free choices.
 // Every card is the same box (home.css), and a card rests between turns, so nothing jumps.
 // A tap opens /new with that gift and the occasion the card shows (the front: the template's own).
-import { h, icon } from './common.js';
+// No arrow and no icon on a card (2026-12-05): the whole card is the button. Front = the gift and its name; back = words
+// only on orange: the gift's name small at the top, "For" and the occasion big at the bottom.
+import { h } from './common.js';
 import { theme, createScene, TEMPLATES, OCCASIONS, OCCASION_KEYS, GIFT_INFO } from './themes.js';
 
 // the occasions a card can turn to: the live ones, not "Other"
@@ -43,7 +45,6 @@ export function setBack(card, occ) {
   const o = OCCASIONS[occ];
   card.dataset.back = occ;
   const back = card.querySelector('.flip-back');
-  back.querySelector('.flip-big').innerHTML = icon[o.icon](34); // static icon markup
   fitName(back.querySelector('.occ-name'), o.label);
 }
 
@@ -59,11 +60,9 @@ export function drawCards(row, dots, { name, onOpen }) {
     const mini = h('div', { class: 'mini', inert: true });
     const front = h('span', { class: 'flip-face flip-front' },
       h('span', { class: 'flip-art' }, mini),
-      h('b', { class: 'flip-label' }, giftName(tp)),
-      h('span', { class: 'flip-go', html: icon.arrow(20) }));
+      h('b', { class: 'flip-label' }, giftName(tp)));
     const back = h('span', { class: 'flip-face flip-back', 'aria-hidden': 'true' },
-      h('span', { class: 'flip-big' }), h('span', { class: 'flip-for' }, 'For'), h('b', { class: 'occ-name' }),
-      h('span', { class: 'flip-go', html: icon.arrow(20) }));
+      h('span', { class: 'flip-of' }, giftName(tp)), h('span', { class: 'flip-for' }, 'For'), h('b', { class: 'occ-name' }));
     const card = h('a', { class: 'flip-card' + (i === 0 ? ' on' : ''), href: '', 'data-i': i, 'data-tpl': tp.id }, h('span', { class: 'flip-inner' }, front, back));
     card.href = hrefFor(card);
     card.setAttribute('aria-label', label(card));

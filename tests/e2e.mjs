@@ -377,19 +377,23 @@ async function runGift(occasion, c) {
   await r.waitForSelector('text=With love from', { timeout: 15000 });
   await r.waitForTimeout(1500);
   await shot(r, P('17-keepsake'));
-  // thank everyone with one voice: record → check the words → send
+  // thank everyone (2026-12-05): the friends are ticked → record for them → check the words → send.
+  // wedding (many guests): untick all, tick one, a voice for them; the others (ticked again after it) get a written note
   await r.click('text=Thank everyone');
-  await r.waitForSelector('.bottom-sheet .thanks-opt');
+  await r.waitForSelector('.bottom-sheet .thanks-friend');
   await r.waitForTimeout(350);
   await shot(r, P('17a-thanks'));
-  // wedding (many guests): one by one from the list, the others get the note; the rest: one voice for everyone
   const oneByOne = occasion === 'wedding';
-  if (oneByOne) {
-    await r.click('text=One by one');
-    await r.waitForSelector('.thanks-friend');
-    await shot(r, P('17a-thanks-list'));
+  const nFriends = await r.$$eval('.bottom-sheet .thanks-friend', (els) => els.length);
+  if (await r.$$eval('.bottom-sheet .thanks-friend.on', (els) => els.length) !== nFriends) errors.push(`${occasion}: thank-you: not every friend is ticked at first`);
+  if (oneByOne && nFriends > 1) {
+    await r.click('#thanksAll'); // Clear
+    if (!(await r.isDisabled('#thanksRecord'))) errors.push(`${occasion}: thank-you: Record works with nobody ticked`);
     await r.click('.thanks-friend >> nth=0');
-  } else await r.click('text=One voice for everyone');
+    if ((await r.textContent('#thanksRecord')).trim() !== 'Record for 1') errors.push(`${occasion}: thank-you: the Record button says "${(await r.textContent('#thanksRecord')).trim()}"`);
+    await shot(r, P('17a-thanks-list'));
+  }
+  await r.click('#thanksRecord');
   await r.check('.bottom-sheet .check input');
   await r.click('#thanksMic');
   await r.waitForSelector('#thanksStop');
@@ -400,8 +404,17 @@ async function runGift(occasion, c) {
   await shot(r, P('17a-thanks-words'));
   await r.fill('#thanksWords', 'Makasih banyak semuanya, aku terharu banget!');
   await r.click('#thanksSave');
-  if (oneByOne) {
-    await r.waitForSelector('.thanks-friend.done');
+  await r.waitForSelector('.thanks-friend.done');
+  // closed and opened again: what was saved stays (it used to start over and could be sent again)
+  await r.click('.bottom-sheet .sheet-close');
+  await r.waitForTimeout(500);
+  await r.click('text=Thank everyone');
+  await r.waitForSelector('.bottom-sheet .thanks-friend.done');
+  if (oneByOne && nFriends > 1) {
+    if (await r.$$eval('.bottom-sheet .thanks-friend.on', (els) => els.length) !== nFriends - 1) errors.push(`${occasion}: thank-you: the friends left are not ticked after the voice`);
+    await r.click('#thanksWrite');
+    await r.click('#thanksSaveNote');
+    await r.waitForSelector(`.bottom-sheet .thanks-friend.done >> nth=${nFriends - 1}`);
     await shot(r, P('17a-thanks-list-done'));
   }
   await r.click('#thanksSend');

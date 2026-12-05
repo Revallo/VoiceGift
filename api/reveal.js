@@ -1,9 +1,11 @@
 // GET  /api/reveal?slug=…&k=…&pin=…  → the messages, only for a logged-in account with the recipient's key
 // (the link the organizer sends) and the gift's 4-digit PIN.
 // The organizer can't open it: the voices are for the recipient only.
-// POST /api/reveal { slug, k, pin, text?, voices? } → the recipient thanks everyone once; each friend who recorded finds it on
-//      their home page. voices = { all: voiceId } (one voice for everyone) or { each: { friendKey: voiceId } } (one per friend),
-//      recorded first with /api/thanks. A friend gets their own voice, else the one for everyone, else the text.
+// POST /api/reveal { slug, k, pin, text?, voices?, notes?, to? } → the recipient thanks everyone once; each friend who recorded finds it on
+//      their home page. voices = { all: voiceId } (one voice for everyone) or { each: { friendKey: voiceId } } (one per friend,
+//      or one voice for a few: the same id under several keys), recorded first with /api/thanks. notes = { friendKey: text }
+//      (2026-12-05: a written note for some). to = [friendKey]: only these friends (picked on the page); without it, all of them.
+//      A friend gets their own voice, else the one for everyone, else their own note, else the text.
 import { route, send, query, jsonBody, cleanText, HttpError } from '../lib/http.js';
 import { loadGift, saveGift, publicGift, canOpen, tookBack, checkVerifyPin, loadMessages, loadThanksVoices, deleteThanksVoice, friendsOf } from '../lib/gifts.js';
 import { requireUser, addThanks } from '../lib/accounts.js';
@@ -73,17 +75,21 @@ export default route({
     const pick = (id) => (typeof id === 'string' && ready.get(id)) || null;
     const forAll = pick(b.voices?.all);
     const each = b.voices?.each && typeof b.voices.each === 'object' ? b.voices.each : {};
+    const notesFor = b.notes && typeof b.notes === 'object' ? b.notes : {};
+    const only = Array.isArray(b.to) ? new Set(b.to.filter((x) => typeof x === 'string').slice(0, 500)) : null;
     const friends = friendsOf(await loadMessages(gift.slug), user.id);
     const at = new Date().toISOString();
     const notes = friends.map((f) => {
+      if (only && !only.has(f.key)) return null;
       const v = pick(each[f.key]) || forAll;
-      if (!v && !text) return null;
+      const words = (typeof notesFor[f.key] === 'string' && cleanText(notesFor[f.key], 200)) || text;
+      if (!v && !words) return null;
       return [f.userId, v
         ? { slug: gift.slug, from: gift.recipient, occasion: gift.occasion, text: v.finalText, voiceId: v.id, words: v.finalWords || [], durationSec: v.durationSec, at }
-        : { slug: gift.slug, from: gift.recipient, occasion: gift.occasion, text, at }];
+        : { slug: gift.slug, from: gift.recipient, occasion: gift.occasion, text: words, at }];
     }).filter(Boolean);
-    if (!text && !ready.size) throw new HttpError(400, 'Please record or write a short thank-you.');
-    gift.thanks = { text: text || forAll?.finalText || '', at, byUserId: user.id, voices: [...ready.keys()] };
+    if (!notes.length && (only || (!text && !ready.size))) throw new HttpError(400, 'Please record or write a short thank-you.');
+    gift.thanks = { text: text || forAll?.finalText || Object.values(notesFor).find((x) => typeof x === 'string' && x.trim()) || '', at, byUserId: user.id, voices: [...ready.keys()] };
     await saveGift(gift);
     await Promise.all(notes.map(async ([id, note]) => {
       await addThanks(id, note);

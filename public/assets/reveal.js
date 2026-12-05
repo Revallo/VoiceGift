@@ -7,6 +7,8 @@ import { playTune } from './music.js';
 import { ITEM_COLORS, DISH_TYPES, ENVELOPE_TYPES, KRATHONG_TYPES } from './item-options.js';
 import { startRecording, micSupported, micErrorHelp, MAX_RECORDING_SEC, clock } from './recorder.js';
 import { MOODS, moodOf, playVoice, moodShow } from './voicefx.js';
+import { liveAsr } from './live-asr.js';
+import { makeKeepsakeVideo, videoSupported } from './keepsake-video.js';
 
 addStars($('#app'), 26, 55);
 if ($('#revLogo')) $('#revLogo').innerHTML = icon.gift(16);
@@ -823,18 +825,43 @@ function showKeepsake() {
   setBottom(h('div', { class: 'eyebrow' }, 'With love from'), names, thank, h('div', { class: 'row even' }, save, share), again);
 }
 
-// ---------- thank everyone: one voice for everyone, one per friend, or written ----------
-// Voices go through ASR and the recipient corrects the words, like the friends did (training data too).
+// ---------- thank everyone (2026-12-05): tick friends, give them a voice or a note, send it all once ----------
+// The friends with an account in a list; at first everyone without a thank-you yet is ticked. The ticked ones get what is
+// made next: a voice (recorded like a friend's voice: the stop button, the time, the level and TWM's live words as they
+// speak, then the words checked and fixed) or a written note. Then tick others and give them something else: one voice for
+// three of them, another for two, a note for the rest. Send sends it all, once (the server takes one thank-you per gift).
+// What was made stays when the sheet is closed or the page reloads (sessionStorage vg-thanks:<slug>), so a friend marked
+// "Voice" stays that way and nothing asks to be recorded or sent again. Voices are training data too (ASR + the corrected words).
+const draftKey = () => `vg-thanks:${slug}`;
+function loadDraft() {
+  try { const d = JSON.parse(sessionStorage.getItem(draftKey()) || 'null'); if (d && d.give && typeof d.give === 'object') return d; } catch {}
+  return { give: {}, consent: false };
+}
+const saveDraft = (d) => { try { sessionStorage.setItem(draftKey(), JSON.stringify(d)); } catch {} };
+const dropDraft = () => { try { sessionStorage.removeItem(draftKey()); } catch {} };
+const nameList = (list) => (list.length <= 2 ? list.join(' & ') : `${list.slice(0, 2).join(', ')} +${list.length - 2}`);
+
 function openThanks(thankBtn) {
   const box = h('div', { class: 'stack thanks-flow', style: { gap: '12px' } });
-  const st = { mode: '', consent: false, targets: [], i: 0, ids: {}, rec: null, take: null, audio: null };
+  const d = loadDraft();
+  const known = new Set(friends.map((f) => f.key));
+  for (const k of Object.keys(d.give)) if (!known.has(k)) delete d.give[k];
+  const st = { sel: new Set(), for: [], rec: null, take: null, audio: null, filter: '', words: null, closed: false, starting: false };
+  const lv = { gen: 0, p: null, buf: null, live: null, result: null, why: '', hint: '', sr: null }; // live words (assets/live-asr.js)
   const err = h('p', { class: 'small err', hidden: true });
   const fail = (e) => { err.textContent = e?.message || String(e); err.hidden = false; };
   const q = () => ({ slug, k: openKey, pin: verifiedAnswer });
   const stopAudio = () => { if (st.audio) { st.audio.pause(); URL.revokeObjectURL(st.audio.src); st.audio = null; } };
   const render = (...nodes) => { err.hidden = true; box.replaceChildren(...nodes, err); };
+  const nameOf = (k) => friends.find((f) => f.key === k)?.name || '';
+  const colorOf = (k) => messageColor(Math.max(0, messages.findIndex((m) => m.id === k)));
+  const tickRest = () => { st.sel = new Set(friends.filter((f) => !d.give[f.key]).map((f) => f.key)); };
+  const back = () => h('button', { type: 'button', class: 'linkbtn small', onclick: () => { stopAudio(); listStep(); } }, '← Back');
+  const forLine = () => h('b', { class: 'thanks-for' }, `For ${nameList(st.for.map(nameOf))}`);
+  tickRest();
 
   const done = (sent) => {
+    dropDraft();
     thanked = true;
     thankBtn.disabled = true;
     thankBtn.classList.add('ghost');
@@ -842,102 +869,230 @@ function openThanks(thankBtn) {
     closeSheet();
     toast(sent ? `Your thank-you is on its way to ${sent} ${sent === 1 ? 'friend' : 'friends'}` : 'Your thank-you is saved');
   };
-  const sendAll = async (body, b) => {
+  const sendIt = async (body, b) => {
     b.disabled = true;
     try { done((await api('/api/reveal', { method: 'POST', json: { ...q(), ...body } })).sent); }
-    catch (e) { fail(e); b.disabled = false; }
+    catch (e) {
+      if (/already sent/i.test(e?.message || '')) return done(0); // sent from another tab: it stays sent
+      fail(e);
+      b.disabled = false;
+    }
   };
 
-  function choose() {
-    const opt = (emoji, title, sub, onclick, disabled) => h('button', { type: 'button', class: 'thanks-opt', onclick, disabled },
-      h('span', { class: 'thanks-opt-emoji' }, emoji), h('span', { class: 'grow' }, h('b', {}, title), h('small', {}, sub)));
+  // nobody who recorded has an account: a note is all there is (kept on the gift)
+  function noFriends() {
+    const text = h('textarea', { class: 'input', maxlength: '200', 'aria-label': 'Your thank-you', id: 'thanksText' }, t.thanksText);
+    const b = btn('Send', { icon: icon.send(16), onclick: () => sendIt({ text: text.value }, b) });
+    b.id = 'thanksSend';
+    render(h('p', { class: 'small muted', style: { margin: '0' } }, 'The friends here recorded without an account, so a thank-you can’t reach them. You can still write one.'), text, b);
+  }
+
+  // the list: tick friends, then Record or Write for the ticked ones; Send when everyone you want has something
+  function listStep() {
+    stopAudio();
+    if (!friends.length) return noFriends();
     const n = friends.length;
-    render(
-      opt('🎙️', 'One voice for everyone', 'Record once. Every friend hears it.', () => { st.mode = 'all'; st.i = 0; st.ids = {}; st.targets = [{ key: 'all', name: 'everyone' }]; recordStep(); }),
-      opt('👥', 'One by one', n ? `A voice for each of your ${n} ${n === 1 ? 'friend' : 'friends'}.` : 'No friends with an account yet.', () => { st.mode = 'each'; st.ids = {}; st.targets = friends.slice(); st.note = t.thanksText; listStep(); }, !n),
-      opt('✍️', 'Write it', 'Just a few words.', writeStep),
-      n < messages.length ? h('p', { class: 'small muted', style: { margin: '0' } }, 'Friends who recorded without an account won’t get it.') : ''
-    );
+    const rows = h('div', { class: 'thanks-list', role: 'group', 'aria-label': 'Friends' });
+    const acts = h('div', { class: 'stack thanks-acts', style: { gap: '8px' } });
+    const toggle = h('button', { type: 'button', class: 'linkbtn small', id: 'thanksAll' });
+    const row = (fr) => {
+      const g = d.give[fr.key], on = st.sel.has(fr.key);
+      const b = h('button', { type: 'button', class: 'thanks-friend' + (on ? ' on' : '') + (g ? ' done' : ''), 'aria-pressed': String(on) },
+        h('span', { class: 'thanks-tick', html: icon.check(14) }),
+        h('span', { class: 'avatar', style: { background: colorOf(fr.key) } }, initials(fr.name)),
+        h('span', { class: 'grow' }, fr.name),
+        g ? h('span', { class: 'thanks-friend-state' }, h('span', { html: (g.voice ? icon.mic : icon.pen)(13) }), g.voice ? 'Voice' : 'Note') : '');
+      b.onclick = () => {
+        if (st.sel.has(fr.key)) st.sel.delete(fr.key); else st.sel.add(fr.key);
+        b.classList.toggle('on', st.sel.has(fr.key));
+        b.setAttribute('aria-pressed', String(st.sel.has(fr.key)));
+        drawActs();
+      };
+      return b;
+    };
+    const drawRows = () => rows.replaceChildren(...friends.filter((fr) => fr.name.toLowerCase().includes(st.filter.trim().toLowerCase())).map(row));
+    function drawActs() {
+      const sel = st.sel.size, given = Object.keys(d.give).length;
+      toggle.textContent = sel === n ? 'Clear' : 'Select all';
+      toggle.onclick = () => { st.sel = sel === n ? new Set() : new Set(friends.map((f) => f.key)); drawRows(); drawActs(); };
+      const rec = btn(sel ? `Record for ${sel}` : 'Record', { icon: icon.mic(16), onclick: recordStep });
+      const write = btn('Write', { ghost: true, icon: icon.pen(15), onclick: writeStep });
+      rec.id = 'thanksRecord';
+      write.id = 'thanksWrite';
+      rec.classList.add('grow');
+      write.classList.add('grow');
+      rec.disabled = write.disabled = !sel;
+      const send = btn(given ? `Send to ${given} ${given === 1 ? 'friend' : 'friends'}` : 'Send', { ghost: Boolean(sel) || !given, icon: icon.send(16) });
+      send.id = 'thanksSend';
+      send.disabled = !given;
+      send.onclick = () => {
+        const each = {}, notes = {};
+        for (const [k, g] of Object.entries(d.give)) { if (g.voice) each[k] = g.voice.id; else if (g.text) notes[k] = g.text; }
+        sendIt({ voices: { each }, notes, to: Object.keys(d.give) }, send);
+      };
+      acts.replaceChildren(h('div', { class: 'row' }, rec, write), send,
+        given && given < n && !sel ? h('p', { class: 'small muted center', style: { margin: '0' } }, `${n - given} without one won’t get a thank-you.`) : '');
+    }
+    drawRows();
+    drawActs();
+    const search = n > 6 ? h('input', { class: 'input', placeholder: `Find a friend (${n})`, 'aria-label': 'Find a friend', value: st.filter, oninput: (e) => { st.filter = e.target.value; drawRows(); } }) : '';
+    const given = Object.keys(d.give).length;
+    render(h('div', { class: 'thanks-top' }, h('b', {}, given ? `${given} of ${n} ready` : 'Tick who it’s for'), n > 1 ? toggle : ''),
+      search, rows, acts,
+      n < new Set(messages.map((m) => m.sender)).size ? h('p', { class: 'small muted', style: { margin: '0' } }, 'Friends who recorded without an account won’t get it.') : '');
   }
 
   function writeStep() {
-    const text = h('textarea', { class: 'input', maxlength: '200', 'aria-label': 'Your thank-you' }, t.thanksText);
-    const b = h('button', { type: 'button', class: 'btn', onclick: () => sendAll({ text: text.value }, b) }, 'Send to everyone');
-    render(text, b, h('button', { type: 'button', class: 'linkbtn small', onclick: choose }, '← Back'));
+    st.for = [...st.sel];
+    if (!st.for.length) return;
+    const text = h('textarea', { class: 'input', maxlength: '200', 'aria-label': 'Your thank-you', id: 'thanksText' }, t.thanksText);
+    const save = btn('Save', { onclick: () => {
+      const v = text.value.trim();
+      if (!v) return fail(new Error('Write a few words first.'));
+      for (const k of st.for) d.give[k] = { text: v };
+      saveDraft(d);
+      tickRest();
+      listStep();
+    } });
+    save.id = 'thanksSaveNote';
+    render(forLine(), text, save, back());
   }
 
-  // One by one: the friends as a list. Tap one to record for them; come back here; send whenever you like.
-  // Friends without their own voice get the written note at the bottom (or nothing, if it's empty).
-  function listStep() {
-    stopAudio();
-    const done = Object.keys(st.ids).length, all = st.targets.length;
-    const rows = h('div', { class: 'thanks-list' });
-    const draw = (f = '') => rows.replaceChildren(...st.targets.map((fr, i) => [fr, i])
-      .filter(([fr]) => fr.name.toLowerCase().includes(f.trim().toLowerCase()))
-      .map(([fr, i]) => {
-        const has = Boolean(st.ids[fr.key]);
-        return h('button', { type: 'button', class: 'thanks-friend' + (has ? ' done' : ''), onclick: () => { st.i = i; recordStep(); } },
-          h('span', { class: 'avatar', style: { background: messageColor(i) } }, initials(fr.name)),
-          h('span', { class: 'grow' }, fr.name),
-          h('span', { class: 'thanks-friend-state' }, has ? '\u2713 Recorded' : 'Record'));
-      }));
-    draw();
-    const search = all > 6 ? h('input', { class: 'input', placeholder: `Find a friend (${all})`, 'aria-label': 'Find a friend', oninput: (e) => draw(e.target.value) }) : '';
-    const left = all - done;
-    const note = h('textarea', { class: 'input', maxlength: '200', 'aria-label': 'A note for the others', id: 'thanksNote' }, st.note);
-    note.addEventListener('input', () => (st.note = note.value));
-    const b = h('button', { type: 'button', class: 'btn', id: 'thanksSend' }, done ? `Send \u00b7 ${done} ${done === 1 ? 'voice' : 'voices'}` : 'Send');
-    b.onclick = () => {
-      if (!done && !note.value.trim()) return fail(new Error('Record for someone, or write a note.'));
-      sendAll({ voices: { each: st.ids }, text: left ? note.value : '' }, b);
-    };
-    render(h('b', {}, 'Tap a friend to record a voice just for them'),
-      h('p', { class: 'small muted', style: { margin: '0' } }, `${done} of ${all} recorded. You can send any time.`),
-      search, rows,
-      left ? h('span', { class: 'pick-label' }, done ? `The other ${left} get this note instead` : 'Or send everyone this note') : '',
-      left ? note : '', b,
-      h('button', { type: 'button', class: 'linkbtn small', onclick: choose }, '\u2190 Back'));
-  }
-
+  // ---- record: like a friend's voice (the stop button, the time, the level, the live words) ----
   function recordStep() {
     stopAudio();
-    const target = st.targets[st.i];
-    const title = st.mode === 'all' ? 'For everyone' : `For ${target.name}`;
-    const consent = h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: st.consent }), h('span', {}, 'Save my voice & caption for this thank-you and ASR training.'));
-    const mic = h('button', { type: 'button', class: 'mic-big', 'aria-label': 'Start recording', html: icon.mic(44), style: { alignSelf: 'center', margin: '6px 0' } });
-    const timer = h('div', { class: 'timer', style: { fontSize: '40px', textAlign: 'center' } }, '0:00');
-    mic.onclick = async () => {
-      st.consent = consent.querySelector('input').checked;
-      if (!st.consent) return fail(new Error('Please tick the box to continue.'));
-      if (!micSupported()) return fail(new Error(micErrorHelp()));
-      try {
-        st.rec = await startRecording({ maxSec: MAX_RECORDING_SEC, onTick: (s) => { timer.textContent = clock(Math.min(MAX_RECORDING_SEC, s)); }, onAutoStop: () => finish() });
-      } catch (e) { return fail(new Error(micErrorHelp(e))); }
-      const stop = h('button', { type: 'button', class: 'recbtn', 'aria-label': 'Stop recording', html: icon.stop(30), style: { alignSelf: 'center' }, onclick: () => finish() });
-      stop.id = 'thanksStop';
-      render(h('b', {}, title), timer, stop, h('p', { class: 'center small muted', style: { margin: '0' } }, `Tap to finish · up to ${MAX_RECORDING_SEC} seconds`));
-    };
-    mic.id = 'thanksMic';
-    render(h('b', {}, title), h('p', { class: 'small muted', style: { margin: '0' } }, 'Say it in your own words. You’ll check the words after.'), consent, mic,
-      h('button', { type: 'button', class: 'linkbtn small', onclick: st.mode === 'each' ? listStep : choose }, st.mode === 'each' ? '← All friends' : '← Back'));
+    st.for = [...st.sel];
+    if (!st.for.length) return listStep();
+    const consent = h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: d.consent }), h('span', {}, 'Save my voice & caption for this thank-you and ASR training.'));
+    const mic = h('button', { type: 'button', class: 'mic-big', id: 'thanksMic', 'aria-label': 'Start recording', html: icon.mic(44) });
+    mic.onclick = () => begin(consent.querySelector('input'));
+    render(forLine(), consent, mic, h('p', { class: 'center small muted', style: { margin: '0' } }, `Tap to record · up to ${clock(MAX_RECORDING_SEC)}`), back());
+  }
+
+  async function begin(tick) {
+    if (st.rec || st.starting) return;
+    d.consent = tick.checked;
+    saveDraft(d);
+    if (!d.consent) return fail(new Error('Please tick the box to continue.'));
+    if (!micSupported()) return fail(new Error(micErrorHelp()));
+    const timer = h('div', { class: 'timer' }, '0:00');
+    const bars = Array.from({ length: 28 }, () => h('i'));
+    const meter = h('div', { class: 'meter', 'aria-hidden': 'true' }, bars);
+    st.words = h('p', { class: 'live-words', 'aria-live': 'polite', hidden: true });
+    let bi = 0;
+    st.starting = true;
+    try {
+      // startRecording first: it makes the AudioContext inside the tap (iOS); the live stream is asked for meanwhile
+      const recP = startRecording({
+        maxSec: MAX_RECORDING_SEC,
+        onLevel: (x) => { bars[bi++ % bars.length].style.height = `${Math.round(6 + x * 46)}px`; },
+        onTick: (s) => { timer.textContent = clock(Math.min(MAX_RECORDING_SEC, s)); },
+        onAutoStop: () => finish(),
+        onPcm: (pcm) => { if (lv.live) lv.live.send(pcm); else if (lv.buf && lv.buf.length < 600) lv.buf.push(pcm); }
+      });
+      openLive();
+      try { st.rec = await recP; } catch (e) { stopLive(); throw e; }
+      const mine = st.rec;
+      lv.p?.then((l) => { if (!l && st.rec === mine) hintStart(); }); // no live words: the browser's own recognition gives the ASR a hint
+    } catch (e) {
+      return fail(new Error(micErrorHelp(e)));
+    } finally {
+      st.starting = false;
+    }
+    if (st.closed) { const r = st.rec; st.rec = null; stopLive(); r?.stop().catch(() => {}); return; }
+    const stop = h('button', { type: 'button', class: 'recbtn', id: 'thanksStop', 'aria-label': 'Stop recording', html: icon.stop(34), onclick: () => finish() });
+    render(forLine(), h('div', { class: 'rec-inline' }, stop, timer, meter), st.words);
+  }
+
+  function openLive() {
+    const gen = ++lv.gen;
+    Object.assign(lv, { buf: [], live: null, result: null, why: '', hint: '' });
+    lv.p = api(`/api/thanks?${new URLSearchParams({ ...q(), consent: '1', live: '1' })}`, { method: 'POST' })
+      .then((r) => {
+        if (!r?.url) { lv.why = r?.error || 'no stream: TWM is not set up'; return null; }
+        return liveAsr(r.url, { onText: showWords }) || ((lv.why = 'the browser could not open the socket'), null);
+      })
+      .catch((e) => { lv.why = `no ticket: ${e.message}`; return null; })
+      .then((l) => {
+        if (gen !== lv.gen) { l?.cancel(); return null; } // recorded again, or closed, meanwhile
+        if (l && lv.buf) for (const b of lv.buf) l.send(b);
+        lv.buf = null;
+        lv.live = l;
+        if (l && (st.rec || st.starting) && st.words) {
+          st.words.hidden = false;
+          st.words.classList.add('waiting');
+          st.words.textContent = 'Listening…';
+        }
+        return l;
+      });
+  }
+  function showWords(saidDone, saying) {
+    const el = st.words;
+    if (!el || (!saidDone && !saying)) return;
+    el.hidden = false;
+    el.classList.remove('waiting');
+    el.replaceChildren(...(saidDone ? [h('span', {}, saidDone + ' ')] : []), ...(saying ? [h('span', { class: 'now' }, saying)] : []));
+    el.scrollTop = el.scrollHeight;
+  }
+  // the voice is over: TWM's last words. Words on screen already: wait for the rest (15 s at most); none yet: 5 s.
+  async function endLive() {
+    const l = await (lv.p || null);
+    lv.p = null;
+    lv.live = null;
+    lv.result = l ? await l.finish(l.heard() ? 15000 : 5000).catch(() => null) : null;
+  }
+  function stopLive() {
+    lv.gen++;
+    const p = lv.p;
+    lv.p = null;
+    lv.live?.cancel();
+    lv.live = null;
+    lv.buf = null;
+    p?.then((l) => l?.cancel());
+  }
+  function hintStart() {
+    try {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return;
+      lv.sr = new SR();
+      lv.sr.lang = 'id-ID';
+      lv.sr.continuous = true;
+      lv.sr.interimResults = true;
+      lv.sr.onresult = (ev) => {
+        let txt = '';
+        for (let i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript + ' ';
+        if (txt.trim()) lv.hint = txt.trim();
+      };
+      lv.sr.onerror = () => {};
+      lv.sr.start();
+    } catch {}
   }
 
   async function finish() {
     if (!st.rec) return;
     const r = st.rec;
     st.rec = null;
+    if (lv.sr) { try { lv.sr.stop(); } catch {} lv.sr = null; }
     const take = await r.stop();
-    if (take.durationSec < 1) { recordStep(); return fail(new Error('That was too short. Please record again.')); }
-    render(h('div', { class: 'loading', style: { flex: '0' } }, h('div', { class: 'spinner' })), h('p', { class: 'small muted center', style: { margin: '0' } }, 'Listening to your words…'));
+    if (take.durationSec < 1) { stopLive(); recordStep(); return fail(new Error('That was too short. Please record again.')); }
+    // the words stay on screen under the loader while TWM finishes them
+    render(forLine(), h('div', { class: 'rec-wait' }, h('div', { class: 'spinner' }), h('p', {}, 'Writing it down')), st.words || '');
+    await endLive();
+    if (st.closed) return;
     try {
-      const res = await api(`/api/thanks?${new URLSearchParams({ ...q(), consent: '1' })}`, { method: 'POST', body: take.wav });
+      const qs = new URLSearchParams({ ...q(), consent: '1' });
+      if (lv.result?.taskId && lv.result.complete) { qs.set('liveTask', lv.result.taskId); if (lv.result.text) qs.set('liveText', lv.result.text.slice(0, 2000)); }
+      else if (lv.hint) qs.set('hint', lv.hint.slice(0, 300));
+      const why = lv.result?.note || lv.why; // how the live words went, for /admin/asr
+      if (why) qs.set('liveNote', why.slice(0, 300));
+      const res = await api(`/api/thanks?${qs}`, { method: 'POST', body: take.wav });
       st.take = { ...res, wav: take.wav };
       checkStep();
     } catch (e) { recordStep(); fail(e); }
   }
 
+  // right after: listen, fix the words, then Save gives this voice to the ticked friends
   function checkStep() {
-    const target = st.targets[st.i];
     const text = h('textarea', { class: 'input', maxlength: '2000', 'aria-label': 'Your words', id: 'thanksWords' }, st.take.asrText || '');
     const play = h('button', { type: 'button', class: 'seen-play', 'aria-label': 'Play', html: icon.play(16) });
     play.onclick = () => {
@@ -948,167 +1103,84 @@ function openThanks(thankBtn) {
       st.audio.onpause = st.audio.onended = () => (play.innerHTML = icon.play(16));
       st.audio.play();
     };
-    const again = h('button', { type: 'button', class: 'btn ghost grow', onclick: () => {
+    const again = btn('Record again', { ghost: true, icon: icon.redo(15), onclick: () => {
       api('/api/thanks', { method: 'DELETE', json: { ...q(), id: st.take.id, token: st.take.token } }).catch(() => {});
       st.take = null;
       recordStep();
-    } }, 'Record again');
-    const save = h('button', { type: 'button', class: 'btn grow', id: 'thanksSave' }, st.mode === 'each' ? 'Save' : 'Done');
+    } });
+    again.classList.add('grow');
+    const save = btn('Save', { icon: icon.check(16) });
+    save.id = 'thanksSave';
+    save.classList.add('grow');
     save.onclick = async () => {
       if (!text.value.trim()) return fail(new Error('Please write what you said.'));
       save.disabled = true;
       try {
         await api('/api/thanks', { method: 'PATCH', json: { ...q(), id: st.take.id, token: st.take.token, text: text.value } });
-        st.ids[target.key] = st.take.id;
+        for (const k of st.for) d.give[k] = { voice: { id: st.take.id, text: text.value.trim() } };
+        saveDraft(d);
         st.take = null;
-        if (st.mode === 'each') listStep();
-        else ready();
+        stopAudio();
+        tickRest();
+        listStep();
       } catch (e) { fail(e); save.disabled = false; }
     };
-    render(h('b', {}, st.mode === 'all' ? 'Check your words' : `Check your words for ${target.name}`),
-      h('p', { class: 'small muted', style: { margin: '0' } }, 'Make them match exactly what you said. Your friends see these words.'),
-      h('div', { class: 'row' }, play, h('span', { class: 'small muted' }, 'Listen to yourself')),
+    render(forLine(), h('div', { class: 'row' }, play, h('span', { class: 'small muted' }, 'Check your words, fix any that are wrong')),
       text, h('div', { class: 'row' }, again, save));
   }
 
-  // One voice for everyone: recorded and checked, ready to send.
-  function ready() {
+  listStep();
+  openSheet({ title: 'Thank everyone', subtitle: 'They’ll find it when they next open Voice Gift.', content: box, onClose: () => {
+    st.closed = true;
     stopAudio();
-    const b = h('button', { type: 'button', class: 'btn', id: 'thanksSend' }, 'Send to everyone');
-    b.onclick = () => sendAll({ voices: { all: st.ids.all } }, b);
-    render(h('div', { class: 'center', style: { fontSize: '42px' } }, '\ud83d\udc8c'),
-      h('p', { class: 'center', style: { margin: '0' } }, 'Your voice is ready for everyone.'), b);
-  }
-
-  choose();
-  openSheet({ title: 'Thank everyone', subtitle: 'They’ll find it when they next open Voice Gift.', content: box, onClose: () => { stopAudio(); const r = st.rec; st.rec = null; if (r) r.stop().catch(() => {}); } });
+    const r = st.rec;
+    st.rec = null;
+    stopLive();
+    if (lv.sr) { try { lv.sr.stop(); } catch {} lv.sr = null; }
+    if (r) r.stop().catch(() => {});
+  } });
 }
 
-async function exportKeepsakeVideo(saveBtn) {
-  const cv = document.createElement('canvas');
-  cv.width = 720;
-  cv.height = 900;
-  const ctx = cv.getContext('2d');
-
-  const drawFrame = (activeIdx, wordText, progressRatio) => {
-    ctx.fillStyle = '#1B1024';
-    ctx.fillRect(0, 0, cv.width, cv.height);
-
-    // Party hero card at top
-    ctx.fillStyle = '#E0B766';
-    ctx.beginPath();
-    ctx.roundRect?.(40, 40, cv.width - 80, 140, 28) || ctx.rect(40, 40, cv.width - 80, 140);
-    ctx.fill();
-
-    ctx.fillStyle = 'rgba(26,18,8,0.7)';
-    ctx.font = '600 15px -apple-system, sans-serif';
-    ctx.fillText(t.eyebrow(first).toLowerCase(), 72, 86);
-
-    ctx.fillStyle = '#1A1208';
-    ctx.font = '700 40px -apple-system, sans-serif';
-    ctx.fillText(t.greeting(first), 72, 138);
-
-    // Stage well preview card
-    ctx.fillStyle = '#2A1A35';
-    ctx.beginPath();
-    ctx.roundRect?.(40, 204, cv.width - 80, 310, 24) || ctx.rect(40, 204, cv.width - 80, 310);
-    ctx.fill();
-
-    // Draw glowing voice orbs inside stage well
-    const total = Math.min(messages.length, 16);
-    for (let i = 0; i < total; i++) {
-      const angle = (i / total) * Math.PI * 2;
-      const cx = cv.width / 2 + Math.cos(angle) * 140;
-      const cy = 360 + Math.sin(angle) * 85;
-      ctx.fillStyle = messageColor(i);
-      ctx.beginPath();
-      ctx.arc(cx, cy, i === activeIdx ? 18 : 10, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Active speaker & caption box
-    const msg = messages[activeIdx] || messages[0];
-    if (msg) {
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = '700 24px -apple-system, sans-serif';
-      ctx.fillText(msg.sender, 56, 575);
-
-      ctx.fillStyle = 'rgba(255,255,255,0.75)';
-      ctx.font = '400 23px -apple-system, sans-serif';
-      const words = String(wordText || msg.text || '').split(/\s+/);
-      let line = '', y = 625;
-      for (const w of words) {
-        if ((line + w).length > 38) {
-          ctx.fillText(line.trim(), 56, y);
-          line = w + ' ';
-          y += 36;
-        } else line += w + ' ';
-      }
-      if (line.trim()) ctx.fillText(line.trim(), 56, y);
-    }
-
-    // Progress bar
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    ctx.fillRect(56, 820, cv.width - 112, 6);
-    ctx.fillStyle = '#E0B766';
-    ctx.fillRect(56, 820, (cv.width - 112) * Math.min(1, Math.max(0, progressRatio)), 6);
-  };
-
-  if (typeof MediaRecorder === 'undefined' || !cv.captureStream || !ac) {
-    drawFrame(0, messages[0]?.text || '', 1);
-    const url = cv.toDataURL('image/png');
-    const a = h('a', { href: url, download: `voice-gift-${slug}.png` });
-    a.click();
-    toast('Saved keepsake card');
-    return;
-  }
-
+// ---------- the keepsake video (assets/keepsake-video.js): the gift played again, recorded ----------
+function exportKeepsakeVideo(saveBtn) {
+  if (!ac) return toast('Open the gift first.');
+  if (!videoSupported()) return toast('This browser can’t make a video. Try Chrome on a computer or Android.');
+  const canvas = h('canvas', { class: 'video-preview', width: '720', height: '1280' });
+  const line = h('p', { class: 'small muted center', style: { margin: '0' } }, 'Getting the gift ready…');
+  const bar = h('i');
+  const box = h('div', { class: 'stack video-make', style: { gap: '12px' } }, canvas, h('div', { class: 'rec-progress' }, bar), line);
+  stopCurrent();
+  stopMusic();
   saveBtn.disabled = true;
-  const span = saveBtn.querySelector('span');
-  if (span) span.textContent = 'Rendering…';
-  try {
-    const dest = ac.createMediaStreamDestination();
-    const vStream = cv.captureStream(24);
-    const combined = new MediaStream([...vStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
-    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
-      ? 'video/webm;codecs=vp9,opus'
-      : MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : '';
-    const rec = new MediaRecorder(combined, mime ? { mimeType: mime } : {});
-    const chunks = [];
-    rec.ondataavailable = (e) => { if (e.data?.size) chunks.push(e.data); };
-    const stopped = new Promise((res) => (rec.onstop = res));
-    rec.start();
-
-    const clipCount = Math.min(messages.length, 4);
-    for (let i = 0; i < clipCount; i++) {
-      const buf = buffers[i] || (await loadBuffer(i).catch(() => null));
-      const v = buf ? playVoice(ac, buf, messages[i].mood, { dest }) : null;
-      const dur = v ? v.lead + Math.min(2.2, v.duration) : 1.5;
-      if (v) setTimeout(() => v.stop(), dur * 1000);
-      const steps = Math.max(6, Math.round(dur * 15));
-      for (let s = 0; s < steps; s++) {
-        drawFrame(i, messages[i].text, (i + s / steps) / clipCount);
-        await new Promise((r) => setTimeout(r, (dur * 1000) / steps));
-      }
-    }
-    rec.stop();
-    await stopped;
-    const blob = new Blob(chunks, { type: mime || 'video/webm' });
-    const url = URL.createObjectURL(blob);
-    const a = h('a', { href: url, download: `voice-gift-${slug}.webm` });
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-    toast('Video saved');
-  } catch {
-    drawFrame(0, messages[0]?.text || '', 1);
-    const url = cv.toDataURL('image/png');
-    const a = h('a', { href: url, download: `voice-gift-${slug}.png` });
-    a.click();
-    toast('Saved keepsake card');
-  } finally {
+  const job = makeKeepsakeVideo({
+    canvas, gift, t, first, messages, color: messageColor, loadBuffer, ac,
+    onProgress: (s, total) => { line.textContent = `Making your video · ${clock(Math.round(s))} of ${clock(Math.round(total))}`; bar.style.width = `${Math.round((100 * s) / total)}%`; }
+  });
+  let finished = false;
+  openSheet({ title: 'Save video', subtitle: 'It plays once while it’s made. Keep this page open.', content: box, onClose: () => { if (!finished) job.cancel(); } });
+  job.done.then((out) => {
+    finished = true;
     saveBtn.disabled = false;
-    if (span) span.textContent = 'Save video';
-  }
+    if (!out) return;
+    const ext = out.type.includes('mp4') ? 'mp4' : 'webm';
+    const name = `voice-gift-${slug}.${ext}`;
+    const file = new File([out.blob], name, { type: out.type });
+    const url = URL.createObjectURL(out.blob);
+    const download = () => h('a', { href: url, download: name }).click();
+    download();
+    bar.style.width = '100%';
+    line.textContent = 'Saved to your downloads.';
+    const again = btn('Download again', { ghost: true, icon: icon.download(16), onclick: download });
+    const extra = [];
+    if (navigator.canShare?.({ files: [file] })) extra.push(btn('Share video', { icon: icon.share(16), onclick: () => navigator.share({ files: [file], title: 'My voice gift' }).catch(() => {}) }));
+    box.append(...extra, again);
+    toast('Video saved');
+  }).catch((e) => {
+    finished = true;
+    saveBtn.disabled = false;
+    line.textContent = 'The video could not be made. Please try again.';
+    console.error(e);
+  });
 }
 
 // ---------- effects (confetti, caps, sky lanterns) ----------

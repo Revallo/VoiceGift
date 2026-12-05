@@ -105,6 +105,48 @@ try {
   if (got.put?.subtitle?.[0]?.text !== 'Halo, selamat ulang tahun Dimas!') errors.push(`the correction written to TWM: ${JSON.stringify(got.put)}`);
   if (await p.$('#recordAct') && await p.isVisible('#recordAct')) errors.push('the gift page still offers "Record yours" after the organizer recorded');
 
+  // the recipient's thank-you (2026-12-05) records the same way: live words while speaking, TWM's words to check after
+  const rctx = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['microphone'] });
+  const r = await rctx.newPage();
+  r.on('pageerror', (e) => errors.push('thank-you pageerror: ' + e.message));
+  await r.goto(BASE + '/login');
+  await r.evaluate((b) => fetch('/api/account', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }), { action: 'dev-login', email: `dimas.${Date.now()}@example.com`, name: 'Dimas' });
+  await r.goto(`${BASE}/r/${gift.slug}?k=${gift.openKey}`);
+  await r.waitForSelector('[data-screen="verify"]:not([hidden])');
+  await r.click('.pin-digit >> nth=0');
+  await r.keyboard.type('2411');
+  await r.click('text=Open your gift');
+  await r.waitForSelector('#blowBtn', { timeout: 30000 });
+  await r.click('#blowBtn');
+  const hb = await (await r.waitForSelector('.holdbtn')).boundingBox();
+  await r.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
+  await r.mouse.down();
+  await r.waitForTimeout(2200);
+  await r.mouse.up();
+  await r.waitForSelector('text=With love from', { timeout: 15000 });
+  await r.click('text=Thank everyone');
+  await r.click('#thanksRecord');
+  await r.check('.bottom-sheet .check input');
+  const before = got.tickets;
+  await r.click('#thanksMic');
+  await r.waitForSelector('#thanksStop');
+  await r.waitForFunction(() => /halo selamat/.test(document.querySelector('.bottom-sheet .live-words')?.textContent || ''), null, { timeout: 8000 }).catch(() => errors.push('thank-you: no live words while recording'));
+  await r.screenshot({ path: 'tests/screenshots/live-thanks-recording.png' });
+  await r.waitForTimeout(2500);
+  await r.click('#thanksStop');
+  await r.waitForSelector('#thanksWords', { timeout: 20000 });
+  const tw = await r.inputValue('#thanksWords');
+  if (tw !== 'halo selamat ulang tahun dimas') errors.push(`thank-you: the words box has "${tw}", expected TWM's stored words`);
+  if (got.tickets !== before + 1) errors.push(`thank-you: ${got.tickets - before} stream tickets, expected 1`);
+  await r.screenshot({ path: 'tests/screenshots/live-thanks-words.png' });
+  await r.fill('#thanksWords', 'Makasih semuanya!');
+  await r.click('#thanksSave');
+  await r.waitForSelector('.thanks-friend.done');
+  if (got.put?.subtitle?.[0]?.text !== 'Makasih semuanya!') errors.push(`thank-you: the correction written to TWM: ${JSON.stringify(got.put)}`);
+  await r.click('#thanksSend');
+  await r.waitForSelector('text=Thank-you sent');
+  await rctx.close();
+
   // /admin/asr: how the stream went is kept, and "Test live words" walks through every step
   await p.goto(BASE + '/admin/asr');
   await p.fill('#key', 'live-test-admin-key-123');
@@ -115,7 +157,7 @@ try {
   await p.click('text=Test live words');
   await p.waitForSelector('#out pre:has-text("mic on")', { timeout: 10000 }).catch(() => {});
   await p.waitForTimeout(2500);
-  await p.click('text=Stop');
+  await p.click('button:text-is("Stop")');
   await p.waitForFunction(() => /result: task/.test(document.querySelector('#out pre')?.textContent || ''), null, { timeout: 10000 }).catch(() => {});
   const log = await p.textContent('#out pre');
   if (!/code 180/.test(log) || !/partial #0/.test(log) || !/result: task 777001/.test(log)) errors.push('/admin/asr live test log: ' + log);

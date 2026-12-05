@@ -534,10 +534,10 @@ await rctx.addInitScript(() => sessionStorage.setItem('vg-vt-off', '1'));
       if (!k || !archivo(k.fontFamily)) errors.push(`/r/ keepsake: title font ${k?.fontFamily}`);
       await rshot('reveal-keepsake');
       await r2.click('text=Thank everyone');
-      await r2.waitForSelector('.bottom-sheet .thanks-opt');
+      await r2.waitForSelector('.bottom-sheet .thanks-friend');
       await r2.waitForTimeout(500);
-      const t = await look('.bottom-sheet .thanks-opt b', ['fontFamily']);
-      if (!t || !archivo(t.fontFamily)) errors.push(`/r/ thank everyone: option font ${t?.fontFamily}`);
+      const t = await look('.bottom-sheet .thanks-top b', ['fontFamily']);
+      if (!t || !archivo(t.fontFamily)) errors.push(`/r/ thank everyone: title font ${t?.fontFamily}`);
       await rshot('reveal-thanks');
     } catch (e) { errors.push(`/r/: ${e.message.split('\n')[0]}`); await rshot('reveal-failed').catch(() => {}); }
     await rctx.close();

@@ -1,5 +1,7 @@
 // The recipient's thank-you voices (one for everyone, or one per friend).
 // POST   /api/thanks?slug=…&k=…&pin=…&consent=1   body: WAV → stores it, runs ASR → { id, token, asrText, asrTypos, durationSec }
+//        (&liveTask=…&liveText=…: the words came live from TWM while recording, like a friend's voice; they are read back, not recognised again)
+// POST   /api/thanks?slug=…&k=…&pin=…&consent=1&live=1 → { url } a one-time TWM stream for live words (null when TWM is not set up)
 // PATCH  /api/thanks  { slug, k, pin, id, token, text } → the caption the recipient corrected
 // DELETE /api/thanks  { slug, k, pin, id, token }       → "record again"
 // GET    /api/thanks?slug=…&id=…                         → the WAV, only to a friend whose thank-you note holds this voice
@@ -10,7 +12,20 @@ import { loadGift, canOpen, tookBack, analyzeWav, CONSENT_VERSION, createThanksV
 import { requireUser, findThanksNote } from '../lib/accounts.js';
 import { getObject, putJSON } from '../lib/store.js';
 import { transcribe, asrProvider, evenWords, computeCorrections, syncCorrection } from '../lib/asr.js';
-import { countRecording } from '../lib/limits.js';
+import { countRecording, countLive } from '../lib/limits.js';
+import { twmConfigured, twmLiveUrl, twmTaskText } from '../lib/twm-asr.js';
+
+// The words of a live stream (2026-12-05: the thank-you records like a friend's voice, assets/live-asr.js): read back from TWM,
+// so the label is TWM's; the page's copy only if TWM has not written it yet. No words: null (the WAV is recognised as usual).
+// A copy of api/message.js liveWords, kept apart on purpose: the friends' recording is not touched by the thank-you.
+async function liveWords(q, durationSec, speechStartSec, speechEndSec) {
+  if (asrProvider !== 'twm' || !/^[0-9]{1,20}$/.test(String(q.liveTask || ''))) return null;
+  let text = '';
+  try { text = await twmTaskText(q.liveTask); } catch (e) { console.error(e); }
+  if (!text) text = cleanText(q.liveText, 2000);
+  if (!text) return null;
+  return { text, words: evenWords(text, durationSec, new Set(), speechStartSec, speechEndSec), typos: [], taskId: String(q.liveTask), live: true };
+}
 
 // Only the recipient (key + PIN, logged in, not the organizer), and only before the thank-you was sent.
 async function recipientOf(req, { slug, k, pin }) {
@@ -33,6 +48,12 @@ export default route({
     const q = query(req);
     const { user, gift } = await recipientOf(req, q);
     if (q.consent !== '1') throw new HttpError(400, 'Please allow saving your voice first.');
+    if (q.live === '1') { // only the stream's URL with its ticket goes to the page, never TWM's login or token
+      if (asrProvider !== 'twm' || !twmConfigured()) return send(res, 200, { url: null });
+      await countLive(user.id);
+      try { return send(res, 200, { url: await twmLiveUrl(`vg-${gift.slug}-thanks-live`) }); }
+      catch (e) { console.error(e); return send(res, 200, { url: null, error: 'Live words are not available right now.' }); }
+    }
     const wav = await rawBody(req);
     const info = analyzeWav(wav);
     if (!info) throw new HttpError(400, 'The recording could not be read. Please record again.');
@@ -41,8 +62,8 @@ export default route({
     if (durationSec > MAX_RECORDING_SEC + 2) throw new HttpError(400, `Recordings can be up to ${MAX_RECORDING_SEC} seconds.`); // +2: the recorder stops a little after the limit
     if (peak < 0.005) throw new HttpError(400, 'No voice detected. Speak a little louder.');
     await countRecording(user.id);
-    let asr;
-    try {
+    let asr = await liveWords(q, durationSec, speechStartSec, speechEndSec);
+    if (!asr) try {
       asr = await transcribe({ wav, durationSec, recipient: gift.recipient, occasion: gift.occasion, speechStartSec, speechEndSec, clientHint: cleanText(q.hint, 300), name: `vg-${gift.slug}-thanks` });
     } catch (e) {
       console.error(e);
@@ -60,6 +81,8 @@ export default route({
       asrWords: asr.words,
       asrTypos: asr.typos || [],
       asrTaskId: asr.taskId ?? null, // the task on the ASR side (TWM), where the correction is written back
+      asrLive: asr.live || undefined, // recognised live while recording (the page streamed to TWM)
+      asrLiveNote: cleanText(q.liveNote, 300) || undefined, // how the live stream went, for /admin/asr
       finalText: null,
       edited: false,
       corrections: [],

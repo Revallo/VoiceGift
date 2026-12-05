@@ -384,7 +384,9 @@ async function endLive() {
   const l = await (liveP || null);
   liveP = null;
   live = null;
-  liveResult = l ? await l.finish().catch(() => null) : null;
+  // TWM sends whole sentences only, a few seconds late. Words on screen already: wait for the rest (15 s at most).
+  // None yet (a short voice, or TWM is slow): 5 s, then the upload recognises the WAV, instead of 15 s of loading first.
+  liveResult = l ? await l.finish(l.heard() ? 15000 : 5000).catch(() => null) : null;
 }
 function stopLive() {
   liveGen++;

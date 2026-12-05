@@ -16,11 +16,13 @@ export function liveAsr(url, { onText, onEvent } = {}) {
   let ws;
   try { ws = new WebSocket(url); } catch (e) { return null; }
   const t0 = performance.now();
-  const seen = { codes: [], partial: 0, final: 0, firstWords: null, close: null, error: '', sent: 0 };
+  const seen = { codes: [], partial: 0, final: 0, firstWords: null, close: null, error: '', sent: 0, stopAt: null, doneAfter: null };
   const event = (line) => onEvent?.(`${((performance.now() - t0) / 1000).toFixed(1)} s · ${line}`);
   const note = () => [
     `codes ${seen.codes.join(' ') || 'none'}`, `${seen.partial} partial`, `${seen.final} final`,
     seen.firstWords != null ? `first words ${seen.firstWords.toFixed(1)} s` : 'no words', `sent ${Math.round(seen.sent / 32000)} s audio`,
+    // how long TWM took after Stop: this wait is the "loading" the speaker sits through
+    seen.doneAfter != null ? `done ${seen.doneAfter.toFixed(1)} s after stop` : seen.stopAt != null ? 'not done when we stopped waiting' : '',
     seen.error, seen.close != null ? `close ${seen.close}` : ''
   ].filter(Boolean).join(' · ').slice(0, 300);
   ws.onopen = () => event('socket open');
@@ -30,7 +32,7 @@ export function liveAsr(url, { onText, onEvent } = {}) {
   let ready = false, over = false, failed = false, taskId = null, sentEos = false, finished = false;
   let endNow;
   const ended = new Promise((r) => (endNow = r));
-  const end = () => { over = true; endNow(); };
+  const end = () => { if (seen.stopAt != null && seen.doneAfter == null && finished) seen.doneAfter = (performance.now() - seen.stopAt) / 1000; over = true; endNow(); };
 
   const words = () => [...segs.keys()].sort((a, b) => a - b).map((k) => segs.get(k).text).join(' ').replace(/\s+/g, ' ').trim();
   const report = () => {
@@ -86,6 +88,7 @@ export function liveAsr(url, { onText, onEvent } = {}) {
     async finish(waitMs = 15000) {
       if (!over) {
         sentEos = true;
+        seen.stopAt = performance.now();
         if (ready && ws.readyState === 1) ws.send('EOS');
         // TWM runs a few seconds behind the voice: wait for its "done" (204 / end=1), else the last sentences are missing
         await Promise.race([ended, new Promise((r) => setTimeout(r, waitMs))]);
@@ -96,6 +99,8 @@ export function liveAsr(url, { onText, onEvent } = {}) {
       return { text: words(), taskId: failed && !segs.size ? null : taskId, complete: finished && !failed, note: note() };
     },
     cancel() { over = true; try { ws.close(); } catch {} },
+    heard: () => segs.size > 0, // TWM has sent words already
+
     note
   };
 }

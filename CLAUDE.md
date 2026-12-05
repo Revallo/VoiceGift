@@ -284,9 +284,9 @@ directly, not through the gateway**: Chrome refuses the gateway's WebSocket hand
 server's own `wss://asrapi.bronci.ai/ws/v1/transcript` only takes its own tickets, so `twmLiveUrl()` logs in at `LIVE_BASE`
 (`TWM_ASR_LIVE_URL`, default `TWM_ASR_URL` without `/gateway`; same account; a failed login there waits 10 min) and gets the ticket
 there. Uploads and corrections still go through the gateway (same tasks either way). Tested from a real Chromium against TWM
-(2026-12-04): TWM sends **no partial words** for our account (only one model, `normalv2`), only finished sentences, so the stream sets
+(2026-12-04): TWM sends **no partial words** for our account (only one model, `normalv2`), only finished sentences (the v3.22 spec's history lists partial results as "2.6 Add Partial result (特定版)", a special edition: `enableTransient=1` is the right and only switch, so words while speaking need TWM to give our account that edition or a model that has it), so the stream sets
 `minSilenceDurMs=300` (a sentence ends after 0.3 s of quiet). TWM runs **2–13 s behind the voice** (varies with its load): words show
-a few seconds after each sentence, and after Stop the page waits for TWM's 204 (≤ 15 s); only then (`complete`) does the upload keep
+a few seconds after each sentence, and after Stop the page waits for TWM's 204 (≤ 15 s when words already showed, ≤ 5 s when none did yet, 2026-12-05: a 1 s voice no longer loads for 15 s first; the note on `/admin/asr` now says "done N s after stop"); only then (`complete`) does the upload keep
 the stream's task and words; else the WAV is recognised as before. A local check against real TWM: `.env` with `TWM_ASR_USER/PASSWORD`,
 then a dev server with `node --env-file=.env dev.mjs` and Chromium with `--use-file-for-fake-audio-capture=demo/birthday-01.wav`.
 TWM's `subtitle-json` answers `{ data: [ {id, speaker, startTime, endTime, text} ], extra: [speakers] }` (`subtitleLines()`). `POST /api/message?slug&live=1&consent=1`

@@ -5,7 +5,7 @@
 //      their home page. voices = { all: voiceId } (one voice for everyone) or { each: { friendKey: voiceId } } (one per friend),
 //      recorded first with /api/thanks. A friend gets their own voice, else the one for everyone, else the text.
 import { route, send, query, jsonBody, cleanText, HttpError } from '../lib/http.js';
-import { loadGift, saveGift, publicGift, canOpen, checkVerifyPin, loadMessages, loadThanksVoices, deleteThanksVoice, friendsOf } from '../lib/gifts.js';
+import { loadGift, saveGift, publicGift, canOpen, tookBack, checkVerifyPin, loadMessages, loadThanksVoices, deleteThanksVoice, friendsOf } from '../lib/gifts.js';
 import { requireUser, addThanks } from '../lib/accounts.js';
 import { evenWords } from '../lib/asr.js';
 import { notify } from '../lib/push.js';
@@ -38,6 +38,8 @@ export default route({
     if (slug === SAMPLE_SLUG) return send(res, 200, { gift: sampleGift(), messages: (await sampleMessages()).map(forPage), friends: [], thanked: false, sample: true });
     const user = await requireUser(req, 'Please log in to open this gift.');
     const gift = await loadGift(slug);
+    // before the PIN: a right and a wrong PIN must answer the same to the account it was taken back from
+    if (tookBack(gift, user)) throw new HttpError(403, `This gift went to someone else. Ask ${gift.organizer} about it.`);
     if (k && k === gift.openKey && pin && !checkVerifyPin(gift, pin)) {
       throw new HttpError(403, 'That PIN isn’t right. Please try again.');
     }
@@ -63,7 +65,7 @@ export default route({
     const user = await requireUser(req);
     const b = await jsonBody(req);
     const gift = await loadGift(b.slug);
-    if (!canOpen(gift, b.k, { pin: b.pin }) || isOrganizer(gift, user)) throw new HttpError(403, 'Only the person who received this gift can send the thank-you.');
+    if (!canOpen(gift, b.k, { pin: b.pin }) || isOrganizer(gift, user) || tookBack(gift, user)) throw new HttpError(403, 'Only the person who received this gift can send the thank-you.');
     if (gift.thanks) throw new HttpError(409, 'You already sent your thank-you.');
     const text = cleanText(b.text, 200);
     const voices = (await loadThanksVoices(gift.slug)).filter((v) => v.userId === user.id);

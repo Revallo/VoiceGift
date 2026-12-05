@@ -27,13 +27,13 @@ async function screenshot(page, name) {
   await page.screenshot({ path: `tests/screenshots/polish-${name}.png` });
 }
 async function senderLayout(page) {
-  assert(await page.locator('#seenScene').isVisible(), 'The gift scene is always expanded.');
+  assert(await page.locator('#topGift').isVisible(), 'The gift scene is always expanded.');
   assert(await page.locator('#captionText').isVisible(), 'The corrected words remain directly editable.');
   assert(await page.locator('#twist').isVisible(), 'Personalization is always expanded.');
   assert(await page.locator('#moodRow .pick').first().isVisible(), 'Mood choices do not need a toggle.');
   assert.equal(await page.locator('[data-screen="caption"] details, [data-screen="caption"] summary').count(), 0, 'No collapsed sections or disclosure arrows on the caption screen.');
   const layout = await page.evaluate(() => {
-    const scene = document.querySelector('#seenScene').getBoundingClientRect();
+    const scene = document.querySelector('#topGift').getBoundingClientRect();
     const card = document.querySelector('#captionCard').getBoundingClientRect();
     const twist = document.querySelector('#twist').getBoundingClientRect();
     return { sceneBottom: scene.bottom, cardTop: card.top, cardBottom: card.bottom, twistTop: twist.top, width: innerWidth, scrollWidth: document.documentElement.scrollWidth };
@@ -74,10 +74,10 @@ try {
     await senderLayout(p);
     if (occasion === 'graduation') {
       await p.click('#flowerTypeRow [data-key="rose"]'); await p.click('#flowerColorRow [data-key="blue"]');
-      assert.equal(await p.locator('#seenScene .flower[data-petal="rose"]').count(), 1);
+      assert.equal(await p.locator('#topGift .flower[data-petal="rose"]').count(), 1);
     } else if (occasion === 'wedding') {
       await p.click('#lanternColorRow [data-key="lilac"]');
-      assert.equal(await p.locator('#seenScene .l-initial').last().textContent(), 'A');
+      assert.equal(await p.locator('#topGift .l-initial').last().textContent(), 'A');
     }
     await p.click('#sendBtn'); await p.locator('[data-screen="done"]:visible').waitFor(); await friend.close();
     const recipientCookie = await account('Recipient', `recipient-${occasion}`);

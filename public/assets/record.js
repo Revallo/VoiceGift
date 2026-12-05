@@ -1,5 +1,5 @@
 import { $, $$, h, api, icon, showScreen, slugFromPath, copyText, toast, initials, colorFor } from './common.js';
-import { createScene, applyTheme, itemCap } from './themes.js';
+import { applyTheme, itemCap } from './themes.js';
 import { startRecording, micSupported, micErrorHelp, MAX_RECORDING_SEC, clock } from './recorder.js';
 import { requireLogin } from './auth.js';
 import { moodsFor, playVoice, moodShow } from './voicefx.js';
@@ -14,6 +14,7 @@ import { miniFlower, SHAPES as WRAP_SHAPES } from './bouquet.js';
 import { snacksFor, snackKey, miniSnack } from './local.js';
 import { computeWordDiffs } from './word-diff.js';
 import { liveAsr } from './live-asr.js';
+import { flow, giftScene, lift } from './flow.js';
 
 $$('[data-logo]').forEach((el) => (el.innerHTML = icon.gift(15)));
 $$('[data-icon]').forEach((el) => (el.innerHTML = icon[el.dataset.icon](18)));
@@ -42,7 +43,10 @@ const ITEM_PICKS = {
 };
 const itemPick = () => ITEM_PICKS[t?.scene];
 
-window.addEventListener('pagehide', () => {
+// Leaving with a voice that was never added to the gift: it is deleted.
+let left = false; // went on to the gift's page inside this document (leave()): nothing of this page is left to tidy
+function dropUnsent() {
+  if (left) return;
   stopLive();
   if (sent && !sentDone) {
     try {
@@ -54,7 +58,23 @@ window.addEventListener('pagehide', () => {
       }).catch(() => {});
     } catch {}
   }
-});
+}
+window.addEventListener('pagehide', dropUnsent);
+
+// The organizer's ways out to the gift's page (Skip, the arrow, after Add to the gift). Straight from "Create gift"
+// (flow.js) the gift stays on screen and only the panel changes, but only from a clean state: nothing being recorded,
+// uploaded or waiting unsent. Otherwise, and on every other visit, the page is replaced as before (so pagehide runs).
+function leave(url) {
+  if (left) return; // a second tap while the panel fades: the first one is already on its way
+  const clean = !rec && !starting && (sentDone || (!sent && block('invite').dataset.stage === 'idle'));
+  if (!flow.onLeave || !clean || !topScene) return location.replace(url);
+  stopOwn();
+  stopLive();
+  left = true;
+  topScene.stage.classList.remove('interactive');
+  lift(topScene);
+  flow.onLeave(url);
+}
 
 function err(el, msg) { el.textContent = msg || ''; el.hidden = !msg; }
 
@@ -97,9 +117,8 @@ function showBlock(name, { scroll = true } = {}) {
   if (scroll) block(name).scrollIntoView({ behavior: smooth(), block: 'nearest' });
 }
 
-// The gift on the left: the still sticker until the twist, then the live scene with their own item
+// The twist: the line under the gift ("How Dimas will see it"). The gift itself is one scene and never changes place.
 function showLiveGift(on) {
-  $('#topGift').hidden = on;
   $('#sceneBox').hidden = !on;
 }
 
@@ -117,6 +136,7 @@ function resetBlocks() {
   block('caption').classList.remove('sent');
   setStage('idle');
   showLiveGift(false);
+  if (seenScene) stillGift(); // their item leaves the gift with the voice
   $('#liveWords').hidden = true;
   $('#startBtn').hidden = false;
   $('#micHint').hidden = false;
@@ -192,21 +212,32 @@ async function load() {
     // the arrow is the plain way out (the gift's page); Skip is the one that opens Invite
     $$('.top-bar a.icon-btn').forEach((a) => { a.href = organizerBack.replace('&open=invite', ''); });
     // both replace this page (2026-12-05): the phone's back from the gift's page then never lands on "Gift ready" again
-    for (const a of [$('#skipLink'), ...$$('.top-bar a.icon-btn')]) a.addEventListener('click', (e) => { e.preventDefault(); location.replace(a.href); });
+    // (straight from Create gift no page is loaded at all: leave())
+    for (const a of [$('#skipLink'), ...$$('.top-bar a.icon-btn')]) a.addEventListener('click', (e) => { e.preventDefault(); leave(a.getAttribute('href')); });
   }
   block('loading').hidden = true; // the top of the one page; the blocks under it start hidden
   block('invite').hidden = false;
   topGift();
 }
 
-// The gift at the top: a small sticker, lit with the voices so far, standing still (no live scene up here).
+// The gift: ONE scene for the whole page (2026-12-05; it used to be a small still one, then a second, bigger one for
+// the twist). Lit with the voices so far and standing still; the twist puts their own item on it (showSeenScene).
+// Straight from "Create gift" it is the very scene picked on /new (giftScene in flow.js), else a new one.
+let topScene = null;
 function topGift() {
+  topScene ||= giftScene($('#topGift'), gift);
+  stillGift();
+}
+function stillGift() {
+  if (!topScene) return;
   const host = $('#topGift');
+  seenScene = null;
   host.inert = true;
-  host.textContent = '';
-  const s = createScene(host, gift);
-  s.setCandles(count, { spots: Math.max(1, count) }); // nobody yet: the gift stands unlit
-  if (count) s.lightAll();
+  host.setAttribute('aria-hidden', 'true');
+  host.classList.remove('interactive');
+  topScene.stage.classList.remove('interactive');
+  topScene.setCandles(count, { spots: Math.max(1, count) }); // nobody yet: the gift stands unlit
+  if (count) topScene.lightAll();
 }
 
 // ---------- invite → record ----------
@@ -416,8 +447,7 @@ async function upload() {
     $('#captionText').value = sent.asrText;
     $('#seenLabel').textContent = `How ${first} will see it`;
     $('#seenHint').textContent = `Tap your ${t.item} to hear your wish.`;
-    $('#seenScene').textContent = ''; // the gift comes with the twist, after the words are checked
-    seenScene = null;
+    if (seenScene) stillGift(); // their item comes with the twist, after the words are checked
     $('#seenAvatar').textContent = initials($('#name').value.trim());
     $('#seenAvatar').style.background = itemColor();
     $('#seenName').textContent = $('#name').value.trim();
@@ -522,11 +552,13 @@ const isCake = () => typeof seenScene?.setCandleStyle === 'function';
 // The colour of this friend's item (their avatar wears it).
 const itemColor = () => t.scene === 'bouquet' ? ITEM_COLORS[flowerStyle.color].hex : t.scene === 'lanterns' ? ITEM_COLORS[lanternStyle.color].hex : t.scene === 'tumpeng' ? DISHES[dishStyle.type].tint : itemPick()?.colored ? ITEM_COLORS[itemStyle.color].hex : itemPick() ? itemPick().types[itemStyle.type].tint : colorFor(count);
 
-// The gift as the recipient will find it, with this friend's item ready to be tapped.
+// The gift as the recipient will find it, with this friend's item ready to be tapped: the same scene, now live.
 function showSeenScene() {
-  const n = count + 1;
-  $('#seenScene').textContent = '';
-  seenScene = createScene($('#seenScene'), gift);
+  const n = count + 1, host = $('#topGift');
+  seenScene = topScene;
+  host.inert = false;
+  host.removeAttribute('aria-hidden');
+  host.classList.add('interactive');
   const styles = [];
   styles[count] = candleStyle;
   const flowers = [], lanterns = [], dishes = [], items = [], names = [];
@@ -799,7 +831,7 @@ $('#sendBtn').addEventListener('click', async () => {
     if (Array.isArray(res.corrections) && res.corrections.length) lastCorrections = res.corrections;
     stopOwn();
     // the organizer's own voice: straight back to the gift's page, which says it's in (no done card to back out of)
-    if (organizerBack) return location.replace(organizerBack + (organizerBack.includes('?') ? '&' : '?') + 'added=1');
+    if (organizerBack) return leave(organizerBack + (organizerBack.includes('?') ? '&' : '?') + 'added=1');
     await showDone();
   } catch (e) {
     err($('#capError'), e.message);

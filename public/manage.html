@@ -36,8 +36,9 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
     <div class="loading"><h1>Hmm.</h1><p class="lead" id="errorText"></p><a class="btn ghost" href="/" style="max-width:240px">Go to Voice Gift</a></div>
   </section>
   <section data-screen="main" hidden>
-    <!-- The gift's dashboard (2026-12-04): the gift and where it stands on the left; the numbers, what to do next and who
-         recorded on the right. Invite and Send open a sheet; Record yours goes to the friends' page and comes back here. -->
+    <!-- The gift's dashboard (2026-12-04): where it stands, the numbers, what to do next and who recorded in the panel;
+         the gift in its slot (2026-12-05, .flow-gift in look.css: under the bar on a phone, the right column from 900 px,
+         the same place as on /new and /g/). Invite and Send open a sheet; Record yours goes to the friends' page and back. -->
     <header class="top-bar bar-two">
       <a class="icon-btn" href="/#gifts" aria-label="Back to your gifts" data-icon="back"></a>
       <span class="top-pill" id="occasionPill">Your gift</span>
@@ -48,16 +49,16 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
     </header>
 
     <div class="board">
-      <div class="board-gift">
+      <div class="board-gift glow-stage flow-gift">
+        <div class="flow-host"><span class="glow-rings" aria-hidden="true"><i></i><i></i><i></i></span><div id="cake"></div></div>
+      </div>
+
+      <div class="board-side">
         <div class="page-head">
           <span class="eyebrow" id="boardEyebrow">Collecting voices</span>
           <h1 class="page-title" id="title">For <em>you</em></h1>
         </div>
-        <div class="glow-stage"><span class="glow-rings" aria-hidden="true"><i></i><i></i><i></i></span><div id="cake"></div></div>
         <ol class="steps" id="steps" aria-label="Where the gift is"></ol>
-      </div>
-
-      <div class="board-side">
         <div class="stats" id="stats"></div>
         <div class="board-actions" id="actions">
           <a class="btn" id="recordAct" href="#"><i data-icon="mic"></i><span>Record yours</span></a>
@@ -89,22 +90,24 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
         </div>
       </div>
 
-      <div class="dash-panel stack" id="sendPanel" hidden>
-        <p class="lead" id="sendLead"></p>
-        <button type="button" class="nav-row pin-row" id="pinRow">
-          <span class="nav-ico" data-icon="key"></span>
-          <div class="nav-info"><b>PIN</b><small>They type it to open</small></div>
-          <span class="nav-val t-num" id="pinVal">1234</span>
-          <span class="nav-chev" data-icon="chevronRight"></span>
-        </button>
-        <div id="recipientBox" class="stack" style="gap:12px"></div>
-        <!-- or straight to their account: the gift and its PIN land on their home -->
+      <!-- Send (redesigned 2026-12-05): the link and the PIN as one ticket, one main button, the apps as icons,
+           and "to their account" folded away until asked for -->
+      <div class="dash-panel send-v2" id="sendPanel" hidden>
+        <div class="send-ticket">
+          <div class="send-link" id="recipientBox"></div>
+          <button type="button" class="send-pin" id="pinRow" aria-label="Change the PIN">
+            <small>PIN</small><b class="t-num" id="pinVal">1234</b><span>Change</span>
+          </button>
+        </div>
+        <button type="button" class="btn" id="sendCopy"><span>Copy link + PIN</span></button>
+        <div id="sendApps"></div>
         <div class="in-app" id="sendApp" hidden>
-          <p class="or-line">or send to their account</p>
-          <p class="sent-to" id="sentTo" hidden></p>
-          <div id="sendChips"></div>
-          <div id="sendWho"></div>
-          <p class="in-app-note">The gift and its PIN land on their Voice Gift home.</p>
+          <button type="button" class="send-more" id="sendMore" aria-expanded="false" aria-controls="sendMoreBody"><span id="sentTo">Send to their Voice Gift account</span><i aria-hidden="true"></i></button>
+          <div class="send-more-body" id="sendMoreBody" hidden>
+            <div id="sendChips"></div>
+            <div id="sendWho"></div>
+            <p class="in-app-note">The gift and its PIN land on their Voice Gift home.</p>
+          </div>
         </div>
       </div>
     </div>

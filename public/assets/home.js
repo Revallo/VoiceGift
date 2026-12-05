@@ -7,6 +7,7 @@ import { renderGifts, renderThanks, renderInbox } from './mine.js';
 import { firstName } from './themes.js';
 import { heroGift3d } from './hero-gift.js';
 import { howItWorks } from './home-how.js';
+import { addFriend } from './friends.js';
 import { drawCards, startFlips } from './home-cards.js';
 
 const GUEST_NAME = 'Dimas';
@@ -51,25 +52,44 @@ async function renderAuth(u) {
   const inbox = await renderInbox($('#inbox'), $('#forYouSec'));
   await renderGifts($('#gifts'));
   if (location.hash === '#gifts') $('#giftsSec').scrollIntoView({ block: 'start' });
-  // "Hi Sari · 2 for you": the hero says something is waiting, a tap goes down to it
-  if (inbox.length) {
-    $('#heroEyebrow').append(' · ', h('a', { href: '#forYouSec', class: 'eyebrow-link', onclick: (e) => { e.preventDefault(); $('#giftsSec').scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, `${inbox.length} for you`));
-  }
+  forYouCount(inbox.length);
   // what arrived since the last visit pops up once; a thank-you waits for the next visit then
   if (!showArrived(inbox)) showThanks(thanks);
 }
 
-// Something sent to this account since the last visit (a gift, or an invite to record): one pop-up, the newest first.
-// What was seen is remembered on this device only.
+// "Hi Sari · 2 for you": the hero says something is waiting, a tap goes down to it. Drawn again when the list is.
+function forYouCount(n) {
+  $('#heroEyebrow .for-you-n')?.remove();
+  if (!n) return;
+  $('#heroEyebrow').append(h('span', { class: 'for-you-n' }, ' · ', h('a', { href: '#forYouSec', class: 'eyebrow-link', onclick: (e) => { e.preventDefault(); $('#giftsSec').scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, `${n} for you`)));
+}
+// Back to a home the browser kept (after recording for an invite, say): "For you" is read again. No pop-up then.
+addEventListener('pageshow', async (e) => {
+  if (!e.persisted || !user) return;
+  forYouCount((await renderInbox($('#inbox'), $('#forYouSec'))).length);
+});
+
+// Something sent to this account since the last visit (a gift, an invite to record, or someone who added them): one
+// pop-up, a gift first, then an invite. What was seen is remembered on this device only.
 const SEEN = 'vg-seen-inbox';
 function showArrived(inbox) {
-  const id = (n) => `${n.kind}:${n.slug}:${n.at}`;
+  const id = (n) => `${n.kind}:${n.slug || n.from.username}:${n.at}`;
   let seen = [];
   try { seen = JSON.parse(localStorage.getItem(SEEN) || '[]'); } catch { /* private mode */ }
   const fresh = inbox.filter((n) => !seen.includes(id(n)));
   try { localStorage.setItem(SEEN, JSON.stringify(inbox.map(id))); } catch { /* private mode */ }
-  const n = fresh.find((x) => x.kind === 'gift') || fresh[0];
+  const n = fresh.find((x) => x.kind === 'gift') || fresh.find((x) => x.kind === 'invite') || fresh[0];
   if (!n) return false;
+  if (n.kind === 'friend') {
+    openSheet({
+      title: `${n.from.name} added you`,
+      subtitle: `@${n.from.username} · friends now`,
+      content: h('div', { class: 'stack arrived', style: { gap: '10px' } },
+        h('a', { class: 'btn', href: '/new' }, 'Make a gift'),
+        h('button', { type: 'button', class: 'btn ghost', onclick: closeSheet }, 'OK'))
+    });
+    return true;
+  }
   const isGift = n.kind === 'gift';
   const go = h('button', { type: 'button', class: 'btn', onclick: () => { closeSheet(); $(`#inbox a[href*="/${n.slug}"]`)?.click(); } }, isGift ? 'Open it' : 'Record now');
   const later = h('button', { type: 'button', class: 'btn ghost', onclick: closeSheet }, 'Later');
@@ -102,6 +122,42 @@ if (!user && location.hash === '#gifts') {
 
 $('#loginChip').addEventListener('click', () => openLoginSheet({ onDone: (u) => renderAuth(u) }));
 for (const id of ['#makeGift', '#footMake']) $(id).addEventListener('click', (e) => { e.preventDefault(); go('/new', { why: 'Log in to make your gift.' }); });
+// Add a friend from the header (2026-12-05): the icon left of the profile opens a box to its left; Enter (or the
+// button again) adds them. Empty + the button, Escape or a tap elsewhere closes it. What was typed is never changed.
+{
+  const form = $('#barFriend'), input = $('#barFriendIn'), btn = $('#barFriendBtn');
+  btn.innerHTML = icon.userPlus(20); // static icon markup
+  let busy = false;
+  const setOpen = (on) => {
+    form.classList.toggle('open', on);
+    btn.setAttribute('aria-expanded', String(on));
+    btn.setAttribute('aria-label', on ? 'Add this friend' : 'Add a friend');
+    input.tabIndex = on ? 0 : -1;
+    if (on) input.focus(); else { input.value = ''; input.blur(); }
+  };
+  const submit = async () => {
+    const who = input.value.trim();
+    if (!who) return setOpen(false);
+    if (busy) return;
+    busy = true;
+    form.classList.add('busy');
+    try {
+      const { friend } = await addFriend(who);
+      setOpen(false);
+      toast(friend ? `${friend.name} is your friend now` : 'Waits for their first login'); // a Gmail with no account yet
+    } catch (e) {
+      toast(e.message);
+      input.focus();
+    } finally {
+      busy = false;
+      form.classList.remove('busy');
+    }
+  };
+  btn.addEventListener('click', () => (form.classList.contains('open') ? submit() : setOpen(true)));
+  form.addEventListener('submit', (e) => { e.preventDefault(); submit(); });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { setOpen(false); btn.focus(); } });
+  document.addEventListener('pointerdown', (e) => { if (form.classList.contains('open') && !busy && !input.value.trim() && !form.contains(e.target)) setOpen(false); });
+}
 // the footer's wordmark fills with orange, left to right, the first time it comes on screen
 new IntersectionObserver(([en], io) => { if (en.isIntersecting) { en.target.classList.add('seen'); io.disconnect(); } }, { threshold: 0.4 }).observe($('.site-foot .word'));
 // each hint brings up the next part you can see

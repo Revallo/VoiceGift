@@ -6,7 +6,7 @@
 //                                                          (or to the recipient who recorded it), and only until the note expires
 // Sending them is POST /api/reveal (with `voices`).
 import { route, send, query, rawBody, jsonBody, cleanText, HttpError } from '../lib/http.js';
-import { loadGift, canOpen, analyzeWav, CONSENT_VERSION, createThanksVoice, findThanksVoice, deleteThanksVoice, MAX_RECORDING_SEC } from '../lib/gifts.js';
+import { loadGift, canOpen, tookBack, analyzeWav, CONSENT_VERSION, createThanksVoice, findThanksVoice, deleteThanksVoice, MAX_RECORDING_SEC } from '../lib/gifts.js';
 import { requireUser, findThanksNote } from '../lib/accounts.js';
 import { getObject, putJSON } from '../lib/store.js';
 import { transcribe, asrProvider, evenWords, computeCorrections, syncCorrection } from '../lib/asr.js';
@@ -16,7 +16,7 @@ import { countRecording } from '../lib/limits.js';
 async function recipientOf(req, { slug, k, pin }) {
   const user = await requireUser(req, 'Please log in first.');
   const gift = await loadGift(slug);
-  if (!canOpen(gift, k, { pin }) || (gift.ownerId && gift.ownerId === user.id)) throw new HttpError(403, 'Only the person who received this gift can do this.');
+  if (!canOpen(gift, k, { pin }) || (gift.ownerId && gift.ownerId === user.id) || tookBack(gift, user)) throw new HttpError(403, 'Only the person who received this gift can do this.');
   if (gift.thanks) throw new HttpError(409, 'You already sent your thank-you.');
   return { user, gift };
 }

@@ -4,7 +4,8 @@
 import { h, api, icon, initials, colorFor, toast } from './common.js';
 
 export const loadFriends = () => api('/api/account?friends=1').then((d) => d.friends || []);
-export const addFriend = (who) => api('/api/account', { method: 'POST', json: { action: 'friend-add', who } }).then((d) => d.friend);
+// Answers { friend: { name, username } }, or { waiting: true } for a Gmail with no account yet (friends at their first login).
+export const addFriend = (who) => api('/api/account', { method: 'POST', json: { action: 'friend-add', who } });
 export const removeFriend = (username) => api('/api/account', { method: 'POST', json: { action: 'friend-remove', username } });
 export const blockFriend = (username) => api('/api/account', { method: 'POST', json: { action: 'block', username } });
 export const unblockFriend = (username) => api('/api/account', { method: 'POST', json: { action: 'unblock', username } });

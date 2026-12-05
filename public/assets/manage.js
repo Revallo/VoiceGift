@@ -1,5 +1,6 @@
 import { $, $$, h, api, icon, showScreen, slugFromPath, fmtAgo, copyText, colorFor, initials, toast, openSheet, closeSheet } from './common.js';
-import { createScene, applyTheme, itemCap } from './themes.js';
+import { applyTheme, itemCap } from './themes.js';
+import { flow, giftScene } from './flow.js';
 import { clock } from './recorder.js';
 import { friendUrl, recipientUrl, shareRow, linkbox } from './share.js';
 import { me } from './auth.js';
@@ -18,6 +19,10 @@ try { sessionStorage.removeItem(`vg-new:${slug}`); } catch { /* private mode */ 
 if (arrive.open || arrive.added) history.replaceState(null, '', `${location.pathname}?k=${encodeURIComponent(key)}`);
 
 let current = null; // { gift, openKey }
+let scene = null; // the gift's drawing
+// "Record yours" leaves the page once the organizer has a voice (load() below), so it is kept here: looked up again,
+// the next load() (Refresh, a deleted voice, a new PIN) found nothing and stopped with an error (fixed 2026-12-05)
+const recordAct = $('#recordAct');
 // now, 5m, 3h, 2d, then the date
 const shortAgo = (iso) => {
   const s = (Date.now() - Date.parse(iso)) / 1000;
@@ -30,6 +35,7 @@ async function load() {
   try {
     data = await api(`/api/manage?slug=${encodeURIComponent(slug)}&key=${encodeURIComponent(key)}`);
   } catch (e) {
+    flow.scene?.wrap.remove(); // a gift carried here from "Create gift" (flow.js) has no page to land on
     $('#errorText').textContent = e.message;
     return showScreen('error');
   }
@@ -54,10 +60,12 @@ async function load() {
   $('#boardEyebrow').textContent = ['Collecting voices', `Sent to ${name}`, `${name} opened it`, `${name} said thank you`][now];
   $('#editDesignLink').href = `/new?edit=${encodeURIComponent(slug)}&k=${encodeURIComponent(key)}`;
 
-  // the gift: one item per voice so far
-  $('#cake').textContent = '';
-  const scene = createScene($('#cake'), gift);
-  scene.setCandles(sentMsgs.length, { spots: sentMsgs.length || 12, styles: sentMsgs.map((m) => m.candle) });
+  // the gift: one item per voice so far. One scene for as long as the page lives (2026-12-05): a refresh, a deleted
+  // voice or demo voices only change its items. Straight from "Create gift" it is the very scene picked on /new (flow.js).
+  scene ||= giftScene($('#cake'), gift);
+  // each voice's item as its friend picked it (the flower's colour, the lantern, the dish…), as the recipient will see it
+  scene.setCandles(sentMsgs.length, { spots: sentMsgs.length || 12, styles: sentMsgs.map((m) => m.candle), flowers: sentMsgs.map((m) => m.flower),
+    lanterns: sentMsgs.map((m) => m.lantern), dishes: sentMsgs.map((m) => m.dish), items: sentMsgs.map((m) => m.item) });
   scene.lightAll();
 
   // 1. invite friends
@@ -65,9 +73,9 @@ async function load() {
   const friend = friendUrl(gift);
   $('#inviteLead').textContent = `Share it with ${friends}. ${name} won’t see it.`;
   $('#friendLink').textContent = friend.replace(/^https?:\/\//, '');
-  $('#recordAct').href = new URL(friend).pathname; // the friends' page: the organizer records like everyone else
+  recordAct.href = new URL(friend).pathname; // the friends' page: the organizer records like everyone else
   // …and its back button comes back here, not to home (record.js reads it; the key stays in this tab only)
-  $('#recordAct').onclick = () => sessionStorage.setItem(`vg-back:${slug}`, location.pathname + location.search);
+  recordAct.onclick = () => sessionStorage.setItem(`vg-back:${slug}`, location.pathname + location.search);
   const b = $('#copyFriend');
   b.innerHTML = icon.copy(14);
   b.append(h('span', {}, 'Copy'));
@@ -103,8 +111,8 @@ async function load() {
   // what to do next: invite first; once there are voices, sending is the main thing. Record yours until you have.
   const acts = $('#actions');
   const primary = n ? $('#sendAct') : $('#inviteAct');
-  for (const b of [$('#recordAct'), $('#inviteAct'), $('#sendAct')]) b.classList.toggle('ghost', b !== primary);
-  const others = [$('#inviteAct'), $('#recordAct'), $('#sendAct')].filter((b) => b !== primary && !(data.mine && b.id === 'recordAct'));
+  for (const b of [recordAct, $('#inviteAct'), $('#sendAct')]) b.classList.toggle('ghost', b !== primary);
+  const others = [$('#inviteAct'), recordAct, $('#sendAct')].filter((b) => b !== primary && !(data.mine && b.id === 'recordAct'));
   acts.replaceChildren(primary, ...others);
   // the main button says who it goes to; as a side button a single word is enough
   $('#sendActLabel').textContent = primary.id !== 'sendAct' ? 'Send' : status.sentAt ? `Send ${name} again` : `Send to ${name}`;
@@ -125,16 +133,20 @@ async function load() {
   // 3. send it to the recipient: their link + the PIN
   const pin = gift.verifyPin || '1234';
   const url = recipientUrl(gift, openKey);
-  $('#sendLead').textContent = `When everyone’s in, send ${name} the link and the PIN.`;
+  const words = `${t.waRecipient(name)}
+PIN: ${pin}`;
   $('#pinVal').textContent = pin;
-  $('#recipientBox').replaceChildren(linkbox(url), shareRow(`${t.waRecipient(name)}
-PIN: ${pin}`, url));
+  $('#recipientBox').replaceChildren(h('div', { class: 'linkbox' }, h('span', {}, url.replace(/^https?:\/\//, ''))));
   // the first copy or share marks the gift as sent (the dashboard's steps)
-  $('#recipientBox').onclick = (ev) => {
-    if (status.sentAt || !ev.target.closest('a, button')) return;
+  const markSent = () => {
+    if (status.sentAt) return;
     status.sentAt = new Date().toISOString();
     api('/api/manage', { method: 'POST', json: { slug, key, action: 'mark-sent' } }).then(() => { reloadOnClose = true; }).catch(() => {});
   };
+  $('#sendCopy').onclick = () => { copyText(`${words}\n${url}`, 'Copied: the link and the PIN'); markSent(); };
+  const apps = shareRow(words, url, { only: ['whatsapp', 'line', 'instagram'], compact: true });
+  apps.addEventListener('click', (ev) => { if (ev.target.closest('a, button')) markSent(); });
+  $('#sendApps').replaceChildren(apps);
   drawInApp(name, status, n, data);
   showScreen('main');
   if (arrive.added) { arrive.added = false; toast('Your voice is on the gift'); }
@@ -172,7 +184,9 @@ async function drawInApp(name, status, voices, data) {
     }
     if (!r.invited?.length) throw new Error(r.failed?.[0]?.error || 'Could not invite them.');
     const p = r.invited[0];
-    if (!invited.some((i) => i.username === p.username)) invited.push({ ...p, recorded: false, remindedAt: null });
+    if (!invited.some((i) => i.username === p.username)) invited.push({ name: p.name, username: p.username, recorded: Boolean(p.recorded), remindedAt: null });
+    // inviting makes them a friend: they get a chip in the Send sheet too, without a reload
+    if (!friends.some((f) => f.username === p.username)) { friends.push({ name: p.name, username: p.username }); drawSendChips(); }
     toast(`${p.name} is invited`);
     return p;
   }
@@ -192,18 +206,22 @@ async function drawInApp(name, status, voices, data) {
 
   // send: the gift goes to one account (or waits for a Gmail's first login). Asked first: they can open it straight away.
   const showSent = (s) => {
-    $('#sentTo').hidden = !s;
-    if (s) $('#sentTo').replaceChildren(h('i', { html: icon.check(12, 3.4) }), s.pending ? `Waits for ${s.email} to log in` : `Sent to ${s.name} (@${s.username})`);
+    // the folded row says where it went; before that, what it offers
+    $('#sendMore').classList.toggle('sent', Boolean(s));
+    $('#sentTo').textContent = !s ? 'Send to their Voice Gift account' : s.pending ? `Waits for ${s.email} to log in` : `Sent to ${s.name} (@${s.username})`;
   };
   const send = async (who, label) => {
     if (!confirm(voices ? `Send this gift to ${label}? They can open it right away.` : `Nobody has recorded yet. Send the empty gift to ${label} anyway?`)) return false;
-    const { sentTo } = await post({ action: 'send-to', to: who });
+    const { sentTo, pinChanged } = await post({ action: 'send-to', to: who });
     status.sentAt ||= new Date().toISOString();
     status.sentTo = sentTo;
     reloadOnClose = true;
     showSent(sentTo);
     drawSendChips();
-    toast(sentTo.pending ? 'It waits for their first login' : `Sent to ${sentTo.name}`);
+    // sent to someone else after a first person: the server made a new PIN, so the one told before no longer opens it
+    toast(sentTo.pending ? 'It waits for their first login' : pinChanged ? `Sent to ${sentTo.name}. The PIN is new.` : `Sent to ${sentTo.name}`, pinChanged ? 4200 : undefined);
+    // …and this sheet must show and copy the new one right away, not the PIN it was drawn with
+    if (pinChanged) { reloadOnClose = false; await load(); }
     return sentTo;
   };
   const drawSendChips = () => {
@@ -216,6 +234,14 @@ async function drawInApp(name, status, voices, data) {
   drawSendChips();
   $('#sendWho').replaceChildren(whoBox({ label: 'Send', onSubmit: async (who) => Boolean(await send(who, who)) })); // false (they said Cancel) keeps what was typed
 }
+
+// "To their account" stays folded until asked for
+$('#sendMore').querySelector('i').innerHTML = icon.chevronRight(16); // static icon markup
+$('#sendMore').addEventListener('click', () => {
+  const open = $('#sendMoreBody').hidden;
+  $('#sendMoreBody').hidden = !open;
+  $('#sendMore').setAttribute('aria-expanded', String(open));
+});
 
 // Change the PIN: exactly 4 digits.
 $('#pinRow').addEventListener('click', () => {

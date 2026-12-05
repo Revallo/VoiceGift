@@ -7,7 +7,7 @@ import { route, send, query, rawBody, jsonBody, cleanText, HttpError } from '../
 import { loadGift, loadMessages, createMessage, findMessage, updateMessage, deleteMessage, analyzeWav, CONSENT_VERSION, isSlug, cleanMood, cleanCandle, MAX_RECORDING_SEC } from '../lib/gifts.js';
 import { transcribe, asrProvider, evenWords, computeCorrections, syncCorrection } from '../lib/asr.js';
 import { requireUser } from '../lib/accounts.js';
-import { dismissInbox } from '../lib/social.js';
+import { dismissInbox, connect } from '../lib/social.js';
 import { notify } from '../lib/push.js';
 import { LIMITS, countRecording, countLive } from '../lib/limits.js';
 import { twmConfigured, twmLiveUrl, twmTaskText } from '../lib/twm-asr.js';
@@ -134,10 +134,14 @@ export default route({
     await updateMessage(path, msg);
     // their voice is in: the invite to record leaves their home (never at the cost of the save)
     if (msg.userId) await dismissInbox(msg.userId, 'invite', body.slug).catch(() => {});
-    // the organizer hears of a new voice (not of their own); like the line above, never at the cost of the save
+    // the organizer hears of a new voice (not of their own), and the two are friends from now on: they made a gift
+    // together, also when the invite was a WhatsApp link. Like the line above, never at the cost of the save.
     if (first) {
-      await loadGift(body.slug).then((gift) => gift.ownerId && gift.ownerId !== msg.userId &&
-        notify(gift.ownerId, { title: `A new voice for ${gift.recipient}`, body: `${msg.sender} added their voice.`, url: '/#gifts' })).catch((e) => console.error(e));
+      await loadGift(body.slug).then(async (gift) => {
+        if (!gift.ownerId || gift.ownerId === msg.userId) return;
+        if (msg.userId) await connect(gift.ownerId, msg.userId).catch((e) => console.error(e));
+        await notify(gift.ownerId, { title: `A new voice for ${gift.recipient}`, body: `${msg.sender} added their voice.`, url: '/#gifts' });
+      }).catch((e) => console.error(e));
     }
     send(res, 200, { ok: true, edited: msg.edited, corrections: msg.corrections });
   },

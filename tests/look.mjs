@@ -314,11 +314,13 @@ await fctx.addInitScript(() => sessionStorage.setItem('vg-vt-off', '1'));
     const ta = await box('#captionText'), send = await box('#sendBtn');
     if (!ta || !send || !(send.top > ta.bottom)) errors.push(`/g/ caption: Send is not below the words (${JSON.stringify({ ta, send })})`);
     if (await shown('[data-screen="uploading"]')) errors.push('/g/ caption: the uploading card is still shown');
-    // step 1 (2026-12-04): only the words; the gift and the twist come after "OK, next"
-    const scenes = await f.evaluate(() => document.querySelectorAll('#seenScene .stage-wrap').length);
-    if (scenes !== 0) errors.push(`/g/ caption (words step): ${scenes} live scenes in #seenScene, expected none yet`);
+    // step 1 (2026-12-04): only the words; the twist comes after "OK, next". The gift is one scene for the whole page
+    // (2026-12-05): still here, without their item and without the "How … will see it" line
+    const g = await f.evaluate(() => ({ scenes: document.querySelectorAll('.flow-gift .stage-wrap').length, inert: document.querySelector('#topGift').inert, note: !document.querySelector('#sceneBox').hidden }));
+    if (g.scenes !== 1 || !g.inert || g.note) errors.push(`/g/ caption (words step): the gift should be one still scene, no line under it ${JSON.stringify(g)}`);
     if (await shown('#twist')) errors.push('/g/ caption (words step): the twist shows before the words are checked');
   }
+  const giftAt = await box('#topGift .stage-wrap'); // the gift's place before the twist (it must not move)
   await locked('caption');
   if (await shown('[data-screen="record"]')) errors.push('/g/ caption: submitting the form brought the recorder back');
   await sideways('caption');
@@ -344,8 +346,11 @@ await fctx.addInitScript(() => sessionStorage.setItem('vg-vt-off', '1'));
   await f.waitForSelector('#twist:not([hidden])');
   await f.waitForTimeout(900);
   {
-    const scenes = await f.evaluate(() => document.querySelectorAll('#seenScene .stage-wrap').length);
-    if (scenes !== 1) errors.push(`/g/ twist step: ${scenes} live scenes in #seenScene`);
+    // the same scene, now live: their own item on it, the line under it, and it has not changed size
+    const g = await f.evaluate(() => ({ scenes: document.querySelectorAll('.flow-gift .stage-wrap').length, inert: document.querySelector('#topGift').inert, note: !document.querySelector('#sceneBox').hidden, lit: document.querySelectorAll('#topGift .lit:not(.spot)').length }));
+    if (g.scenes !== 1 || g.inert || !g.note || g.lit < 1) errors.push(`/g/ twist step: the gift should be the one scene, live, with their item ${JSON.stringify(g)}`);
+    const now = await box('#topGift .stage-wrap');
+    if (!giftAt || !now || Math.abs(now.width - giftAt.width) > 1) errors.push(`/g/ twist step: the gift changed size ${JSON.stringify({ giftAt, now })}`);
     if (await shown('#captionText')) errors.push('/g/ twist step: the words box is still open (the words are read-only now)');
   }
   await sideways('twist');

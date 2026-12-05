@@ -74,7 +74,7 @@ let blocked = [];
 function drawFriends() {
   $('#friendCount').textContent = friends.length || '';
   $('#friendList').replaceChildren(...(friends.length
-    ? friends.map((p, i) => personRow(p, i, h('button', { type: 'button', class: 'del', 'aria-label': `Remove or block ${p.name}`, html: icon.x(12), onclick: () => friendSheet(p) })))
+    ? friends.map((p, i) => personRow(p, i, h('button', { type: 'button', class: 'del', 'aria-label': `Invite, remove or block ${p.name}`, html: icon.x(12), onclick: () => friendSheet(p) })))
     : [h('p', { class: 'small muted empty' }, 'No friends yet.')]));
   $('#blockedBox').hidden = !blocked.length;
   $('#blockedList').replaceChildren(...blocked.map((p, i) => personRow(p, i,
@@ -100,6 +100,8 @@ const sheetRow = (iconName, title, note, cls, onclick) => h('button', { type: 'b
 function friendSheet(p) {
   const gone = () => { friends = friends.filter((f) => f.username !== p.username); closeSheet(); };
   openSheet({ title: p.name, subtitle: '@' + p.username, content: h('div', { class: 'stack friend-acts' },
+    // the next step with a friend: home's Your gifts, where each gift's page has Invite (their name is a chip there)
+    sheetRow('gift', 'Invite to a gift', 'Pick a gift, then tap their name.', '', () => { location.href = '/#gifts'; }),
     sheetRow('user', 'Remove', 'They can add you again.', '', (ev) => act(ev.currentTarget, () => removeFriend(p.username), () => {
       gone();
       toast(`${p.name} is removed`);
@@ -111,11 +113,17 @@ function friendSheet(p) {
     }))) });
 }
 $('#friendAdd').append(whoBox({ label: 'Add', onSubmit: async (who) => {
-  const p = await addFriend(who);
+  const { friend: p } = await addFriend(who);
+  if (!p) return void toast('Waits for their first login'); // a Gmail with no account yet: no row, friends when they log in
   friends = [p, ...friends.filter((f) => f.username !== p.username)];
   drawFriends();
   toast(`${p.name} is your friend now`);
 } }));
+
+// Read again whenever Profile is really shown: it may have been drawn ahead of time (home prerenders it) or kept by the
+// browser for Back, and a friend added elsewhere since then would be missing.
+const loadPeople = () => api('/api/account?friends=1').then((d) => { friends = d.friends || []; blocked = d.blocked || []; drawFriends(); }).catch(() => {});
+addEventListener('pageshow', (e) => { if (e.persisted && location.pathname === '/account') loadPeople(); });
 
 // /account = Profile. Your gifts and thank-yous live on home (/#gifts).
 function showAccount(user) {
@@ -126,7 +134,8 @@ function showAccount(user) {
   if (location.hash === '#settings') openEditProfileSheet();
   // the server's copy has the username even when this tab remembered an account from before usernames
   api('/api/account').then((d) => { if (d.user) { populateUserUI(d.user); remember(d.user); } }).catch(() => {});
-  api('/api/account?friends=1').then((d) => { friends = d.friends || []; blocked = d.blocked || []; drawFriends(); }).catch(() => {});
+  loadPeople();
+  if (document.prerendering) document.addEventListener('prerenderingchange', loadPeople, { once: true });
   // notifications on this browser (assets/push.js): only where Web Push works and the server has a key
   pushRow().then((row) => {
     if (!row) return;

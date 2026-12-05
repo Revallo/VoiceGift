@@ -49,17 +49,19 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
       <span class="top-pill for-pill" id="forPill"><i class="rec-dot" aria-hidden="true"></i><b id="invitedBy"></b></span>
       <span class="icon-btn ghost" aria-hidden="true"></span>
     </header>
-    <!-- One frame (2026-12-04): the gift on the left (on a phone: under the title), what to do on the right. Every step
-         (record, writing it down, the words, the twist, done) happens in the right column; the gift becomes the live
-         "how they will see it" scene for the twist. data-stage on the section: idle | rec | wait | words | twist | done -->
+    <!-- One frame (2026-12-04): the gift and what to do. Every step (record, writing it down, the words, the twist,
+         done) happens in the panel; the gift is ONE scene that stays where it is (2026-12-05, .flow-gift in look.css:
+         the same slot as on /new and /m/): right under the bar on a phone, the right column from 900 px.
+         data-stage on the section: idle | rec | wait | words | twist | done -->
     <div class="rec-frame">
-      <div class="rec-gift glow-stage" id="recStage">
-        <span class="glow-rings" aria-hidden="true"><i></i><i></i><i></i></span>
-        <!-- a still sticker of the gift until the twist; then the one live scene with their own item -->
-        <div class="friend-gift" id="topGift" aria-hidden="true"></div>
-        <div class="caption-scene" id="sceneBox" hidden>
+      <div class="rec-gift glow-stage flow-gift" id="recStage">
+        <div class="flow-host">
+          <span class="glow-rings" aria-hidden="true"><i></i><i></i><i></i></span>
+          <!-- still until the twist; then the same scene carries their own item and can be tapped (record.js) -->
+          <div class="friend-gift" id="topGift" aria-hidden="true"></div>
+        </div>
+        <div class="seen-note" id="sceneBox" hidden>
           <span class="seen-label" id="seenLabel"></span>
-          <div id="seenScene"></div>
           <p class="seen-hint" id="seenHint"></p>
         </div>
       </div>

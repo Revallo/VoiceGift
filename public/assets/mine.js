@@ -1,7 +1,7 @@
 // What's yours, drawn into a list: the gifts you made (with Delete) and the thank-you notes you got.
 // Home shows both as sections of its one page; the profile reads the counts.
-import { h, api, icon, fmtAgo } from './common.js';
-import { createScene, itemCap } from './themes.js';
+import { h, api, icon, fmtAgo, initials } from './common.js';
+import { createScene, itemCap, firstName } from './themes.js';
 import { noteCard } from './thanksnote.js';
 
 // The gifts you made (home, 2026-12-04): a card each with the gift itself (drawn when it comes near the screen),
@@ -81,9 +81,26 @@ function inboxCard(n, onGone) {
     } }));
   return wrap;
 }
+// "<name> added you" (2026-12-05): no gift to draw, so a face, the words and one thing to do: make a gift.
+// The first name only (the row is narrow on a phone; the @username says who). The × takes it off home; Remove / Block
+// are on Profile.
+function friendCard(n, onGone) {
+  const card = h('a', { class: 'mine-card friend-card', href: '/new', 'aria-label': `${n.from.name} added you. Make a gift` },
+    h('span', { class: 'mine-face', 'aria-hidden': 'true' }, initials(n.from.name || n.from.username)),
+    h('div', { class: 'mine-text' }, h('b', {}, `${firstName(n.from.name) || n.from.username} added you`), h('small', {}, `@${n.from.username} · friends now`)),
+    h('span', { class: 'mine-chip go' }, 'Make a gift'));
+  const wrap = h('div', { class: 'for-you-item' }, card);
+  wrap.append(h('button', { type: 'button', class: 'for-you-x', 'aria-label': `Dismiss: ${n.from.name} added you`, html: icon.x(10),
+    onclick: async () => {
+      wrap.remove();
+      onGone();
+      await api('/api/account', { method: 'POST', json: { action: 'inbox-dismiss', kind: 'friend', username: n.from.username } }).catch(() => {});
+    } }));
+  return wrap;
+}
 export async function renderInbox(listEl, sectionEl) {
   const { inbox = [] } = await api('/api/account?inbox=1').catch(() => ({}));
-  const items = inbox.filter((n) => n?.slug && n.from && (n.kind === 'invite' || (n.kind === 'gift' && n.k)));
+  const items = inbox.filter((n) => n?.from && (n.kind === 'friend' ? n.from.username : n.slug && (n.kind === 'invite' || (n.kind === 'gift' && n.k))));
   const hideIfEmpty = () => { sectionEl.hidden = !listEl.children.length; };
   // drawn when it comes near the screen, like Your gifts (its own watcher: renderGifts restarts the other one)
   const near = new IntersectionObserver((seen) => seen.forEach((en) => {
@@ -91,7 +108,12 @@ export async function renderInbox(listEl, sectionEl) {
     near.unobserve(en.target);
     thumb(en.target.querySelector('.mini'), en.target.firstChild._gift);
   }), { rootMargin: '200px' });
-  listEl.replaceChildren(...items.map((n) => { const w = inboxCard(n, hideIfEmpty); near.observe(w); return w; }));
+  listEl.replaceChildren(...items.map((n) => {
+    if (n.kind === 'friend') return friendCard(n, hideIfEmpty);
+    const w = inboxCard(n, hideIfEmpty);
+    near.observe(w);
+    return w;
+  }));
   hideIfEmpty();
   return items;
 }

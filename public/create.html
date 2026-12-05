@@ -55,7 +55,9 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
 
     <!-- 2. the gift: slide, the one in the middle is it. Every gift goes with every occasion -->
     <!-- Customize (2026-12-04): a labelled orange pill at the right of this title, and a tap on the gift in the middle -->
-    <div class="make-look">
+    <!-- .flow-gift (2026-12-05): the picked gift's place and size are shared with /g/ and /m/ (look.css), and at
+         Create gift this very scene is handed to them (flow.js) -->
+    <div class="make-look flow-gift">
     <h2 class="make-step"><b>2</b>Pick a look<button type="button" class="make-custom" id="customizeBtn"><i data-icon="palette"></i><span>Customize</span></button></h2>
     <div class="glow-stage kinds-stage"><span class="glow-rings" aria-hidden="true"><i></i><i></i><i></i></span><div class="kind-carousel" id="kinds" role="radiogroup" aria-label="Gift"></div></div>
     <p class="kind-name" id="kindName" aria-live="polite"></p>

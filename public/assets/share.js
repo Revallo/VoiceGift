@@ -24,11 +24,12 @@ const GLYPH = {
 
 // Share buttons: WhatsApp, Facebook, Instagram, LINE (+ the phone's own share sheet when there is one).
 // `message` is the text, `url` the link it is about.
-export function shareRow(message, url) {
+// `only` = which apps (their class names) to show; `compact` = icons only, the names kept for screen readers.
+export function shareRow(message, url, { only, compact } = {}) {
   const text = `${message}\n${url}`;
-  const app = (name, cls, href, onclick) => h('a', { class: `share-app ${cls}`, href, target: '_blank', rel: 'noopener', onclick },
-    h('span', { class: 'share-ico', html: GLYPH[cls] || icon.share(20) }), h('span', {}, name));
-  const row = h('div', { class: 'sharerow' },
+  const app = (name, cls, href, onclick) => (only && !only.includes(cls) ? null : h('a', { class: `share-app ${cls}`, href, target: '_blank', rel: 'noopener', onclick, 'aria-label': name, title: name },
+    h('span', { class: 'share-ico', html: GLYPH[cls] || icon.share(20) }), h('span', {}, name)));
+  const row = h('div', { class: 'sharerow' + (compact ? ' compact' : '') },
     app('WhatsApp', 'whatsapp', waShare(text)),
     // Facebook only shares a link (it may post it publicly: fine for friends, not for the surprise itself)
     app('Facebook', 'facebook', `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`),
@@ -36,7 +37,7 @@ export function shareRow(message, url) {
     app('Instagram', 'instagram', 'https://www.instagram.com/direct/inbox/', () => copyText(text, 'Copied. Paste it in your Instagram message.')),
     app('LINE', 'line', `https://line.me/R/share?text=${encodeURIComponent(text)}`));
   if (navigator.share) {
-    row.append(h('button', { type: 'button', class: 'share-app more', onclick: () => navigator.share({ text: message, url }).catch(() => {}) },
+    row.append(h('button', { type: 'button', class: 'share-app more', 'aria-label': 'More apps', title: 'More', onclick: () => navigator.share({ text: message, url }).catch(() => {}) },
       h('span', { class: 'share-ico', html: icon.share(20) }), h('span', {}, 'More')));
   }
   return row;

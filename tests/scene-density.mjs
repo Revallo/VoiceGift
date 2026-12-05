@@ -104,7 +104,7 @@ try {
   await page.getByRole('button', { name: 'Previous candles', exact: true }).click();
   assert.equal(await page.locator('.candle-page-label').first().textContent(), '1–12 of 20'); // 12 a page since 2026-12-04 (the cake page itself shows at most 12: stars after that)
   const record = await (await fetch(BASE + '/record.html')).text();
-  assert(record.includes('Check your words') && record.indexOf('Check your words') < record.indexOf('id="seenScene"'), 'The heading belongs above the gift.');
+  assert(record.includes('Check your words') && record.indexOf('id="topGift"') > 0 && !record.includes('id="seenScene"'), 'One gift on the page (2026-12-05): no second scene for the twist.');
   assert(!record.includes('<details') && !record.includes('invitePreviewScene'), 'Sender stays expanded without pre-record preview.');
   assert.deepEqual(errors, []);
   console.log('ERRORS none — twelve visible candles with all voice mappings, navigation/finale, balanced lanterns1–36, refreshed bouquet gallery');

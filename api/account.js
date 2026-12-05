@@ -3,7 +3,8 @@
 // GET  /api/account?gifts=1       → also the gifts they made, each with its dashboard key + ASR stats
 // GET  /api/account?thanks=1      → also the thank-you notes this account received
 // GET  /api/account?friends=1     → also their friends and the people they blocked: friends, blocked [{ name, username }]
-// GET  /api/account?inbox=1       → also their inbox (lib/social.js): invites to record, gifts sent to them (with k + pin)
+// GET  /api/account?inbox=1       → also their inbox (lib/social.js): invites to record, gifts sent to them (with k + pin),
+//                                    and who added them as a friend: { kind: 'friend', from: { name, username }, at } (no slug)
 // PATCH /api/account { name?, bio?, prefs?, username? }           → edit the profile (a taken username: 409)
 // POST /api/account { action: "google", credential }             → "Continue with Google" (an ID token): logged in for 30 days
 //                                                                   (HttpOnly cookie), the account made if new
@@ -11,13 +12,17 @@
 //                   { action: "logout" }
 //                   { action: "claim", gifts: [{ slug, key }] }  → gifts this browser made before accounts join the account
 //                   { action: "thanks-read", slug? }             → a thank-you note was opened (its 7 days start)
-//                   { action: "friend-add", who }                → { friend: { name, username } }: who = @username, username or email
+//                   { action: "friend-add", who }                → { friend: { name, username } }: who = @username, username or email.
+//                                                                   A Gmail with no account yet: { waiting: true }, friends at their
+//                                                                   first login. 404 unknown username, 409 a full friends list
 //                   { action: "friend-remove", username }
 //                   { action: "block", username }                → no longer friends, their items leave my home, and to them
 //                                                                   I look like no one (lib/social.js)
-//                   { action: "unblock", username }
+//                   { action: "unblock", username }                (these three answer ok for a name that finds no one: no way
+//                                                                   to test which usernames exist)
 //                   { action: "push-on", sub } / { action: "push-off", endpoint } → notifications on / off for a browser
 //                   { action: "inbox-dismiss", kind, slug }      → takes an invite or a gift off their home
+//                   { action: "inbox-dismiss", kind: "friend", username } → takes "<name> added you" off their home
 // A login also moves what waited for that email (invites, a gift) onto its home (claimWaiting).
 import { route, send, query, jsonBody, HttpError } from '../lib/http.js';
 import { loadGift, saveGift, loadMessages } from '../lib/gifts.js';
@@ -158,7 +163,7 @@ export default route({
       return send(res, 200, { ok: true });
     }
     if (b.action === 'friend-add') {
-      return send(res, 200, { friend: await addFriend(await requireUser(req), b.who) });
+      return send(res, 200, await addFriend(await requireUser(req), b.who)); // { friend } or { waiting: true }
     }
     if (b.action === 'friend-remove') {
       await removeFriend(await requireUser(req), b.username);
@@ -177,7 +182,7 @@ export default route({
       return send(res, 200, { ok: true });
     }
     if (b.action === 'inbox-dismiss') {
-      await dismissInbox((await requireUser(req)).id, b.kind, b.slug);
+      await dismissInbox((await requireUser(req)).id, b.kind, b.kind === 'friend' ? b.username : b.slug);
       return send(res, 200, { ok: true });
     }
     throw new HttpError(400, 'Unknown action');

@@ -5,6 +5,7 @@ import { OCCASIONS, GIFT_INFO, GIFT_KEYS, TEMPLATES, theme as themeOf, normalize
 import { me, forgetMe, loginBox } from './auth.js';
 import { LOCALES, detectLocal, localKey } from './local.js';
 import { isTreat } from './bouquet.js';
+import { flow, lift, preload, swapTo } from './flow.js';
 
 addStars($('#app'), 20, 40);
 $$('[data-logo]').forEach((el) => (el.innerHTML = icon.gift(14)));
@@ -54,6 +55,11 @@ function go(screen) {
 }
 history.replaceState({ screen: 'who' }, '');
 window.addEventListener('popstate', (e) => {
+  // Past "Create gift" this document shows the gift's own pages (handOver) and none of this page's steps. Forward
+  // into an old step of it (Customize, opened before Create) steps straight back to the gift. Never a reload here:
+  // loading /new afresh and then going Back left an empty Make a gift under the gift's address, where Create made
+  // a second gift. Any other step (a closed sheet's, on the gift's page) is not this page's to handle.
+  if (flow.on) { if (location.pathname === '/new') history.back(); return; }
   stopPreview();
   const to = e.state?.screen || 'who';
   showScreen(to);
@@ -71,10 +77,12 @@ const styleFor = (family) => (family === state.family ? state.shape : OCCASIONS[
 function miniScene(host, family, shape, rec) {
   const kt = theme(state.occasion, shape, family);
   const sameScene = kt.scene === t.scene;
-  const sc = createScene(host, { occasion: state.occasion, recipient: rec, cake: { family, shape, flavor: sameScene && !kt.decorate.accent ? state.flavor : kt.decorate.flavor, font: state.font, name: kt.decorate.name(rec), greens: state.greens, local: state.local,
-    accent: kt.decorate.accent, pattern: kt.decorate.pattern, topper: kt.decorate.topper, backdrop: kt.decorate.backdrop || (sameScene ? state.backdrop : 'party') } });
+  const cake = { family, shape, flavor: sameScene && !kt.decorate.accent ? state.flavor : kt.decorate.flavor, font: state.font, name: kt.decorate.name(rec), greens: state.greens, local: state.local,
+    accent: kt.decorate.accent, pattern: kt.decorate.pattern, topper: kt.decorate.topper, backdrop: kt.decorate.backdrop || (sameScene ? state.backdrop : 'party') };
+  const sc = createScene(host, { occasion: state.occasion, recipient: rec, cake });
   sc.setCandles(candlesFor(family));
   sc.lightAll();
+  sc.cake = cake; // what it was drawn with (handOver compares it with what is saved)
   return sc;
 }
 
@@ -92,9 +100,11 @@ function renderCarousel() {
     const el = h('button', { type: 'button', class: 'kind', role: 'radio', 'aria-label': g.label }, mini);
     let sc;
     if (key === state.family && scene) {
-      sc = createScene(mini, { occasion: state.occasion, recipient: rec, cake: { ...decor($('#cakeName').value || t.decorate.name(rec)), dots: state.dots, stickers: scene.stickers.get() } });
+      const cake = { ...decor($('#cakeName').value || t.decorate.name(rec)), dots: state.dots, stickers: scene.stickers.get() };
+      sc = createScene(mini, { occasion: state.occasion, recipient: rec, cake });
       sc.setCandles(candlesFor(key));
       sc.lightAll();
+      sc.cake = cake;
     } else sc = miniScene(mini, key, styleFor(key), rec);
     sc.kind = [key, styleFor(key)];
     kindScenes.push(sc);
@@ -642,6 +652,7 @@ async function saveGift() {
     if (state.created) {
       await api('/api/gifts', { method: 'PATCH', json: { ...body, slug: state.created.slug, key: state.created.manageKey } });
     } else {
+      preload(); // the next two pages, fetched while the gift is saved (flow.js)
       state.created = await api('/api/gifts', { method: 'POST', json: body }); // listed on the account page
     }
     // editing: back to the gift's page. New: the friends' page as "Gift ready" (showReady), then the gift's page.
@@ -664,7 +675,8 @@ async function saveGift() {
 
 // ---------- the gift is made: your voice first, or skip to inviting ----------
 // One page for that (2026-12-05): the friends' page opens as "Gift ready", with the mic that records in place and
-// "Skip, invite friends" (record.js reads vg-new). It replaces this page, so Back or a reload never makes a second gift.
+// "Skip, invite friends" (record.js reads vg-new). It takes this page's place in the history (replaceState, or
+// location.replace when the hand-over fails), so Back or a reload never makes a second gift.
 function showReady(body) {
   const { slug, manageKey } = state.created;
   const next = `/m/${slug}?k=${manageKey}&open=invite`; // the gift's page, Invite open: after the voice, or on Skip
@@ -675,7 +687,43 @@ function showReady(body) {
   } catch {
     return location.replace(next); // private mode: no way back from the friends' page, so straight to the gift
   }
-  location.replace(`/g/${slug}`);
+  handOver(body, slug).catch(() => location.replace(`/g/${slug}`)); // anything going wrong: that page, loaded the plain way
+}
+
+// The same gift stays on screen (2026-12-05, flow.js): this document is not left. The picked gift's scene is lifted
+// out of the carousel, the friends' page's sections take this page's place and its script lands the scene in its gift
+// slot; from there the gift's page does the same (flow.onLeave, called by record.js leave()).
+async function handOver(body, slug) {
+  flow.on = true; // this page's own history handling is over (popstate above)
+  stopPreview();
+  tuneAc?.close().catch(() => {}); // Customize's music preview: no sound of this page plays from here on
+  tuneAc = null;
+  const sc = kindScenes.find((s) => s.kind[0] === state.family && s.wrap.isConnected);
+  if (sc) {
+    dressAs(sc, body.cake, body.recipient);
+    sc.setCandles(0, { spots: 1 }); // the sample candles go out: this is the real gift now, with no voice yet
+    lift(sc);
+  } // no scene to carry: the next page draws its own in the same place
+  await swapTo(`/g/${slug}`);
+  flow.onLeave = async (url) => {
+    try {
+      await swapTo(url);
+      await import('/assets/manage.js');
+    } catch { location.replace(url); }
+  };
+  await import('/assets/record.js');
+}
+// The carousel's copy of the picked gift becomes exactly the gift that was saved. It nearly always is already; a gift
+// slid to after decorating another one shows its own defaults (miniScene) and has no stickers yet.
+function dressAs(sc, cake, recipient) {
+  const was = sc.cake || {};
+  const set = { shape: 'setShape', flavor: 'setFlavor', accent: 'setAccent', pattern: 'setPattern', greens: 'setGreens', backdrop: 'setBackdrop', local: 'setLocal', font: 'setFont' };
+  for (const [k, fn] of Object.entries(set)) if (was[k] !== cake[k]) sc[fn]?.(cake[k]);
+  if (was.topper !== cake.topper || was.age !== cake.age) sc.setTopper?.(cake.topper, cake.age);
+  if (JSON.stringify(was.dots || []) !== JSON.stringify(cake.dots || [])) sc.setDots?.(cake.dots);
+  if (JSON.stringify(was.stickers || []) !== JSON.stringify(cake.stickers || [])) sc.stickers?.set(cake.stickers);
+  sc.setName?.(cake.name);
+  sc.setNames?.(recipient);
 }
 
 // ---------- account (only when logged out) ----------

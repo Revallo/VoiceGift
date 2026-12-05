@@ -154,6 +154,11 @@ async function load() {
   // opens. The server still checks the key and the PIN, exactly as when they type it.
   let sentPin = '';
   try { sentPin = sessionStorage.getItem(`vg-pin:${slug}`) || ''; sessionStorage.removeItem(`vg-pin:${slug}`); } catch { /* private mode */ }
+  // A reload, a new tab or a restored tab has no copy: the account's own inbox has the PIN of a gift sent to it.
+  if (!/^\d{4}$/.test(sentPin)) {
+    const { inbox = [] } = await api('/api/account?inbox=1').catch(() => ({}));
+    sentPin = inbox.find((n) => n.kind === 'gift' && n.slug === slug && n.k === openKey)?.pin || '';
+  }
   if (/^\d{4}$/.test(sentPin)) {
     pinBoxes.forEach((b, i) => { b.value = sentPin[i]; });
     syncPinInput();

@@ -48,7 +48,13 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
         <a href="/r/sample">Sample</a>
       </nav>
       <button type="button" class="bar-chip out-only" id="loginChip"><i class="chip-ico" aria-hidden="true"></i><span>Log in</span></button>
-      <a class="bar-chip in-only" id="meChip" href="/account" aria-label="Profile"><i class="chip-ava" aria-hidden="true"></i><span class="me-name"></span></a>
+      <div class="bar-end in-only">
+        <form class="bar-friend" id="barFriend" novalidate>
+          <label class="bar-friend-box"><span aria-hidden="true">@</span><input id="barFriendIn" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="email" enterkeyhint="done" placeholder="username or Gmail" aria-label="Add a friend by username or Gmail" tabindex="-1"></label>
+          <button type="button" class="bar-friend-btn" id="barFriendBtn" aria-label="Add a friend" aria-expanded="false" aria-controls="barFriendIn"></button>
+        </form>
+        <a class="bar-chip" id="meChip" href="/account" aria-label="Profile"><i class="chip-ava" aria-hidden="true"></i><span class="me-name"></span></a>
+      </div>
     </header>
 
     <!-- 1 · hero -->

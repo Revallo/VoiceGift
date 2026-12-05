@@ -26,7 +26,10 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 /* links in the middle of the bar, from 900 px only: where on this page, and the sample */
 .bar-nav { display: none; }
 @media (min-width: 900px) {
-  .bar-nav { display: flex; align-items: center; gap: var(--s2); position: absolute; left: 50%; translate: -50% 0; }
+  .bar-nav { display: flex; align-items: center; gap: var(--s2); position: absolute; left: 50%; translate: -50% 0; transition: translate 0.34s cubic-bezier(0.3, 0.8, 0.2, 1); }
+  /* the friend box opens to the left of the face: the links step aside with it, same curve */
+  .home-bar:has(.bar-friend.open) .bar-nav { translate: calc(-50% - 120px) 0; }
+  @media (prefers-reduced-motion: reduce) { .bar-nav { transition: none; } }
   .bar-nav a { padding: 10px 14px; border-radius: var(--r-ui); color: var(--mute); font: 600 14px/1 var(--body); text-decoration: none; transition: color 0.2s ease, background 0.2s ease; }
   .bar-nav a:hover { color: var(--paper); background: rgba(244, 239, 232, 0.07); opacity: 1; }
 }
@@ -41,6 +44,28 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 .bar-chip .chip-ico { background: var(--orange); color: var(--ink); --ico-fill: transparent; }
 .bar-chip .chip-ava { overflow: hidden; background: var(--orange); color: var(--ink); font: 700 13px var(--body); }
 @media (max-width: 899px) { #meChip .me-name { display: none; } #meChip { padding: 0 5px; } }
+/* Add a friend (2026-12-05): an icon left of the profile; it opens a box that grows to its left */
+.bar-end { display: flex; align-items: center; gap: var(--s1); min-width: 0; flex: 0 1 auto; }
+.bar-friend { display: flex; align-items: center; min-width: 0; height: 42px; border-radius: var(--r-ui); transition: background 0.25s ease, box-shadow 0.25s ease; }
+.bar-friend-box { display: flex; align-items: center; gap: 6px; width: 0; min-width: 0; overflow: hidden; opacity: 0; transition: width 0.34s cubic-bezier(0.3, 0.8, 0.2, 1), opacity 0.2s ease, padding 0.34s ease; }
+.bar-friend-box span { color: var(--orange); font-weight: 700; font-size: 16px; }
+.bar-friend-box input { flex: 1; min-width: 0; height: 42px; border: 0; outline: 0; background: none; color: var(--paper); font: 600 16px var(--body); }
+.bar-friend-box input::placeholder { color: var(--mute); font-weight: 500; }
+.bar-friend-btn { flex: none; width: 42px; height: 42px; display: grid; place-items: center; border: 0; border-radius: var(--r-ui); background: none; color: var(--paper); cursor: pointer; transition: color 0.2s ease, background 0.2s ease; }
+.bar-friend-btn:hover { color: var(--orange); }
+.bar-friend-btn:focus-visible { outline: 2.5px solid var(--orange); outline-offset: 2px; }
+.bar-friend.open { background: var(--ink-2); box-shadow: inset 0 0 0 1.5px var(--ring); }
+.bar-friend.open:focus-within { box-shadow: inset 0 0 0 1.5px var(--orange); }
+.bar-friend.open .bar-friend-box { width: 220px; opacity: 1; padding-left: 14px; }
+.bar-friend.open .bar-friend-btn { background: var(--orange); color: var(--ink); width: 34px; height: 34px; margin: 0 4px; }
+.bar-friend.busy .bar-friend-btn { opacity: 0.5; }
+@media (max-width: 899px) {
+  .home-bar:has(.bar-friend.open) .home-brand { display: none; }
+  .home-bar:has(.bar-friend.open) .bar-end { flex: 1 1 auto; }
+  .bar-friend.open { flex: 1 1 auto; }
+  .bar-friend.open .bar-friend-box { width: auto; flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) { .bar-friend-box { transition: none; } }
 
 /* ---------- a part = at least one screen ---------- */
 .part {
@@ -230,6 +255,11 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 .for-you-item:has(.for-you-x) .mine-card { padding-right: 52px; }
 .for-you-x { position: absolute; top: 50%; right: var(--s3); margin-top: -15px; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--ink-3); color: var(--mute); cursor: pointer; }
 .for-you-x:hover { color: var(--paper); }
+/* "<name> added you": a face in place of the gift (solid orange, no glow); the words may take two lines on a phone */
+.mine-face { justify-self: center; width: 40px; height: 40px; margin: 8px 0; border-radius: 50%; display: grid; place-items: center; background: var(--orange); color: var(--ink); font-weight: 700; font-size: 13px; }
+.friend-card .mine-text b { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 420px) { .friend-card { grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: var(--s3); padding-left: var(--s3); } }
+.friend-card .mine-text small { overflow: hidden; text-overflow: ellipsis; }
 .eyebrow-link { color: var(--amber); text-decoration: underline; text-underline-offset: 3px; }
 #thanksArchive .thanks-card { border: 0; border-radius: var(--r-lg); background: var(--ink-2); }
 @media (min-width: 900px) {

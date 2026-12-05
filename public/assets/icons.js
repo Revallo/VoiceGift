@@ -15,6 +15,7 @@ const solid = (size, d) => `<svg class="ico" width="${size}" height="${size}" vi
 
 export const icon = {
   // ---- one-colour line icons
+  userPlus: (s = 20) => line(s, '<circle cx="9.5" cy="8" r="3.6"/><path d="M3 20a6.5 6.5 0 0 1 13 0M19.5 7.5v6M16.5 10.5h6"/>'),
   trashLine: (s = 20) => line(s, '<path d="M4 7h16M10 3.5h4M6.5 7l.9 12.2a1.5 1.5 0 0 0 1.5 1.3h6.2a1.5 1.5 0 0 0 1.5-1.3L17.5 7"/>'),
   moodNormal: (s = 26) => line(s, '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5v.5M15 9.5v.5"/>'),
   moodSad: (s = 26) => line(s, '<circle cx="12" cy="12" r="9"/><path d="M8.5 16.5a4.5 4.5 0 0 1 7 0M8.5 9.5l2 .8M15.5 9.5l-2 .8M8 12.5c-.6 1-1 1.7-1 2.2a1 1 0 0 0 2 0c0-.5-.4-1.2-1-2.2z"/>'),

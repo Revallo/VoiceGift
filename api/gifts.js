@@ -1,5 +1,6 @@
 // POST  /api/gifts  {recipient, organizer, occasion, customTitle?, cake}               → create a gift (logged in) → { slug, manageKey, openKey }
 // PATCH /api/gifts  {slug, key, recipient, organizer, occasion, cake}    → the organizer edits it (back from step 3)
+//                   An edit never changes the PIN: a verifyPin in its body is ignored.
 import { route, send, jsonBody, cleanText, HttpError } from '../lib/http.js';
 import { createGift, loadGift, saveGift, loadMessages, OCCASIONS, GIFT_FAMILIES, familyOf } from '../lib/gifts.js';
 import { LOCAL_KEYS } from '../public/assets/item-options.js';
@@ -58,7 +59,8 @@ export default route({
     const b = await jsonBody(req);
     const gift = await loadGift(b.slug);
     if (!b.key || b.key !== gift.manageKey) throw new HttpError(403, 'Not allowed');
-    const updates = readGift(b, gift.customTitle);
+    // the PIN only changes under Send on /m/ (update-delivery), which also takes it to the recipient's home
+    const { verifyPin, ...updates } = readGift(b, gift.customTitle);
     // Once friends recorded, the gift stays what it is: their candles, dishes or envelopes belong to it.
     if (familyOf({ ...gift, ...updates }) !== familyOf(gift)) {
       const real = (await loadMessages(gift.slug, gift)).filter((m) => !m.demo);

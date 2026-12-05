@@ -651,16 +651,16 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 /* One page (2026-12-02): the mic stays on top; recording happens in place, then the voice, its words and "done"
    appear under it as blocks, in one scroll column */
 .record-page .app > section { flex: none; }
-.record-page .app > [data-screen="invite"] { gap: 0; }
 .record-page .calm-page { gap: 16px; }
 .record-page .calm-title { font-size: clamp(28px, 8.4vw, 34px); overflow-wrap: anywhere; }
 .record-page .calm-title.long { font-size: 24px; }
 .for-pill b { overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
 .for-pill .rec-dot { display: none; flex: none; animation: vg-recdot 1.2s ease-in-out infinite; }
 .for-pill.recording .rec-dot { display: block; }
-/* the gift at the top: a small sticker, lit but still */
-.friend-gift { width: min(48%, 176px); margin: -4px auto -6px; pointer-events: none; }
-.friend-gift, .friend-gift * { animation: none !important; transition: none !important; }
+/* the gift: lit but still, until the twist makes it the live scene with their own item (record.js showSeenScene) */
+.friend-gift { pointer-events: none; }
+[data-stage]:not([data-stage="twist"]):not([data-stage="done"]) .friend-gift:not(.interactive) :is(.stage, .stage *) { animation: none !important; transition: none !important; }
+.friend-gift.interactive { pointer-events: auto; }
 .record-page #micHint[hidden] { display: none; }
 /* recording: the stop button sits where the mic was (same size, same place), the time and level under it */
 .rec-inline { display: flex; flex-direction: column; align-items: center; gap: 6px; }
@@ -992,7 +992,6 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 @media (max-width: 380px) {
   .make-custom { padding: 0 11px; font-size: 11px; }
   .make-step { font-size: 15px; }
-  .record-page #seenScene { max-width: 260px; }
 }
 /* Occasion tiles with a real photo and the label under it (2026-12-03) */
 .occ.photo { min-width: 0; width: 96px; flex: 0 0 96px; padding: 0 0 8px; gap: 7px; justify-content: flex-start; background: none; box-shadow: none; min-height: 0; border-radius: 18px; }
@@ -1038,7 +1037,6 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .record-page .live-words.waiting { color: var(--mute); font-size: 14px; text-align: center; }
 .record-page .live-words .now { color: rgba(244, 239, 232, 0.55); }
 /* After recording, two steps: 1 the words right under the voice (no gift yet), 2 the gift + the twist, the words read-only (tap one to fix it) */
-.record-page .words-step :is(.seen-label, .caption-scene) { display: none; }
 .record-page .twist-step :is(.check-head, #captionEditor, #editHint, #diffLine) { display: none !important; }
 .record-page .twist-step #seenCaption { display: block !important; }
 
@@ -1092,8 +1090,6 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 
 /* ---------- The gift's dashboard (/m/) ---------- */
 .board { display: flex; flex-direction: column; gap: var(--s5); }
-.board-gift { display: flex; flex-direction: column; gap: var(--s4); }
-.board-gift .glow-stage #cake { width: min(100%, 340px); }
 .board-side { display: flex; flex-direction: column; gap: var(--s4); }
 /* where it stands: four dots on a line */
 .steps { display: flex; margin: 0; padding: 0; list-style: none; }
@@ -1133,31 +1129,25 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 
 /* ---------- Desktop: content in the middle of the screen, not at the top ---------- */
 @media (min-width: 900px) {
-  .app > section[data-screen="main"]:not([hidden]) { max-width: 1120px; }
-  .board {
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 72px; align-items: center; align-content: center;
-    min-height: calc(100svh - var(--bar-top) - var(--bar-h) - var(--s2) - 48px);
-  }
-  .board-gift .glow-stage #cake { width: min(100%, 420px); }
   .board-side { max-width: 480px; width: 100%; justify-self: start; }
+  .board-side > .page-head { text-align: left; }
+  .board-side .page-title { margin: 0; }
   .who-list { max-height: 300px; overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; }
 }
 
 /* ---------- The friend's page (/g/) v2: one frame, the gift and what to do ----------
-   Phone: title, gift, then the steps in one column. Desktop: the gift on the left (sticky), the steps on the right,
-   centred in the screen. The section's data-stage (record.js setStage) says what shows. */
-.rec-frame { display: flex; flex-direction: column; gap: 18px; padding-top: var(--s2); }
+   Phone: the gift, the title, then the steps in one column. Desktop: the steps on the left, the gift on the right.
+   The gift's place is .flow-gift (further down). The section's data-stage (record.js setStage) says what shows. */
+.rec-frame { display: flex; flex-direction: column; gap: 18px; }
 .rec-side { display: contents; }
 .rec-side > * { order: 2; }
-.rec-side > .page-head { order: 0; }
-.rec-gift { order: 1; }
-.rec-gift .friend-gift { width: min(54%, 200px); margin: 0 auto; }
-.rec-gift .friend-gift[hidden], .rec-gift .caption-scene[hidden] { display: none; }
-.rec-gift .glow-rings { width: min(150%, 92vw, 620px); }
-.rec-gift .caption-scene { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.rec-gift #seenScene { width: min(100%, 340px); }
-.rec-gift .seen-label { color: var(--mute); text-align: center; }
-.rec-gift .seen-hint { margin: 0; text-align: center; font-size: 13px; color: var(--mute); }
+.rec-side > .page-head { order: 1; }
+.rec-gift { order: 0; }
+/* "How Dimas will see it" under the gift, for the twist */
+.seen-note { display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 6px; }
+.seen-note[hidden] { display: none; }
+.seen-note .seen-label { color: var(--mute); text-align: center; }
+.seen-note .seen-hint { margin: 0; text-align: center; font-size: 13px; color: var(--mute); }
 .record-page #inviteForm { gap: 12px; }
 .record-page .mic-big { margin: 18px auto 14px; }
 .record-page .rec-inline .recbtn { margin: 18px auto 12px; }
@@ -1193,20 +1183,10 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .pick-row > .pick:hover:not(.on) > :first-child:not(span:only-child) { box-shadow: inset 0 0 0 1.5px var(--ring); }
 
 @media (min-width: 900px) {
-  .record-page .app > section[data-screen="invite"]:not([hidden]) { max-width: 1120px; }
-  .rec-frame {
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 500px); column-gap: 72px; align-items: center;
-    min-height: calc(100svh - var(--bar-top) - var(--bar-h) - var(--s2) - 48px); padding-top: 0;
-  }
+  /* the gift on the right, as on the home and /new (.flow-gift); the mic and its lines centred in the column */
   .rec-side { display: flex; flex-direction: column; gap: 16px; padding: 24px 0; }
   .rec-side > .page-head { text-align: left; }
   .rec-side .page-title { margin: 0; }
-  .rec-gift { position: sticky; top: calc(var(--bar-top) + var(--bar-h) + 24px); }
-  .rec-gift .friend-gift { width: min(78%, 400px); }
-  .rec-gift #seenScene { width: min(100%, 460px); }
-  .rec-gift .glow-rings { width: min(118%, 640px); }
-  /* the gift on the right, as on the home and /new; the mic and its lines centred in the column */
-  .rec-gift { order: 2; }
   .rec-card .pick-row { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding-inline: 0; gap: 4px 2px; }
   .rec-card .pick-row > .pick { min-width: 64px; }
 }
@@ -1252,6 +1232,91 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
   .fold, .rec-side > .page-head { transition: none !important; }
   .rec-inline:not([hidden]), .record-page .live-words:not([hidden]) { animation: none; }
 }
+
+/* ---------- One gift, one place (2026-12-05): Make a gift → Gift ready → the gift's page ----------
+   The picked gift has one size and one spot on /new, /g/ and /m/ (.flow-gift), so at Create gift the scene itself is
+   handed from page to page (flow.js) and only the panel beside it changes. Phone: the gift right under the bar, above
+   the title (the title folds away while recording, and nothing above the gift may change height). From 900 px: the
+   panel in the left column, the gift in the right one, held in the middle of the screen while the panel scrolls. */
+.flow-gift { container-type: inline-size; --kind-w: min(62cqi, 320px); scroll-margin-top: calc(var(--bar-top) + var(--bar-h) + 28px); }
+.flow-host { position: relative; width: var(--kind-w); margin: 0 auto; }
+.flow-host > :is(#topGift, #cake) { width: 100%; margin: 0; }
+.flow-host > .glow-rings { width: min(var(--kind-w) * 1.7, 92vw); }
+/* Below 900 px the gift stands right under the bar, and nothing may show behind the bar's buttons: smaller rings,
+   and the gift a little lower (more for a bigger gift), so the widest ring, grown with the voice, ends under the bar. */
+@media (max-width: 899px) {
+  .flow-host { margin-top: max(0px, calc(var(--kind-w) * 0.19 - 24px)); }
+  .flow-host > .glow-rings { width: min(var(--kind-w) * 1.25, 92vw); }
+}
+@media (min-width: 900px) {
+  .flow-gift { --kind-w: min(66cqi, 420px); }
+  .record-page .app > section[data-screen="invite"]:not([hidden]), .app > section[data-screen="main"]:not([hidden]) { max-width: none; }
+  /* The slot is as tall as the screen under the bar (28 px under it, the page's 40 px under the slot), and it sticks
+     exactly where it already stands: scrolled or not, at the end of the page or not, the gift is at one height.
+     Its 45 px of padding put the gift where /new's carousel has it, so at Create gift it does not move at all. */
+  :is(.rec-frame, .board) {
+    --flow-h: calc(100svh - var(--bar-top) - var(--bar-h) - 68px);
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); column-gap: 56px; align-items: center; min-height: var(--flow-h);
+  }
+  :is(.rec-frame, .board) > .flow-gift {
+    grid-column: 2; grid-row: 1; align-self: start; position: sticky; top: calc(var(--bar-top) + var(--bar-h) + 28px); height: var(--flow-h);
+    box-sizing: border-box; padding-top: 45px;
+    /* the gift in the middle row of three; the line under it ("How Dimas will see it") hangs into the third, so the
+       gift does not move when the line appears */
+    grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr); place-items: start center;
+  }
+  .flow-gift > .flow-host { grid-row: 2; }
+  .flow-gift > .seen-note { grid-row: 3; }
+  /* The panel hangs from one line instead of being centred: its eyebrow and title keep one height from Gift ready to
+     the gift's page, whatever is under them (centred, the title moved at every step while the gift stood still).
+     The line is where /new has "Make a gift" (its three steps centred in the screen), lower on a taller screen. */
+  :is(.rec-frame, .board) > :is(.rec-side, .board-side) { grid-column: 1; grid-row: 1; align-self: start; padding-top: max(24px, calc(50svh - 321px)); }
+  /* where it stands, on the panel's edges: the first dot under the title's first letter, the last word ending with
+     the numbers below (the centred row is the phone's, where the title is centred too) */
+  .board-side .steps li { align-items: flex-start; }
+  .board-side .steps li:last-child { flex: 0 0 auto; }
+  .board-side .steps li + li::before { content: none; }
+  .board-side .steps li:not(:last-child)::after { content: ''; position: absolute; top: 9px; left: 21px; right: 1px; height: 2px; background: var(--ring); }
+  .board-side .steps li.done:not(:last-child)::after { background: var(--orange); }
+  /* Invite, Send and the gift's other sheets take the panel's place instead of opening over the gift: the gift stays
+     in view, as clear as before, until it is sent. Nothing is dimmed or blurred: the panel's side under the bar is
+     covered in the page's own colour (its edge falls in the empty gap between the columns, so it is not seen). */
+  body:has(.board .flow-gift) .sheet-backdrop {
+    --flow-l: max(40px, calc((100vw - 1180px) / 2 + 40px)); --flow-col: calc((min(100vw, 1180px) - 136px) / 2.15);
+    align-items: flex-start; padding: calc(var(--bar-top) + var(--bar-h) + 12px) 24px 24px var(--flow-l); background: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  body:has(.board .flow-gift) .sheet-backdrop::before {
+    content: ''; position: fixed; z-index: -1; inset: calc(var(--bar-top) + var(--bar-h)) auto 0 0; width: calc(var(--flow-l) + var(--flow-col) + 28px); background: var(--ink);
+  }
+  body:has(.board .flow-gift) .bottom-sheet { max-width: min(480px, var(--flow-col)); max-height: calc(100dvh - var(--bar-top) - var(--bar-h) - 36px); box-shadow: none; }
+}
+/* a phone: the sheet comes up under the gift, which stays sharp above it (no blur on the gift's page) */
+@media (max-width: 899px) {
+  body:has(.board .flow-gift) .sheet-backdrop { background: rgba(0, 0, 0, 0.5); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+/* the hop (flow.js swapTo): the panel leaves to the left, the next one comes in from there; the gift is not part of it */
+.flow-out :is(.make-head, .make-occ, .make-form, .make-look > :not(.kinds-stage), .kind:not(.on), .rec-side > *, .board-side) {
+  opacity: 0 !important; transform: translateX(-16px); transition: opacity 0.18s ease, transform 0.18s ease; pointer-events: none;
+}
+.flow-in :is(.rec-side > *, .board-side) { animation: flow-in 0.18s ease both; }
+@keyframes flow-in { from { opacity: 0; transform: translateX(-16px); } }
+/* A gift with a way to go (a phone at Create gift: from mid-page up to its slot) goes first: the panel and the rings of
+   its new place wait until it is nearly there (flow.js sets .flow-wait for that long), and it passes over everything. */
+.flow-wait .flow-in :is(.rec-side > *, .board-side) { animation-play-state: paused; }
+.flow-wait .flow-gift { z-index: 1; }
+.flow-wait .flow-host > .glow-rings { opacity: 0; }
+.flow-on .flow-host > .glow-rings { transition: opacity 0.3s ease; }
+/* a section slides up when it shows (app.css): after a hop the gift must not ride along */
+.app > section.flow-kept { animation: none; }
+/* between two panels the page's own loader stays out of sight unless the next one is slow */
+.flow-on .app > section[data-screen="loading"] { animation: flow-late 0.2s 0.6s both; }
+@keyframes flow-late { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .flow-out :is(.make-head, .make-occ, .make-form, .make-look > :not(.kinds-stage), .kind:not(.on), .rec-side > *, .board-side) { transform: none; transition: none; }
+  .flow-in :is(.rec-side > *, .board-side) { animation: none; }
+  .flow-on .flow-host > .glow-rings { transition: none; }
+}
+
 /* the login box's small print: its Privacy link */
 #loginBox .small a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 
@@ -1365,3 +1430,27 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .top-bar::before { content: ''; position: absolute; z-index: -1; left: 50%; top: calc(-1 * var(--bar-top)); bottom: -6px; width: 100vw; translate: -50% 0; background: var(--ink); opacity: 0; transition: opacity 0.2s ease; pointer-events: none; }
 .scrolled .top-bar::before { opacity: 1; }
 .me-ava img, .chip-ava img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
+
+/* ---------- Send to … (2026-12-05): one ticket, one button, icons, the rest folded ---------- */
+.send-v2 { display: flex; flex-direction: column; gap: var(--s3); }
+.send-ticket { display: grid; grid-template-columns: minmax(0, 1fr) auto; border-radius: var(--r-ui); background: var(--ink-3); overflow: hidden; }
+.send-ticket .linkbox { min-height: 0; height: 100%; padding: var(--s4); background: none; box-shadow: none; border: 0; border-radius: 0; display: flex; align-items: center; }
+.send-ticket .linkbox span { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); font-weight: 500; font-size: 13px; }
+.send-pin { display: grid; justify-items: center; gap: 2px; padding: var(--s3) var(--s5); border: 0; background: var(--ink-2); color: var(--paper); cursor: pointer; font: inherit; box-shadow: inset 1.5px 0 0 var(--ink); }
+.send-pin small { font-weight: 700; font-size: 10px; letter-spacing: 0.14em; color: var(--mute); }
+.send-pin b { font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 22px; letter-spacing: 0.12em; color: var(--amber); }
+.send-pin span { font-size: 11px; font-weight: 600; color: var(--mute); }
+.send-pin:hover span { color: var(--orange); }
+.send-v2 > .btn { width: 100%; }
+.sharerow.compact { display: flex; justify-content: center; gap: var(--s3); }
+.sharerow.compact .share-app { padding: 0; flex: none; }
+.sharerow.compact .share-app > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.sharerow.compact .share-ico { width: 46px; height: 46px; border-radius: var(--r-ui); }
+.send-more { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); width: 100%; min-height: 48px; padding: 0 var(--s4); border: 0; border-radius: var(--r-ui); background: none; box-shadow: inset 0 0 0 1.5px var(--ring); color: var(--paper); font: 600 14px var(--body); text-align: left; cursor: pointer; }
+.send-more > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.send-more.sent { color: var(--amber); }
+.send-more i { display: grid; place-items: center; color: var(--mute); transition: rotate 0.2s ease; }
+.send-more[aria-expanded="true"] i { rotate: 90deg; }
+.send-more-body { display: flex; flex-direction: column; gap: var(--s3); }
+.send-more-body[hidden] { display: none; }
+.sharerow.compact .instagram .share-ico { background: #E1306C; }

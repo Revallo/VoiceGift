@@ -36,6 +36,7 @@ function render(d) {
           : `${d.provider} (TWM not set: TWM_ASR_USER + TWM_ASR_PASSWORD)`));
 
   const parts = [provider];
+  if (d.region) parts.push(timingBox(d.region));
   if (t) {
     const hl = t.health;
     parts.push(box('Server health', hl?.error ? h('p', { class: 'small' }, dot(false), hl.error)
@@ -97,6 +98,31 @@ function render(d) {
     h('button', { class: 'btn sm', type: 'button', onclick: load }, 'Refresh'),
     h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { store.set(''); out.replaceChildren(); form.hidden = false; } }, 'Forget key')));
   out.replaceChildren(...parts);
+}
+
+// Timing (2026-12-08): how far the functions are from storage and from TWM. Measured on the server only when "Measure"
+// is tapped (POST action "timing": it takes a TWM stream ticket, so never with the page's own load); the last numbers
+// stay through a Refresh. A call that failed reads "failed" and the rest still shows.
+let lastTiming = null;
+function timingBox(region) {
+  const ms = (x) => (x == null ? '–' : x.failed ? 'failed' : `${x.ms} ms`);
+  const grid = h('div', { class: 'grid' });
+  const draw = () => {
+    const tm = lastTiming;
+    grid.replaceChildren(stat('functions run in', tm?.region || region), ...(tm ? [stat('storage, one read', ms(tm.storage)),
+      stat('TWM health, one call', ms(tm.twmHealth)), stat('TWM stream ticket', ms(tm.twmTicket))] : []));
+  };
+  draw();
+  const btn = h('button', { class: 'btn sm', type: 'button' }, 'Measure');
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    btn.textContent = 'Measuring…';
+    try { lastTiming = (await call('POST', { action: 'timing' })).timing; draw(); } catch (e) { toast(e.message); }
+    btn.disabled = false;
+    btn.textContent = 'Measure';
+  });
+  return box('Timing', grid,
+    h('p', { class: 'small muted', style: { margin: '12px 0' } }, `The functions run in ${region}; TWM’s server is in Taiwan.`), btn);
 }
 
 // Opens a TWM stream from this browser (a ticket from POST /api/asr), streams the mic, and lists every step:

@@ -1126,7 +1126,8 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .record-page #inviteForm { gap: 12px; }
 .record-page .mic-big { margin: 18px auto 14px; }
 .record-page .rec-inline .recbtn { margin: 18px auto 12px; }
-/* writing it down: the gift loader where the stop button was */
+/* writing it down: the loader where the stop button was (the thank-you recorder on /r/; the friends' page shows the
+   words card at once instead, see .writing-note) */
 .rec-wait { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 0 4px; }
 .rec-wait[hidden] { display: none; }
 .rec-wait p { margin: 0; color: var(--mute); font-weight: 700; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; animation: vg-recdot 1.4s ease-in-out infinite; }
@@ -1142,6 +1143,16 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .rec-card .check-head { gap: 4px; }
 .rec-card .caption-editor > .row > label { display: none; } /* "Check your words" already says it */
 .rec-card .caption-editor > .row:not(:has(> button:not([hidden]))) { display: none; }
+/* The words card right after Stop (2026-12-08, record.js showWords): no waiting screen. While the words are written
+   down (data-words="writing" on the card) the tip is the loader's three dots, small, with a line; the box waits with
+   its placeholder and can be typed in. The ASR's words fade in when they land in an untouched box (.landed). */
+.writing-note { display: none; margin: 0; align-items: center; gap: 10px; min-height: 22px; color: var(--mute); font-weight: 700; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; }
+[data-words="writing"] .writing-note { display: flex; }
+[data-words="writing"] #checkTip { display: none; }
+.writing-note .spinner { flex: none; transform: scale(0.5); transform-origin: 0 50%; margin-right: -24px; }
+.record-page #captionText.landed { animation: words-in 0.4s ease both; }
+@keyframes words-in { from { color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .record-page #captionText.landed { animation: none; } }
 /* after the first tap: only the voice matters, the form above folds away (.fold, further down) */
 [data-stage]:not([data-stage="idle"]):not([data-stage="rec"]) .say-sample { display: none; }
 /* the twist: one card, two rows, one-colour icons */
@@ -1200,7 +1211,7 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 /* a phone while the voice is recorded: the title folds away too, so the words being heard stay on screen */
 @media (max-width: 899px) {
   .rec-side > .page-head { max-height: 220px; overflow: hidden; transition: max-height 0.35s ease, opacity 0.22s ease, margin 0.35s ease; }
-  :is([data-stage="rec"], [data-stage="wait"]) .rec-side > .page-head { max-height: 0; opacity: 0; margin-bottom: -18px; }
+  [data-stage="rec"] .rec-side > .page-head { max-height: 0; opacity: 0; margin-bottom: -18px; }
 }
 @media (min-width: 900px) { [data-stage]:not([data-stage="idle"]) #skipFold { margin-top: -16px; } }
 @media (prefers-reduced-motion: reduce) {

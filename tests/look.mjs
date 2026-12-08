@@ -284,7 +284,7 @@ await fctx.addInitScript(() => sessionStorage.setItem('vg-vt-off', '1'));
   {
     const r = await f.evaluate(() => ({
       title: document.querySelector('#inviteTitle')?.textContent,
-      blocks: ['record', 'uploading', 'caption', 'done'].filter((n) => !document.querySelector(`[data-screen="${n}"]`)?.hidden),
+      blocks: ['record', 'caption', 'done'].filter((n) => !document.querySelector(`[data-screen="${n}"]`)?.hidden),
       scenes: document.querySelectorAll('.stage-wrap').length,
       doneCake: !!document.querySelector('#doneCake')
     }));
@@ -303,9 +303,38 @@ await fctx.addInitScript(() => sessionStorage.setItem('vg-vt-off', '1'));
   await locked('recording');
   await sideways('recording');
   await fshot('friend-recording');
+  // the upload is held back 2.5 s once, so the card can be looked at while the words are still being written down
+  let held = false;
+  await f.route('**/api/message?**', async (route) => {
+    if (!held && route.request().method() === 'POST' && !/[?&]live=1/.test(route.request().url())) { held = true; await new Promise((r) => setTimeout(r, 2500)); }
+    await route.continue();
+  });
   await f.click('#stopBtn');
-  await f.waitForSelector('[data-screen="caption"]:not([hidden])', { timeout: 15000 });
+  // the words card at once (2026-12-08): no waiting screen; the box waits with a placeholder and can be typed in,
+  // the three dots sit small by the line under the title, and "OK, next" waits for the upload's answer
+  await f.waitForSelector('[data-screen="caption"]:not([hidden])', { timeout: 2000 }).catch(() => errors.push('/g/ stop: the words card did not show right after Stop'));
+  await f.waitForTimeout(400);
+  {
+    const r = await f.evaluate(() => {
+      const vis = (s) => { const e = document.querySelector(s); return Boolean(e && e.getClientRects().length); };
+      const ta = document.querySelector('#captionText'), send = document.querySelector('#sendBtn'), dots = document.querySelector('#writingNote .spinner').getBoundingClientRect();
+      return { words: document.querySelector('[data-screen="caption"]').dataset.words, box: vis('#captionText'), value: ta.value, placeholder: ta.placeholder, readOnly: ta.readOnly,
+        send: send.textContent.trim(), off: send.disabled, note: vis('#writingNote'), tip: vis('#checkTip'), dotsW: Math.round(dots.width), dotsH: Math.round(dots.height),
+        dotColor: getComputedStyle(document.querySelector('#writingNote .spinner'), '::before').backgroundColor, play: vis('#playOwn'), again: vis('#againBtn') };
+    });
+    if (r.words !== 'writing' || !r.box || r.value || !/Writing down what you said/.test(r.placeholder) || r.readOnly) errors.push(`/g/ writing: the words box is not an empty box to type in ${JSON.stringify(r)}`);
+    if (r.send !== 'Still writing…' || !r.off) errors.push(`/g/ writing: "OK, next" does not wait ${JSON.stringify(r)}`);
+    if (!r.note || r.tip || r.dotsW > 30 || r.dotsH > 8 || !/255, 90, 31/.test(r.dotColor)) errors.push(`/g/ writing: the small three-dot loader + line are not there ${JSON.stringify(r)}`);
+    if (!r.play || !r.again) errors.push(`/g/ writing: play or Record again is missing ${JSON.stringify(r)}`);
+    await sideways('writing');
+    await fshot('friend-writing');
+  }
+  await f.waitForSelector('[data-screen="caption"][data-words="ready"]', { timeout: 15000 });
   await f.waitForTimeout(900);
+  {
+    const r = await f.evaluate(() => ({ value: document.querySelector('#captionText').value, send: document.querySelector('#sendBtn').textContent.trim(), off: document.querySelector('#sendBtn').disabled, note: Boolean(document.querySelector('#writingNote').getClientRects().length) }));
+    if (!r.value.trim() || r.send !== 'OK, next' || r.off || r.note) errors.push(`/g/ caption: the ASR's words did not land in the box ${JSON.stringify(r)}`);
+  }
   {
     // one frame (2026-12-04): the words card takes the mic's place, under the title
     const head = await box('.rec-side .page-head'), cap = await box('[data-screen="caption"]');
@@ -313,7 +342,7 @@ await fctx.addInitScript(() => sessionStorage.setItem('vg-vt-off', '1'));
     if (await shown('#startBtn') || await shown('#consent')) errors.push('/g/ caption: the form is still shown next to the words');
     const ta = await box('#captionText'), send = await box('#sendBtn');
     if (!ta || !send || !(send.top > ta.bottom)) errors.push(`/g/ caption: Send is not below the words (${JSON.stringify({ ta, send })})`);
-    if (await shown('[data-screen="uploading"]')) errors.push('/g/ caption: the uploading card is still shown');
+    if (await f.$('[data-screen="uploading"]')) errors.push('/g/ caption: the old "Writing it down" screen is back');
     // step 1 (2026-12-04): only the words; the twist comes after "OK, next". The gift is one scene for the whole page
     // (2026-12-05): still here, without their item and without the "How … will see it" line
     const g = await f.evaluate(() => ({ scenes: document.querySelectorAll('.flow-gift .stage-wrap').length, inert: document.querySelector('#topGift').inert, note: !document.querySelector('#sceneBox').hidden }));
@@ -340,7 +369,7 @@ await fctx.addInitScript(() => sessionStorage.setItem('vg-vt-off', '1'));
     if (e.name || e.consent || e.start) errors.push(`/g/ record again: the form is still locked ${JSON.stringify(e)}`);
   }
   await recordOnce();
-  await f.waitForSelector('[data-screen="caption"]:not([hidden])', { timeout: 15000 });
+  await f.waitForSelector('[data-screen="caption"][data-words="ready"]', { timeout: 15000 });
   await f.fill('#captionText', 'Selamat menempuh hidup baru, semoga bahagia selalu.');
   await f.click('#sendBtn'); // OK, next
   await f.waitForSelector('#twist:not([hidden])');

@@ -1,15 +1,42 @@
 // The team's ASR page (/admin/asr), header X-Admin-Key = ADMIN_KEY.
 // GET  /api/asr                                → which ASR runs, TWM's health + our latest tasks there, and how many corrected
 //                                                captions reached TWM (+ the ones that did not, to retry). Never message audio.
+//                                                + region: where this function runs.
 // POST /api/asr { action: "retry", slug, id, kind: "message"|"thanks" } → sends that caption to TWM again
 // POST /api/asr { action: "live-ticket" } → { url }: a TWM stream for the page's "Test live words" (2026-12-04)
+// POST /api/asr { action: "timing" } → { timing }: how long one round trip to storage, to TWM's health and for a stream
+//                                                ticket takes from here, measured now (2026-12-08; the page's "Measure")
 import { route, send, jsonBody, requireAdmin, HttpError } from '../lib/http.js';
 import { asrProvider, syncCorrection } from '../lib/asr.js';
 import { twmConfigured, twmBase, twmHealth, twmRecentTasks, twmLiveUrl } from '../lib/twm-asr.js';
 import { listAllGiftSlugs, loadMessages, loadThanksVoices, findMessage, findThanksVoice, updateMessage, isSlug } from '../lib/gifts.js';
-import { putJSON } from '../lib/store.js';
+import { putJSON, getJSON } from '../lib/store.js';
 
 const settle = (p) => p.then((value) => ({ value }), (e) => ({ error: String(e.message || e).slice(0, 200) }));
+
+// How long one call takes from where this function runs: { ms } or { failed: true }. Only the time leaves this file,
+// never what the call answered (the ticket and its URL are dropped here) and never why it failed.
+async function timed(call) {
+  const t0 = performance.now();
+  try { await call(); return { ms: Math.round(performance.now() - t0) }; }
+  catch (e) { console.error(e); return { failed: true }; }
+}
+// Why a voice's words take as long as they do (2026-12-08): the functions run in one Vercel region (iad1, US East, unless
+// vercel.json says otherwise) and TWM's server is in Taiwan, so every call to it crosses the Pacific. One after the
+// other, so they do not slow each other down. The ticket is the call every live stream starts with (its first one after
+// a cold start also logs in); a ticket that is never used simply runs out (~30 s).
+// Only when asked (the page's "Measure"), never with the page's own load: there it ran before everything else, took a
+// TWM ticket on every load and Refresh, and with TWM hanging its waits (up to 30 s) came on top of the page's own, so
+// the page could run out of its 60 s exactly when it is needed.
+const region = () => process.env.VERCEL_REGION || 'local';
+async function timing(twm) {
+  return {
+    region: region(),
+    storage: await timed(() => getJSON('timing/ping.json')), // one read of a key that does not exist
+    twmHealth: twm ? await timed(() => twmHealth()) : null,
+    twmTicket: twm ? await timed(() => twmLiveUrl('vg-admin-timing')) : null
+  };
+}
 
 export default route({
   async GET(req, res) {
@@ -52,6 +79,7 @@ export default route({
     send(res, 200, {
       provider: asrProvider,
       twm: twm ? { host: new URL(twmBase()).host, model: process.env.TWM_ASR_MODEL || '', health, tasks } : null,
+      region: region(),
       stats,
       failed,
       recent: recent.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 10),
@@ -67,6 +95,7 @@ export default route({
       if (!twmConfigured()) throw new HttpError(400, 'TWM is not set up (TWM_ASR_USER + TWM_ASR_PASSWORD).');
       return send(res, 200, { url: await twmLiveUrl('vg-admin-livetest') });
     }
+    if (body.action === 'timing') return send(res, 200, { timing: await timing(twmConfigured()) });
     if (body.action !== 'retry') throw new HttpError(400, 'Unknown action');
     if (!isSlug(body.slug)) throw new HttpError(404, 'Gift not found');
     const id = String(body.id || '');

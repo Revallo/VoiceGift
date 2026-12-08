@@ -27,7 +27,15 @@ let lastCorrections = [];
 let speechRec = null, speechHint = '';
 // Live words while recording (assets/live-asr.js): the stream (a promise, it is asked for when the mic opens), the audio
 // recorded before it is there, and what it heard when the voice ended ({ text, taskId }, sent with the upload)
-let liveP = null, liveBuf = null, live = null, liveResult = null, liveWhy = '';
+let liveP = null, liveBuf = null, live = null, liveWhy = '';
+// The words card shows right after Stop (2026-12-08), while the voice's words are still being written down: endLive()
+// then upload() run under it. `pending` is that voice until the upload has answered: { wav, name, live, why, done,
+// gone (recorded again meanwhile), leaving (the page is going away), failed (the upload did not get through: the card
+// stays and the button sends the same voice again) }. What lands for a voice that is gone is deleted.
+let pending = null;
+let tidy = Promise.resolve(); // voices being taken off the gift again: the next upload waits for them (the 3-voices limit)
+let autoText = ''; // what the page itself put in the words box (nothing, or the live words so far): anything else is theirs
+let liveSoFar = ''; // what the live stream has heard of this voice
 // The twist the friend adds after recording (kept when they record again).
 let mood = 'normal', candleStyle = { body: 'stripe', flame: 'classic', shape: 'drop' };
 let flowerStyle = { type: 'round', color: 'pink' }, lanternStyle = { color: 'gold' }, dishStyle = { type: 'satay' };
@@ -48,16 +56,8 @@ let left = false; // went on to the gift's page inside this document (leave()): 
 function dropUnsent() {
   if (left) return;
   stopLive();
-  if (sent && !sentDone) {
-    try {
-      fetch('/api/message', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ slug, id: sent.id, token: sent.token }),
-        keepalive: true
-      }).catch(() => {});
-    } catch {}
-  }
+  if (pending) pending.leaving = true; // its upload may still land in a page that lives on: it is deleted then (upload())
+  if (sent && !sentDone) dropMessage(sent, true);
 }
 window.addEventListener('pagehide', dropUnsent);
 
@@ -79,20 +79,19 @@ function leave(url) {
 function err(el, msg) { el.textContent = msg || ''; el.hidden = !msg; }
 
 // ---------- One page (2026-12-02): the mic stays on top; the voice, its words and "done" appear under it ----------
-const BLOCKS = ['record', 'uploading', 'caption', 'done'];
+const BLOCKS = ['record', 'caption', 'done'];
 const block = (name) => $(`[data-screen="${name}"]`);
 const smooth = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 
 // Shows one block under the mic (never hides the invite): 'record' turns the mic into the stop button in place,
-// 'caption' takes the spinner's place, 'done' makes the words above read-only.
-// The frame's stage (CSS shows / hides around it): idle | rec | wait | words | twist | done
+// 'caption' takes the recorder's place, 'done' makes the words above read-only.
+// The frame's stage (CSS shows / hides around it): idle | rec | words | twist | done
 const setStage = (s) => { block('invite').dataset.stage = s; };
 function showBlock(name, { scroll = true } = {}) {
   for (const n of ['loading', 'error', 'mic']) block(n).hidden = true; // back from "Mic needed"
   block('invite').hidden = false;
   block(name).hidden = false;
   if (name === 'record') setStage('rec');
-  if (name === 'uploading') setStage('wait');
   if (name === 'caption') $('#liveWords').hidden = true; // the words are in the box now
   if (name === 'done') setStage('done');
   if (name === 'record') {
@@ -101,10 +100,9 @@ function showBlock(name, { scroll = true } = {}) {
     $('#micHint').hidden = true;
     $('#forPill').classList.add('recording');
   }
-  if (name === 'uploading' || name === 'caption') {
+  if (name === 'caption') {
     block('record').hidden = true;
     $('#forPill').classList.remove('recording');
-    block(name === 'caption' ? 'uploading' : 'caption').hidden = true;
   }
   if (name === 'done') {
     $('#captionText').readOnly = true;
@@ -340,8 +338,8 @@ function openLive() {
   const gen = ++liveGen;
   liveBuf = [];
   live = null;
-  liveResult = null;
   liveWhy = '';
+  liveSoFar = '';
   const el = $('#liveWords');
   el.hidden = true;
   el.textContent = '';
@@ -378,15 +376,26 @@ function showLiveWords(done, now) {
   el.classList.remove('waiting');
   el.replaceChildren(...(done ? [h('span', {}, done + ' ')] : []), ...(now ? [h('span', { class: 'now' }, now)] : []));
   el.scrollTop = el.scrollHeight;
+  liveSoFar = [done, now].filter(Boolean).join(' ');
+  draftWords(liveSoFar); // after Stop the sentences still coming go on into the words box
 }
-// The voice is over: TWM's last words (a few seconds at most) → liveResult for the upload.
+// The voice is over: TWM's last words (a few seconds at most) → what the upload passes on ({ text, taskId, complete, note }).
+// Returned, not kept in a shared variable: a voice recorded again meanwhile must not get this one's task.
+let ending = null; // the stream whose last words are being waited for (stopLive ends the wait)
 async function endLive() {
-  const l = await (liveP || null);
+  // Its own stream only: the ticket may answer after they tapped Record again, and by then `liveP` / `live` are the
+  // next voice's (clearing those left that voice without live words and its stream open on TWM).
+  const p = liveP;
   liveP = null;
-  live = null;
+  const l = await p;
+  if (live === l) live = null;
+  if (!l) return null;
+  ending = l;
   // TWM sends whole sentences only, a few seconds late. Words on screen already: wait for the rest (15 s at most).
-  // None yet (a short voice, or TWM is slow): 5 s, then the upload recognises the WAV, instead of 15 s of loading first.
-  liveResult = l ? await l.finish(l.heard() ? 15000 : 5000).catch(() => null) : null;
+  // None yet (a short voice, or TWM is slow): 5 s, then the upload recognises the WAV, instead of 15 s of waiting first.
+  const res = await l.finish(l.heard() ? 15000 : 5000).catch(() => null);
+  if (ending === l) ending = null;
+  return res;
 }
 function stopLive() {
   liveGen++;
@@ -396,6 +405,8 @@ function stopLive() {
   live = null;
   liveBuf = null;
   p?.then((l) => l?.cancel());
+  ending?.cancel();
+  ending = null;
   $('#liveWords').hidden = true;
 }
 
@@ -424,48 +435,138 @@ async function finishRecording() {
     return err($('#inviteError'), 'That was too short. Please record again.');
   }
   $('#recStage').classList.remove('live');
-  showBlock('uploading', { scroll: false });
-  await endLive();
-  await upload();
+  // The words card at once (2026-12-08; it used to be a "Writing it down" screen until the upload had answered):
+  // they can listen and type while TWM's last words are waited for and the voice is uploaded, in that order as before.
+  const job = (pending = { wav: recorded.wav, name: $('#name').value.trim(), gone: false, leaving: false });
+  showWords();
+  job.done = (async () => {
+    job.live = await endLive();
+    job.why = job.live?.note || liveWhy; // how the live words went, for /admin/asr
+    if (job.gone) return; // recorded again while waiting for TWM: nothing was uploaded
+    if (job.leaving) return backToMic(job);
+    await tidy; // a voice they just recorded again is off the gift first
+    if (job.gone) return;
+    await upload(job);
+  })();
+  await job.done;
 }
 
-async function upload() {
-  showBlock('uploading', { scroll: false });
-  try {
-    const qs = new URLSearchParams({ slug, name: $('#name').value.trim(), consent: '1' });
-    if (liveResult?.taskId && liveResult.complete) { qs.set('liveTask', liveResult.taskId); if (liveResult.text) qs.set('liveText', liveResult.text.slice(0, 2000)); }
-    else if (speechHint) qs.set('hint', speechHint);
-    const why = liveResult?.note || liveWhy; // how the live words went, for /admin/asr
-    if (why) qs.set('liveNote', why.slice(0, 300));
-    const res = await api(`/api/message?${qs}`, { method: 'POST', body: recorded.wav });
-    sent = {
-      id: res.id,
-      token: res.token,
-      asrText: res.asrText || '',
-      asrTypos: Array.isArray(res.asrTypos) ? res.asrTypos : [],
-      waveform: Array.isArray(res.waveform) && res.waveform.length ? res.waveform : null
-    };
-    sentDone = false;
-    $('#captionText').value = sent.asrText;
-    $('#seenLabel').textContent = `How ${first} will see it`;
-    $('#seenHint').textContent = `Tap your ${t.item} to hear your wish.`;
-    if (seenScene) stillGift(); // their item comes with the twist, after the words are checked
-    $('#seenAvatar').textContent = initials($('#name').value.trim());
-    $('#seenAvatar').style.background = itemColor();
-    $('#seenName').textContent = $('#name').value.trim();
-    const note = $('#mockNote');
-    note.hidden = true;
-    $('#ownDur').textContent = clock(Math.round(recorded.durationSec));
-    $('#againBtn').innerHTML = icon.redo(15);
-    $('#againBtn').append(h('span', {}, 'Record again'));
-    setupPlayer();
-    wordsStep(true);
-    showBlock('caption');
-    refreshTypoStudio();
-  } catch (e) {
-    resetBlocks();
-    err($('#inviteError'), e.message);
+// The words card for the voice just recorded, before its words are there: the box is empty (or holds what was heard
+// live) and can be typed in, the voice plays from the recording itself, and "OK, next" waits for the upload's answer.
+function showWords() {
+  const ta = $('#captionText');
+  ta.value = autoText = '';
+  ta.placeholder = 'Writing down what you said…';
+  ta.classList.remove('landed');
+  block('caption').dataset.words = 'writing';
+  $('#seenLabel').textContent = `How ${first} will see it`;
+  $('#seenHint').textContent = `Tap your ${t.item} to hear your wish.`;
+  if (seenScene) stillGift(); // their item comes with the twist, after the words are checked
+  $('#seenAvatar').textContent = initials(pending.name);
+  $('#seenAvatar').style.background = itemColor();
+  $('#seenName').textContent = pending.name;
+  $('#mockNote').hidden = true;
+  $('#ownDur').textContent = clock(Math.round(recorded.durationSec));
+  $('#againBtn').innerHTML = icon.redo(15);
+  $('#againBtn').append(h('span', {}, 'Record again'));
+  setupPlayer();
+  wordsStep(true);
+  showBlock('caption');
+  refreshTypoStudio();
+  draftWords(liveSoFar);
+}
+
+// What the ASR has heard so far goes into the box as a first draft, as long as they have not typed anything themselves.
+// (Only ever into the box: asrText is what the server stores from the ASR, never what is in this box.)
+function draftWords(text) {
+  const ta = $('#captionText');
+  if (!pending || pending.gone || ta.value !== autoText || text === autoText) return;
+  ta.value = autoText = text;
+  refreshTypoStudio();
+}
+
+// The upload answered: the ASR's words drop into an untouched box; words they typed meanwhile stay as they are
+// (the ASR's are on the message as asrText either way, and Reset puts them in the box).
+function landWords() {
+  const ta = $('#captionText');
+  if (ta.value.trim() === autoText.trim() && ta.value !== sent.asrText) {
+    ta.value = sent.asrText;
+    if (sent.asrText) { ta.classList.remove('landed'); void ta.offsetWidth; ta.classList.add('landed'); }
   }
+  autoText = '';
+  ta.placeholder = 'Write exactly what you said…';
+  block('caption').dataset.words = 'ready';
+  if (!wordsChecked) wordsStep(true); // "OK, next" can be tapped now
+  refreshTypoStudio();
+  if (paused) pausedHint(); // paused before the words were there: the line under the voice now says they are
+}
+
+// The server refused this voice (no voice in it, too short, the limit, logged out): a new recording is needed, so the
+// card goes, back to the mic.
+function backToMic(job, msg) {
+  if (pending === job) pending = null;
+  stopOwn();
+  resetBlocks();
+  err($('#inviteError'), msg);
+}
+
+// Takes a voice that was never added off the gift again (keepalive: the page is going away). Never throws.
+async function dropMessage(m, keepalive = false) {
+  try {
+    await fetch('/api/message', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug, id: m.id, token: m.token }), keepalive });
+  } catch {}
+}
+
+// No connection, or the server failed: nothing is wrong with the voice, it is still here (job.wav) and so is what they
+// typed meanwhile. The card stays, says so, and the button sends the same voice again ("Try again", the send button).
+// (asrText still only ever comes from the upload's answer: nothing can be saved for this voice until it got through.)
+function uploadFailed(job, why) {
+  job.failed = true;
+  $('#captionText').placeholder = 'Write exactly what you said…';
+  block('caption').dataset.words = 'failed';
+  wordsStep(true);
+  err($('#capError'), `${why} Your voice and your words are still here.`);
+}
+function retryUpload(job) {
+  if (!job.failed || job.gone) return;
+  job.failed = false;
+  err($('#capError'), '');
+  $('#captionText').placeholder = 'Writing down what you said…';
+  block('caption').dataset.words = 'writing';
+  wordsStep(true);
+  job.done = upload(job); // Record again meanwhile waits for it (tidy), as for the first try
+}
+
+async function upload(job) {
+  let res;
+  try {
+    const qs = new URLSearchParams({ slug, name: job.name, consent: '1' });
+    if (job.live?.taskId && job.live.complete) { qs.set('liveTask', job.live.taskId); if (job.live.text) qs.set('liveText', job.live.text.slice(0, 2000)); }
+    else if (speechHint) qs.set('hint', speechHint);
+    if (job.why) qs.set('liveNote', job.why.slice(0, 300));
+    res = await api(`/api/message?${qs}`, { method: 'POST', body: job.wav });
+  } catch (e) {
+    if (job.gone) return;
+    if (job.leaving) return backToMic(job);
+    if (e.status && e.status < 500) return backToMic(job, e.message);
+    return uploadFailed(job, e.status ? 'Something went wrong.' : 'No connection.');
+  }
+  // Recorded again (or the page left) while it was on its way: this voice is not wanted, so it comes off the gift again.
+  if (job.gone || job.leaving) {
+    await dropMessage(res, job.leaving);
+    if (!job.gone) backToMic(job);
+    return;
+  }
+  sent = {
+    id: res.id,
+    token: res.token,
+    asrText: res.asrText || '',
+    asrTypos: Array.isArray(res.asrTypos) ? res.asrTypos : [],
+    waveform: Array.isArray(res.waveform) && res.waveform.length ? res.waveform : null
+  };
+  sentDone = false;
+  pending = null;
+  landWords();
 }
 
 // ---------- ASR Typo Correction Studio ----------
@@ -491,10 +592,11 @@ function renderDiffList(diffs) {
 }
 
 function refreshTypoStudio() {
-  if (!sent) return;
+  // before the upload has answered (`sent`) there are no ASR words to compare with yet: the box and the words to
+  // light up are kept in step all the same, so the voice can be played over what they typed
   const cur = $('#captionText').value;
-  const typos = sent.asrTypos || [];
-  $('#resetAsrBtn').hidden = cur.trim() === sent.asrText.trim();
+  const typos = sent?.asrTypos || [];
+  $('#resetAsrBtn').hidden = !sent || cur.trim() === sent.asrText.trim();
   // the box grows with the words up to about half the screen; a longer text (up to 90 s) scrolls inside it,
   // so the play button stays in view while fixing words
   const ta = $('#captionText');
@@ -521,7 +623,7 @@ function refreshTypoStudio() {
   paintSeen(-1);
 
   // Update live diff feedback line
-  const diffs = computeWordDiffs(sent.asrText, cur);
+  const diffs = sent ? computeWordDiffs(sent.asrText, cur) : [];
   lastCorrections = diffs;
   const diffEl = $('#diffLine');
   diffEl.textContent = '';
@@ -617,8 +719,14 @@ function pauseOwn() {
   if (at == null) return;
   paused = { at };
   showPlayButton(true);
+  pausedHint();
+}
+// The line under a paused voice says what is on screen: the words to tap, or the box (it stays when the voice was
+// played before its words were there), with or without words in it.
+function pausedHint() {
   $('#editHint').hidden = false;
-  $('#editHint').textContent = 'Paused · tap a word to fix it, or play to go on.';
+  $('#editHint').textContent = !$('#seenCaption').hidden ? 'Paused · tap a word to fix it, or play to go on.'
+    : $('#captionText').value.trim() ? 'Paused · fix the words, or play to go on.' : 'Paused · play to go on.';
 }
 function editAt(i, phrase) {
   if (wordsChecked) wordsStep(true); // back to the words
@@ -667,10 +775,12 @@ async function playOwn(resume = false) {
   me.endShow = moodShow(seenScene?.wrap, mood, me);
   $('#playOwn').innerHTML = icon.pause(16);
   $('#playOwn').setAttribute('aria-label', 'Pause');
-  $('#captionEditor').hidden = true;
-  $('#seenCaption').hidden = false;
-  $('#editHint').hidden = false;
-  $('#editHint').textContent = 'Listening · tap a word to fix it.';
+  // the words light up in place of the box; with no words yet (still being written down) the box stays
+  const has = seenWords.length > 0;
+  $('#captionEditor').hidden = has;
+  $('#seenCaption').hidden = !has;
+  $('#editHint').hidden = !has;
+  $('#editHint').textContent = has ? 'Listening · tap a word to fix it.' : '';
   seenScene?.setActive(count, true);
   const paint = () => {
     if (playing !== me) return;
@@ -790,9 +900,19 @@ function buildTwist() {
 
 $('#againBtn').addEventListener('click', async () => {
   stopOwn();
+  if (pending) {
+    // its words are still being written down: the wait for TWM ends here, and an upload already on its way is
+    // deleted when it lands (upload()), before the next voice goes up
+    const job = pending;
+    pending = null;
+    job.gone = true;
+    stopLive();
+    tidy = tidy.then(() => job.done).catch(() => {});
+  }
   if (sent) {
-    api('/api/message', { method: 'DELETE', json: { slug: slug, id: sent.id, token: sent.token } }).catch(() => {});
+    const old = sent;
     sent = null;
+    tidy = tidy.then(() => dropMessage(old));
   }
   resetBlocks(); // back to the mic: they tap it when they're ready
 });
@@ -805,12 +925,16 @@ function wordsStep(on) {
   block('caption').classList.toggle('words-step', on);
   block('caption').classList.toggle('twist-step', !on);
   $('#twist').hidden = on;
-  sendLabel(on ? 'OK, next' : 'Add to the gift');
+  // nothing to go on with until the voice is on the server with its ASR words; an upload that failed is sent again here
+  $('#sendBtn').disabled = Boolean(pending) && !pending.failed;
+  sendLabel(pending ? (pending.failed ? 'Try again' : 'Still writing…') : on ? 'OK, next' : 'Add to the gift');
   setStage(on ? 'words' : 'twist');
   showLiveGift(!on);
 }
 
 $('#sendBtn').addEventListener('click', async () => {
+  if (pending) return retryUpload(pending); // the upload did not get through: the same voice again (else: still on its way)
+  if (!sent) return;
   const text = $('#captionText').value.trim();
   if (!text) return err($('#capError'), 'Please write what you said.');
   err($('#capError'), '');

@@ -262,7 +262,10 @@ async function runGift(occasion, c) {
     await f.waitForTimeout(long ? 17000 : 2600);
     if (k === 0) await shot(f, P('05-recording'));
     await f.click('#stopBtn');
-    await f.waitForSelector('[data-screen="caption"]:not([hidden])', { timeout: 15000 });
+    // the words card shows at once (2026-12-08); its words land when the upload has answered (data-words="ready")
+    await f.waitForSelector('[data-screen="caption"]:not([hidden])', { timeout: 3000 }).catch(() => errors.push(`${occasion}: the words card did not show right after Stop`));
+    await f.waitForSelector('[data-screen="caption"][data-words="ready"]', { timeout: 15000 });
+    if (!(await f.inputValue('#captionText')).trim()) errors.push(`${occasion}: the ASR's words did not land in the words box`);
     if (long) {
       const dur = await f.textContent('#ownDur');
       const [mm, ss] = dur.split(':').map(Number);

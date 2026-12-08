@@ -49,10 +49,11 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
       <span class="top-pill for-pill" id="forPill"><i class="rec-dot" aria-hidden="true"></i><b id="invitedBy"></b></span>
       <span class="icon-btn ghost" aria-hidden="true"></span>
     </header>
-    <!-- One frame (2026-12-04): the gift and what to do. Every step (record, writing it down, the words, the twist,
-         done) happens in the panel; the gift is ONE scene that stays where it is (2026-12-05, .flow-gift in look.css:
-         the same slot as on /new and /m/): right under the bar on a phone, the right column from 900 px.
-         data-stage on the section: idle | rec | wait | words | twist | done -->
+    <!-- One frame (2026-12-04): the gift and what to do. Every step (record, the words, the twist, done) happens in
+         the panel; the gift is ONE scene that stays where it is (2026-12-05, .flow-gift in look.css: the same slot as
+         on /new and /m/): right under the bar on a phone, the right column from 900 px.
+         data-stage on the section: idle | rec | words | twist | done. There is no waiting screen (2026-12-08): the
+         words card shows at once after Stop and the words drop into it (data-words on the card: writing | ready) -->
     <div class="rec-frame">
       <div class="rec-gift glow-stage flow-gift" id="recStage">
         <div class="flow-host">
@@ -96,11 +97,6 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
       </form>
 
 
-        <!-- the voice is in: the gift loader where the stop button was, while the words are written down -->
-        <div class="rec-wait" data-screen="uploading" hidden>
-          <div class="spinner"></div>
-          <p>Writing it down</p>
-        </div>
         <!-- what the ASR hears, live, while they speak (assets/live-asr.js); hidden when there is no live stream -->
         <p class="live-words" id="liveWords" aria-live="polite" hidden></p>
         <p class="say-sample" id="saySample" hidden></p>
@@ -109,7 +105,9 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
           <a class="btn ghost skip-link" id="skipLink" href="#"><span>Skip, invite friends</span><i data-icon="arrow"></i></a>
         </div></div>
 
-        <!-- 1 the words (check them, OK) · 2 the twist (the words read-only, tap one to fix it) -->
+        <!-- 1 the words (check them, OK) · 2 the twist (the words read-only, tap one to fix it).
+             The card is there right after Stop: while the words are written down (data-words="writing") the box is
+             empty or holds what was heard live, they may type, and "OK, next" waits -->
         <div class="rec-card" data-screen="caption" hidden>
           <div class="panel birthday-player" id="captionCard">
             <div class="who">
@@ -120,6 +118,7 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
             <div class="head check-head">
               <h2 class="display">Check your words</h2>
               <p class="calm-tip" id="checkTip" style="margin:0">Make them match exactly what you said.</p>
+              <p class="writing-note" id="writingNote" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span>Writing it down · or type it</span></p>
             </div>
             <div class="field caption-editor" id="captionEditor">
               <div class="row" style="justify-content:space-between">

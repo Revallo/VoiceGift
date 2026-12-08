@@ -1,7 +1,10 @@
 // Live words while recording (assets/live-asr.js + POST /api/message?live=1), against a fake TWM server.
 // Starts its own fake TWM (port 3999) and its own dev server (port 3101, DEV_LOGIN=1, TWM_ASR_URL → the fake), then records
-// in Chromium with a fake mic: the words must appear while recording, the upload must keep the stream's task + TWM's words,
-// the page must show "OK, next" then the twist, and the correction must be written back to the same task.
+// in Chromium with a fake mic: the words must appear while recording, the words card must show at once after Stop with
+// the live words as a first draft and "OK, next" waiting (2026-12-08), the upload must keep the stream's task + TWM's
+// words, the page must show "OK, next" then the twist, and the correction must be written back to the same task.
+// /admin/asr must show the Timing block; its numbers are measured only when "Measure" is tapped (no ticket is taken by
+// loading the page) and never give the ticket away.
 //   node tests/live-asr.mjs        → prints "ERRORS none"
 import http from 'node:http';
 import { spawn } from 'node:child_process';
@@ -86,8 +89,20 @@ try {
   await p.waitForFunction(() => /halo selamat/.test(document.querySelector('#liveWords')?.textContent || ''), null, { timeout: 8000 }).catch(() => errors.push('no live words while recording'));
   await p.screenshot({ path: 'tests/screenshots/live-recording.png' });
   await p.waitForTimeout(2500); // headless audio runs slower than the clock: a short wait can make a voice "too short"
+  // the upload is held back 2 s here, so the card can be seen while the words are still being written down
+  await p.route('**/api/message?**', async (route) => {
+    if (route.request().method() === 'POST' && !/[?&]live=1/.test(route.request().url())) await new Promise((r) => setTimeout(r, 2000));
+    await route.continue();
+  });
   await p.click('#stopBtn');
-  await p.waitForSelector('[data-screen="caption"]:not([hidden])', { timeout: 15000 });
+  // the words card at once (2026-12-08), no waiting screen: what was heard live is in the box as a first draft
+  await p.waitForSelector('[data-screen="caption"]:not([hidden])', { timeout: 2000 }).catch(() => errors.push('the words card did not show right after Stop'));
+  await p.waitForTimeout(700); // TWM's last sentences (the fake sends them at EOS)
+  const early = await p.evaluate(() => ({ words: document.querySelector('[data-screen="caption"]').dataset.words, box: document.querySelector('#captionText').value, send: document.querySelector('#sendBtn').textContent.trim(), off: document.querySelector('#sendBtn').disabled }));
+  if (early.words !== 'writing' || early.box !== 'halo selamat ulang tahun dimas' || early.send !== 'Still writing…' || !early.off) errors.push(`while the words are written down: ${JSON.stringify(early)}`);
+  await p.screenshot({ path: 'tests/screenshots/live-writing.png' });
+  await p.waitForSelector('[data-screen="caption"][data-words="ready"]', { timeout: 15000 });
+  await p.unroute('**/api/message?**');
   const words = await p.inputValue('#captionText');
   if (words !== 'halo selamat ulang tahun dimas') errors.push(`the words box has "${words}", expected TWM's stored words`);
   if (!got.eos) errors.push('the page never told TWM the voice was over (EOS)');
@@ -174,6 +189,17 @@ try {
   await p.waitForSelector('text=Live words while recording', { timeout: 30000 });
   const notes = await p.textContent('#out');
   if (!/words shown live/.test(notes) || !/[0-9]+ partial/.test(notes)) errors.push('/admin/asr: no live note for the recording');
+  // Timing (2026-12-08): the region, and three round trips in ms measured by the server when "Measure" is tapped.
+  // Loading the page measures nothing (it took a TWM ticket on every load); the ticket itself never leaves the server
+  if (!/Timing/.test(notes) || !/The functions run in local; TWM’s server is in Taiwan\./.test(notes)) errors.push('/admin/asr: no Timing block');
+  const asr = await p.evaluate(() => fetch('/api/asr', { headers: { 'X-Admin-Key': 'live-test-admin-key-123' } }).then((r) => r.json()));
+  if (asr.region !== 'local' || asr.timing) errors.push(`/admin/asr: loading the page measured (or gave no region): ${JSON.stringify({ region: asr.region, timing: asr.timing })}`);
+  await p.click('#out button:has-text("Measure")');
+  await p.waitForFunction(() => /TWM stream ticket/.test(document.querySelector('#out')?.textContent || ''), null, { timeout: 30000 }).catch(() => errors.push('/admin/asr: Measure showed no numbers'));
+  if (!/[0-9]+ ms/.test(await p.textContent('#out'))) errors.push('/admin/asr: Measure showed no ms');
+  const tm = (await p.evaluate(() => fetch('/api/asr', { method: 'POST', headers: { 'X-Admin-Key': 'live-test-admin-key-123', 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'timing' }) }).then((r) => r.json()))).timing || {};
+  if (tm.region !== 'local' || ![tm.storage, tm.twmHealth, tm.twmTicket].every((x) => x && Number.isInteger(x.ms) && x.ms >= 0)) errors.push(`/admin/asr timing: ${JSON.stringify(tm)}`);
+  if (/tick|ws:\/\/|wss:\/\/|"tok"/.test(JSON.stringify(tm))) errors.push(`/admin/asr timing gives something away: ${JSON.stringify(tm)}`);
   await p.click('text=Test live words');
   await p.waitForSelector('#out pre:has-text("mic on")', { timeout: 10000 }).catch(() => {});
   await p.waitForTimeout(2500);

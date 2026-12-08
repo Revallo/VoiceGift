@@ -89,8 +89,11 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
   still(at, 'recording', ready, await gift(p, '#topGift .stage-wrap'));
   await p.click('#stopBtn');
 
+  // the words card at once (2026-12-08: no waiting screen), the gift still in its box while the words are written down
+  await p.waitForSelector('[data-screen="invite"][data-stage="words"]', { timeout: 2000 }).catch(() => errors.push(`${at}: the words card did not show right after Stop`));
+  still(at, 'the words card, right after Stop', ready, await gift(p, '#topGift .stage-wrap'));
   // the words, the twist (the same gift, now with their own item), then the gift's page with Invite open
-  await p.waitForSelector('[data-screen="invite"][data-stage="words"]', { timeout: 30000 });
+  await p.waitForSelector('[data-screen="caption"][data-words="ready"]', { timeout: 30000 });
   await p.waitForTimeout(600);
   still(at, 'the words', ready, await gift(p, '#topGift .stage-wrap'));
   await p.click('#sendBtn');

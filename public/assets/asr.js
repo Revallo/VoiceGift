@@ -54,7 +54,7 @@ function render(d) {
   }
 
   // Our side: the latest recordings, whichever ASR read them (so a voice that never reached TWM still shows, with why)
-  parts.push(box('Latest recordings (this app)', d.recent?.length
+  parts.push(box('Latest recordings (Voice Gift)', d.recent?.length
     ? h('div', { class: 'rows' }, d.recent.map((x) => h('div', { class: 'rowx small' },
       h('div', {}, dot(x.provider === 'twm' && x.taskId && !x.error),
         `${x.provider === 'twm' ? 'Taiwan Mobile ASR' : x.provider || '?'}${x.taskId ? ` · TWM #${x.taskId}` : ' · no TWM task'}${x.provider === 'twm' ? (x.live ? ' · live' : ' · upload') : ''}`,

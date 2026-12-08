@@ -8,6 +8,8 @@ import { ITEM_COLORS, DISH_TYPES, ENVELOPE_TYPES, KRATHONG_TYPES } from './item-
 import { startRecording, micSupported, micErrorHelp, MAX_RECORDING_SEC, clock } from './recorder.js';
 import { MOODS, moodOf, playVoice, moodShow } from './voicefx.js';
 import { liveAsr } from './live-asr.js';
+import { langField, currentLang } from './lang-pick.js';
+import { browserTag } from './langs.js';
 
 addStars($('#app'), 26, 55);
 if ($('#revLogo')) $('#revLogo').innerHTML = icon.gift(16);
@@ -847,7 +849,7 @@ function openThanks(thankBtn) {
   const open = () => friends.filter((f) => !f.sent); // still without a thank-you
   const known = new Set(open().map((f) => f.key));
   for (const k of Object.keys(d.give)) if (!known.has(k)) delete d.give[k];
-  const st = { sel: new Set(), for: [], rec: null, take: null, audio: null, filter: '', words: null, closed: false, starting: false };
+  const st = { sel: new Set(), for: [], rec: null, take: null, audio: null, filter: '', words: null, closed: false, starting: false, lang: currentLang() };
   const lv = { gen: 0, p: null, buf: null, live: null, result: null, why: '', hint: '', sr: null }; // live words (assets/live-asr.js)
   const err = h('p', { class: 'small err', hidden: true });
   const fail = (e) => { err.textContent = e?.message || String(e); err.hidden = false; };
@@ -982,15 +984,17 @@ function openThanks(thankBtn) {
     stopAudio();
     st.for = [...st.sel];
     if (!st.for.length) return listStep();
-    const consent = h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: d.consent }), h('span', {}, 'Save my voice & caption for this thank-you and ASR training.'));
+    st.langEl = langField(); // the language they will speak (any of TWM's, 2026-12-08)
+    const consent = h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: d.consent }), h('span', {}, 'Save my voice & caption for this thank-you and to improve speech recognition.'));
     const mic = h('button', { type: 'button', class: 'mic-big', id: 'thanksMic', 'aria-label': 'Start recording', html: icon.mic(44) });
     mic.onclick = () => begin(consent.querySelector('input'));
-    render(forLine(), consent, mic, h('p', { class: 'center small muted', style: { margin: '0' } }, `Tap to record · up to ${clock(MAX_RECORDING_SEC)}`), back());
+    render(forLine(), st.langEl, consent, mic, h('p', { class: 'center small muted', style: { margin: '0' } }, `Tap to record · up to ${clock(MAX_RECORDING_SEC)}`), back());
   }
 
   async function begin(tick) {
     if (st.rec || st.starting) return;
     d.consent = tick.checked;
+    st.lang = st.langEl?.value || currentLang();
     saveDraft(d);
     if (!d.consent) return fail(new Error('Please tick the box to continue.'));
     if (!micSupported()) return fail(new Error(micErrorHelp()));
@@ -1026,7 +1030,7 @@ function openThanks(thankBtn) {
   function openLive() {
     const gen = ++lv.gen;
     Object.assign(lv, { buf: [], live: null, result: null, why: '', hint: '' });
-    lv.p = api(`/api/thanks?${new URLSearchParams({ ...q(), consent: '1', live: '1' })}`, { method: 'POST' })
+    lv.p = api(`/api/thanks?${new URLSearchParams({ ...q(), consent: '1', live: '1', lang: st.lang })}`, { method: 'POST' })
       .then((r) => {
         if (!r?.url) { lv.why = r?.error || 'no stream: TWM is not set up'; return null; }
         return liveAsr(r.url, { onText: showWords }) || ((lv.why = 'the browser could not open the socket'), null);
@@ -1076,7 +1080,7 @@ function openThanks(thankBtn) {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) return;
       lv.sr = new SR();
-      lv.sr.lang = 'id-ID';
+      lv.sr.lang = browserTag(st.lang);
       lv.sr.continuous = true;
       lv.sr.interimResults = true;
       lv.sr.onresult = (ev) => {
@@ -1101,7 +1105,7 @@ function openThanks(thankBtn) {
     await endLive();
     if (st.closed) return;
     try {
-      const qs = new URLSearchParams({ ...q(), consent: '1' });
+      const qs = new URLSearchParams({ ...q(), consent: '1', lang: st.lang });
       if (lv.result?.taskId) {
         qs.set('liveTask', lv.result.taskId);
         if (lv.result.text) qs.set('liveText', lv.result.text.slice(0, 2000));

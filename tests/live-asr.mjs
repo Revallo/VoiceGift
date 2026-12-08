@@ -16,7 +16,7 @@ const { WebSocketServer } = require('ws');
 const errors = [];
 const TWM = 3999, APP = 3101, BASE = `http://localhost:${APP}`;
 const TASK = '777001';
-const got = { bytes: 0, eos: false, put: null, tickets: 0, slow: false }; // slow: TWM never says done and its HTTP API hangs (2026-12-07)
+const got = { bytes: 0, eos: false, put: null, tickets: 0, slow: false, lang: 'id' }; // slow: TWM never says done and its HTTP API hangs (2026-12-07)
 
 // ---- the fake TWM ----
 const fake = http.createServer((req, res) => {
@@ -33,7 +33,7 @@ const fake = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server: fake });
 wss.on('connection', (ws, req) => {
   const u = new URL(req.url, 'http://x');
-  for (const [k, v] of [['type', 'raw'], ['rate', '16000'], ['enableTransient', '1'], ['saveResult', '1'], ['lang', 'id'], ['ticket', 'tick/et+1']]) {
+  for (const [k, v] of [['type', 'raw'], ['rate', '16000'], ['enableTransient', '1'], ['saveResult', '1'], ['lang', got.lang], ['targetLang', got.lang], ['ticket', 'tick/et+1']]) {
     if (u.searchParams.get(k) !== v) errors.push(`live stream: ${k}=${u.searchParams.get(k)}, expected ${v}`);
   }
   ws.send(JSON.stringify({ code: 100, taskId: Number(TASK) }));
@@ -138,11 +138,18 @@ try {
   const hb = await (await r.waitForSelector('.holdbtn')).boundingBox();
   await r.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
   await r.mouse.down();
-  await r.waitForTimeout(2200);
+  // held until the ring is full: the fill moves per frame, and a busy machine draws few frames a second
+  await r.waitForFunction(() => { const b = document.querySelector('.holdbtn'); return !b || /360deg/.test(b.style.background); }, null, { timeout: 30000 }).catch(() => {});
   await r.mouse.up();
   await r.waitForSelector('text=With love from', { timeout: 15000 });
   await r.click('text=Thank everyone');
   await r.click('#thanksRecord');
+  // any language (2026-12-08): the speaker picks it; it goes to TWM as lang + targetLang and is kept for the next recording
+  const thanksUploads = [];
+  r.on('request', (q) => { if (q.method() === 'POST' && /\/api\/thanks\?/.test(q.url()) && !/live=1/.test(q.url())) thanksUploads.push(new URL(q.url()).searchParams.get('lang')); });
+  if (await r.inputValue('.bottom-sheet .lang-select') !== 'id') errors.push('thank-you: the language does not start as Indonesian');
+  await r.selectOption('.bottom-sheet .lang-select', 'jw');
+  got.lang = 'jw';
   await r.check('.bottom-sheet .check input');
   const before = got.tickets;
   await r.click('#thanksMic');
@@ -159,6 +166,7 @@ try {
   // TWM slow (2026-12-07: a five-word thank-you sat on "Writing it down" for over a minute): the page waits 12 s at most,
   // keeps the stream's words so far, and the server reads TWM back for 4 s at most, never recognising the WAV again
   await r.click('text=Record again');
+  if (await r.inputValue('.bottom-sheet .lang-select') !== 'jw') errors.push('thank-you: the picked language was not kept for the next recording');
   got.slow = true;
   const ticketsSlow = got.tickets;
   await r.click('#thanksMic');
@@ -174,6 +182,8 @@ try {
   if (sw !== 'makasih semua') errors.push(`thank-you, slow TWM: the words box has "${sw}", expected the stream's words so far`);
   if (got.tickets !== ticketsSlow + 1) errors.push(`thank-you, slow TWM: ${got.tickets - ticketsSlow} tickets, expected 1 (no second recognition)`);
   got.slow = false;
+  if (thanksUploads.join() !== 'jw,jw') errors.push(`thank-you: the uploads carried lang ${thanksUploads.join() || 'none'}, expected jw twice`);
+  got.lang = 'id';
   await r.fill('#thanksWords', 'Makasih semuanya!');
   await r.click('#thanksSave');
   await r.waitForSelector('.thanks-friend.done');

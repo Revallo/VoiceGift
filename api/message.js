@@ -11,7 +11,7 @@ import { dismissInbox, connect } from '../lib/social.js';
 import { notify } from '../lib/push.js';
 import { LIMITS, countRecording, countLive } from '../lib/limits.js';
 import { twmConfigured, twmLiveUrl, twmTaskText } from '../lib/twm-asr.js';
-import { cleanFlower, cleanLantern, cleanDish, cleanItem } from '../lib/gifts.js';
+import { cleanFlower, cleanLantern, cleanDish, cleanItem, cleanLang } from '../lib/gifts.js';
 
 async function authorized(body) {
   if (!isSlug(body.slug)) throw new HttpError(404, 'Gift not found');
@@ -41,7 +41,7 @@ export default route({
       if (q.consent !== '1') throw new HttpError(400, 'Please allow saving your voice first.');
       if (asrProvider !== 'twm' || !twmConfigured()) return send(res, 200, { url: null });
       await countLive(user.id);
-      try { return send(res, 200, { url: await twmLiveUrl(`vg-${gift.slug}-live`) }); }
+      try { return send(res, 200, { url: await twmLiveUrl(`vg-${gift.slug}-live`, cleanLang(q.lang)) }); }
       catch (e) { console.error(e); return send(res, 200, { url: null, error: 'Live words are not available right now.' }); }
     }
     const name = cleanText(q.name, 40);
@@ -69,7 +69,8 @@ export default route({
         speechStartSec,
         speechEndSec,
         clientHint: cleanText(q.hint, 300),
-        name: `vg-${gift.slug}-msg`
+        name: `vg-${gift.slug}-msg`,
+        lang: cleanLang(q.lang)
       });
     } catch (e) {
       console.error(e);
@@ -84,6 +85,7 @@ export default route({
       speechEndSec,
       waveform,
       asrProvider,
+      lang: cleanLang(q.lang), // the language they picked (sent to the ASR as theirs)
       asrText: asr.text,
       asrWords: asr.words,
       asrTypos: asr.typos || [],

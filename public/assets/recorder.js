@@ -112,7 +112,7 @@ function encodeWav(samples, rate) {
 export function micErrorHelp(err) {
   const ua = navigator.userAgent;
   const inApp = /FBAN|FBAV|Instagram|Line\/|WhatsApp|MicroMessenger|; wv\)/i.test(ua);
-  if (inApp) return 'This app’s built-in browser blocks the microphone. Open the link in Chrome or Safari.';
+  if (inApp) return 'This browser blocks the microphone. Open the link in Chrome or Safari.';
   if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) return 'Microphone access was blocked. Allow the microphone in your browser settings, then try again.';
   if (err && err.name === 'NotFoundError') return 'No microphone was found on this device.';
   if (!window.isSecureContext) return 'The microphone only works on a secure (https) link.';

@@ -37,7 +37,7 @@ export function shareRow(message, url, { only, compact } = {}) {
     app('Instagram', 'instagram', 'https://www.instagram.com/direct/inbox/', () => copyText(text, 'Copied. Paste it in your Instagram message.')),
     app('LINE', 'line', `https://line.me/R/share?text=${encodeURIComponent(text)}`));
   if (navigator.share) {
-    row.append(h('button', { type: 'button', class: 'share-app more', 'aria-label': 'More apps', title: 'More', onclick: () => navigator.share({ text: message, url }).catch(() => {}) },
+    row.append(h('button', { type: 'button', class: 'share-app more', 'aria-label': 'More', title: 'More', onclick: () => navigator.share({ text: message, url }).catch(() => {}) },
       h('span', { class: 'share-ico', html: icon.share(20) }), h('span', {}, 'More')));
   }
   return row;

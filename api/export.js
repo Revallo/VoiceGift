@@ -20,6 +20,7 @@ export default route({
           audio: m.audioPath,
           durationSec: m.durationSec,
           asrProvider: m.asrProvider,
+          lang: m.lang || 'id', // the language the speaker picked (2026-12-08); older voices were all Indonesian
           asrTaskId: m.asrTaskId ?? undefined, // TWM task: holds the original + the corrected transcript too
           asrText: m.asrText,
           finalText: m.finalText,

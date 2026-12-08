@@ -8,7 +8,7 @@
 //                                                          (or to the recipient who recorded it), and only until the note expires
 // Sending them is POST /api/reveal (with `voices`).
 import { route, send, query, rawBody, jsonBody, cleanText, HttpError } from '../lib/http.js';
-import { loadGift, canOpen, tookBack, analyzeWav, CONSENT_VERSION, createThanksVoice, findThanksVoice, deleteThanksVoice, MAX_RECORDING_SEC, thanksTo } from '../lib/gifts.js';
+import { loadGift, canOpen, tookBack, analyzeWav, CONSENT_VERSION, createThanksVoice, findThanksVoice, deleteThanksVoice, MAX_RECORDING_SEC, thanksTo, cleanLang } from '../lib/gifts.js';
 import { requireUser, findThanksNote } from '../lib/accounts.js';
 import { getObject, putJSON } from '../lib/store.js';
 import { transcribe, asrProvider, evenWords, computeCorrections, syncCorrection } from '../lib/asr.js';
@@ -59,7 +59,7 @@ export default route({
     if (q.live === '1') { // only the stream's URL with its ticket goes to the page, never TWM's login or token
       if (asrProvider !== 'twm' || !twmConfigured()) return send(res, 200, { url: null });
       await countLive(user.id);
-      try { return send(res, 200, { url: await twmLiveUrl(`vg-${gift.slug}-thanks-live`) }); }
+      try { return send(res, 200, { url: await twmLiveUrl(`vg-${gift.slug}-thanks-live`, cleanLang(q.lang)) }); }
       catch (e) { console.error(e); return send(res, 200, { url: null, error: 'Live words are not available right now.' }); }
     }
     const wav = await rawBody(req);
@@ -73,7 +73,7 @@ export default route({
     let asr = await liveWords(q, durationSec, speechStartSec, speechEndSec);
     if (!asr) {
       const none = { text: '', words: [], typos: [] };
-      const job = transcribe({ wav, durationSec, recipient: gift.recipient, occasion: gift.occasion, speechStartSec, speechEndSec, clientHint: cleanText(q.hint, 300), name: `vg-${gift.slug}-thanks` })
+      const job = transcribe({ wav, durationSec, recipient: gift.recipient, occasion: gift.occasion, speechStartSec, speechEndSec, clientHint: cleanText(q.hint, 300), name: `vg-${gift.slug}-thanks`, lang: cleanLang(q.lang) })
         .catch((e) => { console.error(e); return none; });
       asr = await within(job, RECOGNISE_MS, { ...none, error: `no words from the ASR within ${RECOGNISE_MS / 1000} s` });
     }
@@ -85,6 +85,7 @@ export default route({
       speechEndSec,
       waveform,
       asrProvider,
+      lang: cleanLang(q.lang), // the language they picked
       asrText: asr.text,
       asrWords: asr.words,
       asrTypos: asr.typos || [],

@@ -83,11 +83,13 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
         <div id="waBtn"></div>
         <!-- friends on Voice Gift: a tap puts the invite on their home (logged-in organizers only) -->
         <div class="in-app" id="inviteApp" hidden>
-          <p class="or-line">or invite in the app</p>
+          <p class="or-line">or invite on Voice Gift</p>
           <div id="inviteChips"></div>
           <div id="inviteWho"></div>
           <p class="in-app-note">It shows on their Voice Gift home.</p>
         </div>
+        <!-- once there is a voice: straight on to Send, without closing this first (2026-12-08) -->
+        <button type="button" class="btn ghost invite-to-send" id="inviteToSend" hidden><i data-icon="gift"></i><span id="inviteToSendLabel">Send</span></button>
       </div>
 
       <!-- Send (redesigned 2026-12-05): the link and the PIN as one ticket, one main button, the apps as icons,

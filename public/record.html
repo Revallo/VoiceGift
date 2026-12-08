@@ -77,14 +77,15 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
         <!-- what is asked before the first tap; it folds away once the voice starts (look.css .fold) -->
         <div class="fold"><div class="fold-in">
           <label class="pill-field"><span>You</span><input class="input" id="name" maxlength="40" autocomplete="given-name" placeholder="Your name" required></label>
+          <div id="langSlot"></div>
           <label class="check">
             <input type="checkbox" id="consent">
-            <span>Save my voice &amp; caption for this gift and to improve Indonesian speech recognition.</span>
+            <span>Save my voice &amp; caption for this gift and to improve speech recognition.</span>
           </label>
           <p class="small err" id="inviteError" hidden></p>
         </div></div>
         <button class="mic-big" type="submit" id="startBtn" aria-label="Start recording"></button>
-        <p class="center small muted" id="micHint" style="margin:-4px 0 0">Tap to record · up to 1:30 · in Indonesian</p>
+        <p class="center small muted" id="micHint" style="margin:-4px 0 0">Tap to record · up to 1:30</p>
 
         <!-- recording happens right here: the mic becomes the stop button, the time and the level under it -->
         <div class="rec-inline" data-screen="record" hidden>
@@ -99,7 +100,6 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
 
         <!-- what the ASR hears, live, while they speak (assets/live-asr.js); hidden when there is no live stream -->
         <p class="live-words" id="liveWords" aria-live="polite" hidden></p>
-        <p class="say-sample" id="saySample" hidden></p>
         <!-- straight from "Create gift": the organizer may skip their own voice (record.js, vg-new) -->
         <div class="fold" id="skipFold" hidden><div class="fold-in">
           <a class="btn ghost skip-link" id="skipLink" href="#"><span>Skip, invite friends</span><i data-icon="arrow"></i></a>

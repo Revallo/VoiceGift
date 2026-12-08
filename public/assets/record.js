@@ -14,6 +14,8 @@ import { miniFlower, SHAPES as WRAP_SHAPES } from './bouquet.js';
 import { snacksFor, snackKey, miniSnack } from './local.js';
 import { computeWordDiffs } from './word-diff.js';
 import { liveAsr } from './live-asr.js';
+import { langField } from './lang-pick.js';
+import { browserTag } from './langs.js';
 import { flow, giftScene, lift } from './flow.js';
 
 $$('[data-logo]').forEach((el) => (el.innerHTML = icon.gift(15)));
@@ -21,6 +23,9 @@ $$('[data-icon]').forEach((el) => (el.innerHTML = icon[el.dataset.icon](18)));
 $('#editBadge').innerHTML = `${icon.edit(12)} <span>Edit</span>`;
 
 const slug = slugFromPath();
+// the language they will speak (any of TWM's; asked 2026-12-08): goes with the live stream and the upload
+const lang = langField();
+$('#langSlot').replaceWith(lang);
 let gift, t, count = 0, first = '';
 let rec = null, recorded = null, sent = null, sentDone = false; // sent = { id, token, asrText, asrTypos, waveform }
 let lastCorrections = [];
@@ -170,8 +175,6 @@ async function load() {
     return showScreen('error');
   }
   t = applyTheme(gift.occasion, gift.cake?.shape, gift.cake?.family, gift.customTitle);
-  // an example of what to say, from the occasion (Indonesian, like the recordings)
-  if (t.sample) { $('#saySample').replaceChildren(h('span', {}, 'e.g. '), h('q', {}, t.sample)); $('#saySample').hidden = false; }
   const defaultColor = Object.keys(ITEM_COLORS)[count % Object.keys(ITEM_COLORS).length];
   flowerStyle = { type: FLOWER_TYPES[gift.cake?.pattern] ? gift.cake.pattern : 'round', color: defaultColor };
   if (treat() === 'snack') flowerStyle.snack = snackKey('', count, gift.cake?.local);
@@ -260,7 +263,7 @@ $('#inviteForm').addEventListener('submit', async (e) => {
 function syncConsent() {
   const ok = $('#consent').checked;
   $('#startBtn').classList.toggle('waiting', !ok);
-  $('#micHint').textContent = ok ? `Up to ${clock(MAX_RECORDING_SEC)} · in Indonesian` : 'Tick the box first';
+  $('#micHint').textContent = ok ? `Up to ${clock(MAX_RECORDING_SEC)}` : 'Tick the box first';
   if (ok) { err($('#inviteError'), ''); $('#consent').closest('.check').classList.remove('nudge'); }
 }
 $('#consent').addEventListener('change', syncConsent);
@@ -319,7 +322,7 @@ function speechHintStart() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) return;
     speechRec = new SR();
-    speechRec.lang = 'id-ID';
+    speechRec.lang = browserTag(lang.value);
     speechRec.continuous = true;
     speechRec.interimResults = true;
     speechRec.onresult = (ev) => {
@@ -343,7 +346,7 @@ function openLive() {
   const el = $('#liveWords');
   el.hidden = true;
   el.textContent = '';
-  liveP = api(`/api/message?${new URLSearchParams({ slug, live: '1', consent: '1' })}`, { method: 'POST' })
+  liveP = api(`/api/message?${new URLSearchParams({ slug, live: '1', consent: '1', lang: lang.value })}`, { method: 'POST' })
     .then((r) => {
       if (!r?.url) { liveWhy = r?.error || 'no stream: TWM is not set up'; return null; }
       return liveAsr(r.url, { onText: showLiveWords }) || ((liveWhy = 'the browser could not open the socket'), null);
@@ -437,7 +440,7 @@ async function finishRecording() {
   $('#recStage').classList.remove('live');
   // The words card at once (2026-12-08; it used to be a "Writing it down" screen until the upload had answered):
   // they can listen and type while TWM's last words are waited for and the voice is uploaded, in that order as before.
-  const job = (pending = { wav: recorded.wav, name: $('#name').value.trim(), gone: false, leaving: false });
+  const job = (pending = { wav: recorded.wav, name: $('#name').value.trim(), lang: lang.value, gone: false, leaving: false });
   showWords();
   job.done = (async () => {
     job.live = await endLive();
@@ -540,7 +543,7 @@ function retryUpload(job) {
 async function upload(job) {
   let res;
   try {
-    const qs = new URLSearchParams({ slug, name: job.name, consent: '1' });
+    const qs = new URLSearchParams({ slug, name: job.name, consent: '1', lang: job.lang });
     if (job.live?.taskId && job.live.complete) { qs.set('liveTask', job.live.taskId); if (job.live.text) qs.set('liveText', job.live.text.slice(0, 2000)); }
     else if (speechHint) qs.set('hint', speechHint);
     if (job.why) qs.set('liveNote', job.why.slice(0, 300));

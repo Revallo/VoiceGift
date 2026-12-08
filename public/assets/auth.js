@@ -152,7 +152,7 @@ export function loginBox({ onDone }) {
         } }, 'Copy this page’s link');
         parts.push(h('div', { class: 'inapp-hint', id: 'inAppHint' },
           h('b', {}, 'Open this page in Chrome or Safari'),
-          h('span', {}, 'Google login doesn’t work inside this app. Tap ⋯ (top right) and choose “Open in browser”, or copy the link into Chrome or Safari.'),
+          h('span', {}, 'Google login doesn’t work in this browser. Tap ⋯ (top right) and choose “Open in browser”, or copy the link into Chrome or Safari.'),
           copy));
       } else if (googleClientId) {
         const btn = h('div', { class: 'google-btn', id: 'googleBtn' });

@@ -602,8 +602,6 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 /* ==================== The friend's page (/g/…) ==================== */
 .calm-page { gap: 18px; padding-top: 0; }
 .calm-title { font-size: clamp(30px, 9vw, 38px); }
-.say-sample { margin: 2px 0 0; text-align: center; font-size: 13.5px; color: var(--soft); text-wrap: pretty; }
-.say-sample q { color: var(--paper); font-weight: 600; }
 
 /* The one big button: an orange circle with an ink mic and two soft orange rings */
 .mic-big {
@@ -1154,7 +1152,6 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 @keyframes words-in { from { color: transparent; } }
 @media (prefers-reduced-motion: reduce) { .record-page #captionText.landed { animation: none; } }
 /* after the first tap: only the voice matters, the form above folds away (.fold, further down) */
-[data-stage]:not([data-stage="idle"]):not([data-stage="rec"]) .say-sample { display: none; }
 /* the twist: one card, two rows, one-colour icons */
 .record-page .twist { display: flex; flex-direction: column; gap: 14px; padding-top: 16px; border-top: 1px solid var(--ink-3); }
 .record-page .twist[hidden] { display: none; }
@@ -1474,3 +1471,11 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 
 /* desktop view forced on a phone (vt.js): the way back, on every page but home (home has it in its header) */
 .view-float { position: fixed; right: 16px; bottom: 16px; z-index: 60; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: var(--r-ui); background: var(--ink-2); box-shadow: inset 0 0 0 1.5px var(--ring); color: var(--paper); cursor: pointer; }
+
+/* Language (lang-pick.js, 2026-12-08): the name box's look, a plain <select> with a chevron; the phone shows its own list */
+.lang-field > span { width: auto; }
+.lang-select { appearance: none; -webkit-appearance: none; min-width: 0; text-overflow: ellipsis; color: var(--paper); font: inherit; font-weight: 600; cursor: pointer;
+  padding-right: 30px !important; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23A39C93' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center !important; }
+.lang-select option, .lang-select optgroup { background: var(--ink-2); color: var(--paper); }
+/* the Invite sheet's way on to Send (manage.js, 2026-12-08) */
+.invite-to-send { margin-top: var(--s2); }

@@ -67,6 +67,9 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
   if ((await p.textContent('#invitedBy')) !== 'Gift ready') errors.push(`${at}: the capsule says "${await p.textContent('#invitedBy')}", not "Gift ready"`);
   if (await p.isVisible('#name')) errors.push(`${at}: the name box shows on Gift ready (they just typed From)`);
   if (await p.evaluate(() => /only you and/i.test(document.body.innerText))) errors.push(`${at}: the "Only you and…" line is back`);
+  // any language (2026-12-08): a Language field instead of "in Indonesian", and no "e.g." example
+  if (!(await p.isVisible('.lang-field select'))) errors.push(`${at}: no Language field on Gift ready`);
+  if (await p.evaluate(() => { const c = document.querySelector('.rec-side').cloneNode(true); c.querySelectorAll('select').forEach((x) => x.remove()); return /indonesian|e\.g\./i.test(c.textContent); })) errors.push(`${at}: the friends' page still says "Indonesian" or "e.g."`);
   const skip = await p.getAttribute('#skipLink', 'href');
   if (!new RegExp(`^/m/${slug}\\?k=.+&open=invite$`).test(skip)) errors.push(`${at}: Skip goes to ${skip}`);
   if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) errors.push(`${at}: the page scrolls sideways`);
@@ -111,6 +114,12 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
   if ((await p.evaluate(() => document.body.className)) !== '') errors.push(`${at}: the gift's page: the friends' page's body classes are still on`);
   if (/[?&](open|added)=/.test(p.url())) errors.push(`${at}: the gift's page keeps ${p.url()}`);
   if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) errors.push(`${at}: the gift's page scrolls sideways`);
+  // with a voice on the gift, the Invite sheet goes straight on to Send (2026-12-08: it was a dead end), and says "Voice Gift", not "app"
+  if (await p.evaluate(() => /\bapp\b/i.test(document.querySelector('.bottom-sheet').innerText))) errors.push(`${at}: the Invite sheet says "app"`);
+  if (!/^Send to /.test((await p.textContent('#inviteToSend').catch(() => '')).trim())) errors.push(`${at}: the Invite sheet's Send button says "${await p.textContent('#inviteToSend').catch(() => '')}"`);
+  await p.click('#inviteToSend');
+  await p.waitForSelector('.bottom-sheet #sendPanel:not([hidden])', { timeout: 5000 }).catch(() => errors.push(`${at}: Send from the Invite sheet did not open Send`));
+  if ((await p.$$('.bottom-sheet')).length !== 1 || !(await p.isHidden('#invitePanel'))) errors.push(`${at}: Send from the Invite sheet left the Invite sheet open`);
   // Refresh keeps the drawing (it used to be drawn again), and works with the organizer's own voice on the gift
   await p.click('.sheet-close');
   await p.evaluate(() => { document.querySelector('#cake .stage-wrap').dataset.kept = '1'; });
@@ -125,6 +134,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
 
   // Skip from a second new gift: the gift's page, Invite open, no voice; still the same document and the same gift
   // its From is a group, not the organizer: the name box shows, so their voice is not named after the group
+  await p.context().close(); // done with it: its live 3D gift kept the (software-drawn) browser too busy for the next one
   const q = await made(viewport, 'Keluarga Besar', true);
   if (!(await q.isVisible('#name')) || (await q.inputValue('#name')) !== 'Keluarga Besar') errors.push(`${at}: a From that is not the account's name: the name box should show it`);
   const before = await gift(q, '#topGift .stage-wrap');
@@ -140,6 +150,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
   await q.waitForSelector('#invitePanel:not([hidden])', { timeout: 15000 });
   await q.waitForTimeout(900);
   if (!(await sameDoc(q))) errors.push(`${at}: Skip loaded a new page`);
+  if (await q.isVisible('#inviteToSend')) errors.push(`${at}: the Invite sheet offers Send with no voice on the gift`);
   still(at, 'after Skip', before, await gift(q, '#cake .stage-wrap'));
   const twice = await q.evaluate(() => { const ids = [...document.querySelectorAll('[id]')].map((e) => e.id); return { dup: [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))], main: !document.querySelector('[data-screen="main"]').hidden, body: document.body.getAttribute('style') }; });
   if (twice.dup.length || !twice.main || twice.body) errors.push(`${at}: Skip tapped twice: ${JSON.stringify(twice)}`);
@@ -159,7 +170,6 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
   await r.waitForSelector('#invitePanel:not([hidden])', { timeout: 15000 });
   await r.waitForTimeout(1500);
   still(at, "the gift's page, loaded the plain way", first, await gift(r, '#cake .stage-wrap'));
-  await p.context().close();
   await q.context().close();
   await r.context().close();
 }

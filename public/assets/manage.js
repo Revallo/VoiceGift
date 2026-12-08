@@ -116,6 +116,9 @@ async function load() {
   acts.replaceChildren(primary, ...others);
   // the main button says who it goes to; as a side button a single word is enough
   $('#sendActLabel').textContent = primary.id !== 'sendAct' ? 'Send' : status.sentAt ? `Send ${name} again` : `Send to ${name}`;
+  // the Invite sheet goes on to Send once there is a voice (it was a dead end: close it, then find Send)
+  $('#inviteToSend').hidden = !n;
+  $('#inviteToSendLabel').textContent = status.sentAt ? `Send ${name} again` : `Send to ${name}`;
 
   // Demo messages: the server says how many there are; "more" brings back ones deleted one by one.
   const demos = messages.filter((m) => m.demo).length;
@@ -308,7 +311,9 @@ function sheetFor(panel, title) {
   } });
 }
 $('#inviteAct').addEventListener('click', () => sheetFor($('#invitePanel'), 'Invite'));
-$('#sendAct').addEventListener('click', () => sheetFor($('#sendPanel'), `Send to ${current.name}`));
+const openSend = () => sheetFor($('#sendPanel'), `Send to ${current.name}`);
+$('#sendAct').addEventListener('click', openSend);
+$('#inviteToSend').addEventListener('click', openSend); // a sheet over a sheet: the Invite one closes properly
 $('#deleteGift').addEventListener('click', async () => {
   if (!confirm("Delete this whole gift, with every message and recording? This can't be undone.")) return;
   try {

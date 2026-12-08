@@ -8,31 +8,39 @@
 //                                                          (or to the recipient who recorded it), and only until the note expires
 // Sending them is POST /api/reveal (with `voices`).
 import { route, send, query, rawBody, jsonBody, cleanText, HttpError } from '../lib/http.js';
-import { loadGift, canOpen, tookBack, analyzeWav, CONSENT_VERSION, createThanksVoice, findThanksVoice, deleteThanksVoice, MAX_RECORDING_SEC } from '../lib/gifts.js';
+import { loadGift, canOpen, tookBack, analyzeWav, CONSENT_VERSION, createThanksVoice, findThanksVoice, deleteThanksVoice, MAX_RECORDING_SEC, thanksTo } from '../lib/gifts.js';
 import { requireUser, findThanksNote } from '../lib/accounts.js';
 import { getObject, putJSON } from '../lib/store.js';
 import { transcribe, asrProvider, evenWords, computeCorrections, syncCorrection } from '../lib/asr.js';
 import { countRecording, countLive } from '../lib/limits.js';
 import { twmConfigured, twmLiveUrl, twmTaskText } from '../lib/twm-asr.js';
 
+// TWM can be slow or half down (2026-12-07: its gateway answered "degraded" and 502s, the ASR server ran ~10 s behind),
+// and a thank-you of five words sat on "Writing it down" for over a minute, then failed (the upload waited for the live
+// words, then for TWM to recognise the WAV again, past Vercel's 60 s). So every TWM call here has a short budget and a
+// way on without it: the recipient checks the words anyway, and a correction TWM didn't take is retried from /admin/asr.
+const LIVE_READ_MS = 4000, RECOGNISE_MS = 15000, SYNC_MS = 5000;
+const within = (p, ms, fallback) => Promise.race([p, new Promise((r) => setTimeout(() => r(fallback), ms))]);
+
 // The words of a live stream (2026-12-05: the thank-you records like a friend's voice, assets/live-asr.js): read back from TWM,
-// so the label is TWM's; the page's copy only if TWM has not written it yet. No words: null (the WAV is recognised as usual).
-// A copy of api/message.js liveWords, kept apart on purpose: the friends' recording is not touched by the thank-you.
+// so the label is TWM's; the page's copy if TWM has not written it yet or is slow. A stream TWM had not finished when the
+// page stopped waiting (livePart=1) keeps its task and the words so far: recognising the WAV again would ask the same busy
+// TWM. A copy of api/message.js liveWords, kept apart on purpose: the friends' recording is not touched by the thank-you.
 async function liveWords(q, durationSec, speechStartSec, speechEndSec) {
   if (asrProvider !== 'twm' || !/^[0-9]{1,20}$/.test(String(q.liveTask || ''))) return null;
-  let text = '';
-  try { text = await twmTaskText(q.liveTask); } catch (e) { console.error(e); }
-  if (!text) text = cleanText(q.liveText, 2000);
-  if (!text) return null;
-  return { text, words: evenWords(text, durationSec, new Set(), speechStartSec, speechEndSec), typos: [], taskId: String(q.liveTask), live: true };
+  // a stream TWM had not finished is not read back: TWM is busy, and what it stored so far is what the page has
+  const read = q.livePart === '1' ? Promise.resolve('') : twmTaskText(q.liveTask).catch((e) => { console.error(e); return ''; });
+  const text = (await within(read, LIVE_READ_MS, '')) || cleanText(q.liveText, 2000);
+  if (!text && q.livePart !== '1') return null;
+  return { text, words: evenWords(text, durationSec, new Set(), speechStartSec, speechEndSec), typos: [], taskId: String(q.liveTask), live: true, partial: q.livePart === '1' || undefined };
 }
 
-// Only the recipient (key + PIN, logged in, not the organizer), and only before the thank-you was sent.
+// Only the recipient (key + PIN, logged in, not the organizer); friends still without a thank-you are checked when it is sent.
 async function recipientOf(req, { slug, k, pin }) {
   const user = await requireUser(req, 'Please log in first.');
   const gift = await loadGift(slug);
   if (!canOpen(gift, k, { pin }) || (gift.ownerId && gift.ownerId === user.id) || tookBack(gift, user)) throw new HttpError(403, 'Only the person who received this gift can do this.');
-  if (gift.thanks) throw new HttpError(409, 'You already sent your thank-you.');
+  if (!thanksTo(gift)) throw new HttpError(409, 'You already sent your thank-you.'); // sent to everyone at once (before 2026-12-07)
   return { user, gift };
 }
 
@@ -63,11 +71,11 @@ export default route({
     if (peak < 0.005) throw new HttpError(400, 'No voice detected. Speak a little louder.');
     await countRecording(user.id);
     let asr = await liveWords(q, durationSec, speechStartSec, speechEndSec);
-    if (!asr) try {
-      asr = await transcribe({ wav, durationSec, recipient: gift.recipient, occasion: gift.occasion, speechStartSec, speechEndSec, clientHint: cleanText(q.hint, 300), name: `vg-${gift.slug}-thanks` });
-    } catch (e) {
-      console.error(e);
-      asr = { text: '', words: [], typos: [] };
+    if (!asr) {
+      const none = { text: '', words: [], typos: [] };
+      const job = transcribe({ wav, durationSec, recipient: gift.recipient, occasion: gift.occasion, speechStartSec, speechEndSec, clientHint: cleanText(q.hint, 300), name: `vg-${gift.slug}-thanks` })
+        .catch((e) => { console.error(e); return none; });
+      asr = await within(job, RECOGNISE_MS, { ...none, error: `no words from the ASR within ${RECOGNISE_MS / 1000} s` });
     }
     const voice = await createThanksVoice(gift.slug, {
       userId: user.id,
@@ -82,6 +90,8 @@ export default route({
       asrTypos: asr.typos || [],
       asrTaskId: asr.taskId ?? null, // the task on the ASR side (TWM), where the correction is written back
       asrLive: asr.live || undefined, // recognised live while recording (the page streamed to TWM)
+      asrLivePartial: asr.partial, // TWM had not finished the stream when the page stopped waiting: asrText may miss the end
+      asrError: asr.error || undefined,
       asrLiveNote: cleanText(q.liveNote, 300) || undefined, // how the live stream went, for /admin/asr
       finalText: null,
       edited: false,
@@ -102,7 +112,8 @@ export default route({
     voice.edited = text !== (voice.asrText || '').trim();
     voice.corrections = computeCorrections(voice.asrText, text, voice.asrTypos);
     voice.finalWords = voice.edited ? evenWords(text, voice.durationSec, new Set(), voice.speechStartSec || 0, voice.speechEndSec || null) : voice.asrWords;
-    voice.asrSync = await syncCorrection(voice, text);
+    // Save never waits long on TWM: not written in time = listed on /admin/asr to send again
+    voice.asrSync = await within(syncCorrection(voice, text), SYNC_MS, { ok: false, at: new Date().toISOString(), error: `TWM did not answer within ${SYNC_MS / 1000} s` });
     await putJSON(path, voice, { overwrite: true });
     send(res, 200, { ok: true, edited: voice.edited });
   },

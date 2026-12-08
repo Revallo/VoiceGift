@@ -412,10 +412,25 @@ async function runGift(occasion, c) {
   await r.waitForSelector('.bottom-sheet .thanks-friend.done');
   if (oneByOne && nFriends > 1) {
     if (await r.$$eval('.bottom-sheet .thanks-friend.on', (els) => els.length) !== nFriends - 1) errors.push(`${occasion}: thank-you: the friends left are not ticked after the voice`);
+    // sent in two rounds (2026-12-07): the voice to the first one now, a note to the rest after; who has one can't be picked again
+    if ((await r.textContent('#thanksSend')).trim() !== 'Send to 1 friend') errors.push(`${occasion}: thank-you: the first Send says "${(await r.textContent('#thanksSend')).trim()}"`);
+    await r.click('#thanksSend');
+    await r.waitForSelector('.bottom-sheet', { state: 'detached' });
+    if (/sent/i.test(await r.textContent('text=Thank everyone'))) errors.push(`${occasion}: thank-you: the button says sent after one of ${nFriends}`);
+    await r.click('text=Thank everyone');
+    await r.waitForSelector('.bottom-sheet .thanks-friend.sent');
+    if (await r.$('.bottom-sheet button.thanks-friend.sent')) errors.push(`${occasion}: thank-you: a friend who has one can still be picked`);
+    if (await r.$$eval('.bottom-sheet .thanks-friend.on', (els) => els.length) !== nFriends - 1) errors.push(`${occasion}: thank-you: the friends without one are not ticked in round two`);
+    await shot(r, P('17a-thanks-round-two'));
     await r.click('#thanksWrite');
     await r.click('#thanksSaveNote');
-    await r.waitForSelector(`.bottom-sheet .thanks-friend.done >> nth=${nFriends - 1}`);
+    await r.waitForSelector(`.bottom-sheet .thanks-friend.done >> nth=${nFriends - 2}`);
     await shot(r, P('17a-thanks-list-done'));
+    // the server sends each friend once, whatever the page asks
+    const req = r.context().request; // not from the page: a 409 there would be a console error
+    const key = (await (await req.get(`${BASE}/api/reveal?slug=${slug}&k=${k}&pin=${pin}`)).json()).friends.find((f) => f.sent)?.key;
+    const again = (await req.post(`${BASE}/api/reveal`, { data: { slug, k, pin, notes: { [key]: 'again' }, to: [key] } })).status();
+    if (again !== 409) errors.push(`${occasion}: thank-you: sending to a friend who has one answered ${again}, not 409`);
   }
   await r.click('#thanksSend');
   await r.waitForSelector('text=Thank-you sent');

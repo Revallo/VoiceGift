@@ -234,14 +234,21 @@ Older designed screens: `design/screens/*.jpg` (the journey still holds; the loo
   Browser: `assets/auth.js` (`me()`, `loginBox()`, the "Your gifts" row). Server: `lib/accounts.js`, `lib/google.js`.
 - Every new message gets the friend's `userId` (also in the export). The name is filled in from the account; the name on the
   message is still the one in the box.
-- Thank-you: after the finale the recipient can "Thank everyone" once. **Since 2026-12-05 (asked by Revallo) one list, no modes:** the
+- Thank-you: after the finale the recipient can "Thank everyone", **each friend once, in as many rounds as they like** (2026-12-07,
+  asked by Revallo: `gift.thanks.to = { friendKey: { at, kind } }`, `thanksTo()` in `lib/gifts.js`; a thank-you from before, without `to`, went to
+  everyone; a friend who has one shows "Sent" at the end of the list and can't be ticked; the server skips them and answers 409 when
+  only they were asked; the button says "Thank-you sent" once everyone has one; `gift.thanks.at` stays the first send). **Since 2026-12-05 (asked by Revallo) one list, no modes:** the
   friends with an account, ticked (at first everyone without a thank-you yet; Select all / Clear, search when many); "Record for N" or
   "Write" gives the ticked ones a voice or a note, then the ones left are ticked for the next one (one voice for three, another for
   two, a note for the rest); rows say Voice / Note; "Send to N friends" sends it all, and only to those (`to`, `notes` in `POST /api/reveal`).
   What was made stays when the sheet closes or the page reloads (sessionStorage `vg-thanks:<slug>`; it used to start over, so a saved
   voice could be made and sent again). The recorder is the friends' one, copied, not shared (the friends' page is untouched): stop
   button, time, level and TWM's live words (`POST /api/thanks?live=1`, `liveTask` on the upload, as in `api/message.js`), then the
-  words to check and fix right away, Save. Test: `tests/live-asr.mjs` (live words in the thank-you) and e2e (groups, closing and opening again). Voices go through ASR and the recipient corrects the words (`api/thanks.js`, stored in `gifts/<slug>/thanks/`,
+  words to check and fix right away, Save. **TWM slow or half down (2026-12-07: its gateway answered "degraded" and 502s, the
+  ASR server ran ~10 s behind; a five-word thank-you sat on "Writing it down" for over a minute, then failed):** the page waits for the
+  live stream 12 s at most and then sends the words so far (`livePart=1`, the same task, no second recognition), `api/thanks.js` reads
+  TWM back 4 s at most, recognises a WAV with no stream 15 s at most and waits 5 s at most for the correction on Save (not written in
+  time = listed on `/admin/asr` to retry); an empty result is typed by the recipient ("Type what you said"). Test: `tests/live-asr.mjs` (live words in the thank-you) and e2e (groups, closing and opening again). Voices go through ASR and the recipient corrects the words (`api/thanks.js`, stored in `gifts/<slug>/thanks/`,
   exported with `kind: "thanks"`: training data too). Each friend who recorded gets a note (`users/<id>/thanks/<slug>.json`)
   that **pops up once** on home; then it waits on home under Thank-you notes (`#thanksArchive`) and is **deleted 7 days after it was opened** (`listThanks`).
   Only that friend can play the voice in it, and only until it expires. Friends who recorded before accounts were required have no `userId` and get none.
@@ -268,7 +275,7 @@ Older designed screens: `design/screens/*.jpg` (the journey still holds; the loo
 - `POST /api/message?slug&name&consent=1[&liveTask&liveText]` body = WAV (octet-stream), logged in only → stores, runs ASR (or keeps the live stream's words) → {id, token, asrText}
 - `PATCH /api/message` {slug,id,token,text,mood?,candle?} → final caption (+ the twist); `DELETE` same body → "record again"
 - `GET /api/reveal?slug&k=openKey&pin=1234` → messages **only for a logged-in account with the recipient's key + PIN** (server-side rule); the organizer's own account gets 403
-- `POST /api/reveal` {slug, k, pin, text?, voices?: {all} | {each: {friendKey: id}}, notes?: {friendKey: text}, to?: [friendKey]} → the recipient's thank-you, once (`to`: only these friends; one voice id may stand under several keys) (GET also returns `friends` [{key, name}])
+- `POST /api/reveal` {slug, k, pin, text?, voices?: {all} | {each: {friendKey: id}}, notes?: {friendKey: text}, to?: [friendKey]} → {sent, to: {friendKey: kind}, thanked}: the recipient's thank-you, each friend once, in rounds (`to`: only these friends; one voice id may stand under several keys) (GET also returns `friends` [{key, name, sent}] and `thanked` = everyone has one)
 - `POST|PATCH|DELETE /api/thanks` → the recipient records / corrects / redoes a thank-you voice (`POST ?live=1` → { url } a TWM stream for live words; the upload takes `liveTask`, `liveText`, `liveNote` like a friend's); `GET /api/thanks?slug&id` → that WAV, only to the friend whose note holds it
 - `GET /api/audio?slug&id&k=openKey&pin` logged in (or `&token` for your own recording) → WAV with Range support (iOS); never to the organizer
 - `POST /api/manage` action `update-delivery` {verifyPin} → change the 4-digit PIN; `invite` {to: [username or Gmail]} → {invited [{name, username, recorded}], waiting, failed} (`waiting` = Gmails with no account yet), `send-to` {to} → {sentTo, pinChanged} (a person, or `{pending: true, email}`) and `remind` {to: username} → {remindedAt} (404 not invited, 409 already recorded, 429 within 24 h) (all need a logged-in organizer; never to yourself)

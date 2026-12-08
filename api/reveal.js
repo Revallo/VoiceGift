@@ -1,13 +1,14 @@
 // GET  /api/reveal?slug=…&k=…&pin=…  → the messages, only for a logged-in account with the recipient's key
 // (the link the organizer sends) and the gift's 4-digit PIN.
 // The organizer can't open it: the voices are for the recipient only.
-// POST /api/reveal { slug, k, pin, text?, voices?, notes?, to? } → the recipient thanks everyone once; each friend who recorded finds it on
+// POST /api/reveal { slug, k, pin, text?, voices?, notes?, to? } → the recipient's thank-you, each friend once (2026-12-07: in as many
+//      rounds as they like; a friend who has one is skipped, and asking only for those answers 409); each friend who recorded finds it on
 //      their home page. voices = { all: voiceId } (one voice for everyone) or { each: { friendKey: voiceId } } (one per friend,
 //      or one voice for a few: the same id under several keys), recorded first with /api/thanks. notes = { friendKey: text }
 //      (2026-12-05: a written note for some). to = [friendKey]: only these friends (picked on the page); without it, all of them.
 //      A friend gets their own voice, else the one for everyone, else their own note, else the text.
 import { route, send, query, jsonBody, cleanText, HttpError } from '../lib/http.js';
-import { loadGift, saveGift, publicGift, canOpen, tookBack, checkVerifyPin, loadMessages, loadThanksVoices, deleteThanksVoice, friendsOf } from '../lib/gifts.js';
+import { loadGift, saveGift, publicGift, canOpen, tookBack, checkVerifyPin, loadMessages, loadThanksVoices, deleteThanksVoice, friendsOf, thanksTo } from '../lib/gifts.js';
 import { requireUser, addThanks } from '../lib/accounts.js';
 import { evenWords } from '../lib/asr.js';
 import { notify } from '../lib/push.js';
@@ -55,11 +56,13 @@ export default route({
     const messages = all
       .filter((m) => m.finalText || m.asrText) // skip recordings abandoned before the caption step
       .map(forPage);
+    const to = thanksTo(gift);
+    const friends = friendsOf(all, user.id).map(({ key, name }) => ({ key, name, sent: to ? to[key]?.kind || null : 'voice' })); // who a thank-you can go to, and who has one
     send(res, 200, {
       gift: publicGift(gift),
       messages,
-      friends: friendsOf(all, user.id).map(({ key, name }) => ({ key, name })), // who a thank-you can go to
-      thanked: Boolean(gift.thanks)
+      friends,
+      thanked: Boolean(gift.thanks) && friends.every((f) => f.sent) // everyone has one: nothing left to send
     });
   },
 
@@ -68,7 +71,8 @@ export default route({
     const b = await jsonBody(req);
     const gift = await loadGift(b.slug);
     if (!canOpen(gift, b.k, { pin: b.pin }) || isOrganizer(gift, user) || tookBack(gift, user)) throw new HttpError(403, 'Only the person who received this gift can send the thank-you.');
-    if (gift.thanks) throw new HttpError(409, 'You already sent your thank-you.');
+    const sentTo = thanksTo(gift);
+    if (!sentTo) throw new HttpError(409, 'You already sent your thank-you.');
     const text = cleanText(b.text, 200);
     const voices = (await loadThanksVoices(gift.slug)).filter((v) => v.userId === user.id);
     const ready = new Map(voices.filter((v) => v.finalText).map((v) => [v.id, v]));
@@ -78,18 +82,30 @@ export default route({
     const notesFor = b.notes && typeof b.notes === 'object' ? b.notes : {};
     const only = Array.isArray(b.to) ? new Set(b.to.filter((x) => typeof x === 'string').slice(0, 500)) : null;
     const friends = friendsOf(await loadMessages(gift.slug), user.id);
+    if (gift.thanks && !friends.length) throw new HttpError(409, 'You already sent your thank-you.'); // a note kept on the gift: once
     const at = new Date().toISOString();
     const notes = friends.map((f) => {
-      if (only && !only.has(f.key)) return null;
+      if ((only && !only.has(f.key)) || sentTo[f.key]) return null; // each friend once
       const v = pick(each[f.key]) || forAll;
       const words = (typeof notesFor[f.key] === 'string' && cleanText(notesFor[f.key], 200)) || text;
       if (!v && !words) return null;
       return [f.userId, v
         ? { slug: gift.slug, from: gift.recipient, occasion: gift.occasion, text: v.finalText, voiceId: v.id, words: v.finalWords || [], durationSec: v.durationSec, at }
-        : { slug: gift.slug, from: gift.recipient, occasion: gift.occasion, text: words, at }];
+        : { slug: gift.slug, from: gift.recipient, occasion: gift.occasion, text: words, at }, f.key];
     }).filter(Boolean);
+    if (!notes.length && friends.some((f) => sentTo[f.key] && (!only || only.has(f.key)))) throw new HttpError(409, 'They already have your thank-you.');
     if (!notes.length && (only || (!text && !ready.size))) throw new HttpError(400, 'Please record or write a short thank-you.');
-    gift.thanks = { text: text || forAll?.finalText || Object.values(notesFor).find((x) => typeof x === 'string' && x.trim()) || '', at, byUserId: user.id, voices: [...ready.keys()] };
+    const to = { ...sentTo };
+    for (const [, note, key] of notes) to[key] = { at, kind: note.voiceId ? 'voice' : 'note' };
+    const prev = gift.thanks || {};
+    gift.thanks = {
+      text: prev.text || text || forAll?.finalText || Object.values(notesFor).find((x) => typeof x === 'string' && x.trim()) || '',
+      at: prev.at || at, // the first one: "Thanked" on the organizer's page
+      lastAt: at,
+      byUserId: user.id,
+      voices: [...new Set([...(prev.voices || []), ...ready.keys()])],
+      to
+    };
     await saveGift(gift);
     await Promise.all(notes.map(async ([id, note]) => {
       await addThanks(id, note);
@@ -97,6 +113,6 @@ export default route({
     }));
     // recordings never finished (no caption) are removed; finished ones stay as training data
     await Promise.all(voices.filter((v) => !v.finalText).map((v) => deleteThanksVoice(v._path, v)));
-    send(res, 200, { sent: notes.length });
+    send(res, 200, { sent: notes.length, to: Object.fromEntries(Object.entries(to).map(([k, v]) => [k, v.kind])), thanked: friends.every((f) => to[f.key]) });
   }
 });

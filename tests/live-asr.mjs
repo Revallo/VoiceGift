@@ -13,7 +13,7 @@ const { WebSocketServer } = require('ws');
 const errors = [];
 const TWM = 3999, APP = 3101, BASE = `http://localhost:${APP}`;
 const TASK = '777001';
-const got = { bytes: 0, eos: false, put: null, tickets: 0 };
+const got = { bytes: 0, eos: false, put: null, tickets: 0, slow: false }; // slow: TWM never says done and its HTTP API hangs (2026-12-07)
 
 // ---- the fake TWM ----
 const fake = http.createServer((req, res) => {
@@ -21,6 +21,7 @@ const fake = http.createServer((req, res) => {
   if (req.url.endsWith('/api/v1/login')) return json({ code: 200, token: 'tok', expiration: 3600 });
   if (req.url.includes('/streaming/transcript/access-info')) { got.tickets++; return json({ code: 200, data: [{ url: `ws://127.0.0.1:${TWM}/ws/v1/transcript`, ticket: 'tick/et+1' }] }); }
   if (req.url.includes(`/subtitle/tasks/${TASK}/subtitle-json`)) {
+    if (got.slow) return; // never answers
     if (req.method === 'PUT') { let b = ''; req.on('data', (c) => (b += c)); return req.on('end', () => { got.put = JSON.parse(b); json({ code: 200 }); }); }
     return json({ code: 200, data: { subtitle: [{ speaker: 'speaker_1', startTime: '00:00:00.200', endTime: '00:00:02.000', text: 'halo selamat ulang tahun dimas' }], speakers: [] } });
   }
@@ -39,6 +40,7 @@ wss.on('connection', (ws, req) => {
     if (!isBinary) {
       if (String(data) === 'EOS') {
         got.eos = true;
+        if (got.slow) { ws.send(JSON.stringify({ code: 200, end: 0, result: [{ segment: 0, transcript: 'makasih semua', final: 1 }] })); return; } // and no 204
         ws.send(JSON.stringify({ code: 200, end: 0, result: [{ segment: 0, transcript: 'halo selamat ulang tahun', final: 1 }, { segment: 1, transcript: 'dimas', final: 1 }] }));
         setTimeout(() => { ws.send(JSON.stringify({ code: 204 })); ws.close(); }, 100);
       }
@@ -139,6 +141,24 @@ try {
   if (tw !== 'halo selamat ulang tahun dimas') errors.push(`thank-you: the words box has "${tw}", expected TWM's stored words`);
   if (got.tickets !== before + 1) errors.push(`thank-you: ${got.tickets - before} stream tickets, expected 1`);
   await r.screenshot({ path: 'tests/screenshots/live-thanks-words.png' });
+  // TWM slow (2026-12-07: a five-word thank-you sat on "Writing it down" for over a minute): the page waits 12 s at most,
+  // keeps the stream's words so far, and the server reads TWM back for 4 s at most, never recognising the WAV again
+  await r.click('text=Record again');
+  got.slow = true;
+  const ticketsSlow = got.tickets;
+  await r.click('#thanksMic');
+  await r.waitForSelector('#thanksStop');
+  await r.waitForTimeout(2500);
+  const slowAt = Date.now();
+  await r.click('#thanksStop');
+  await r.waitForSelector('#thanksWords', { timeout: 40000 }).catch(() => errors.push('thank-you, slow TWM: no words step'));
+  const slowSec = (Date.now() - slowAt) / 1000;
+  console.log(`thank-you with a slow TWM: Stop → words in ${slowSec.toFixed(1)} s`);
+  if (slowSec > 20) errors.push(`thank-you, slow TWM: Stop → words took ${slowSec.toFixed(1)} s`);
+  const sw = await r.inputValue('#thanksWords').catch(() => '');
+  if (sw !== 'makasih semua') errors.push(`thank-you, slow TWM: the words box has "${sw}", expected the stream's words so far`);
+  if (got.tickets !== ticketsSlow + 1) errors.push(`thank-you, slow TWM: ${got.tickets - ticketsSlow} tickets, expected 1 (no second recognition)`);
+  got.slow = false;
   await r.fill('#thanksWords', 'Makasih semuanya!');
   await r.click('#thanksSave');
   await r.waitForSelector('.thanks-friend.done');

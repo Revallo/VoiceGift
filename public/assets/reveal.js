@@ -829,7 +829,8 @@ function showKeepsake() {
 // The friends with an account in a list; at first everyone without a thank-you yet is ticked. The ticked ones get what is
 // made next: a voice (recorded like a friend's voice: the stop button, the time, the level and TWM's live words as they
 // speak, then the words checked and fixed) or a written note. Then tick others and give them something else: one voice for
-// three of them, another for two, a note for the rest. Send sends it all, once (the server takes one thank-you per gift).
+// three of them, another for two, a note for the rest. Send sends what is ready; the others can get theirs later
+// (2026-12-07): a friend who has one shows "Sent" and can't be picked again (the server sends each friend one, once).
 // What was made stays when the sheet is closed or the page reloads (sessionStorage vg-thanks:<slug>), so a friend marked
 // "Voice" stays that way and nothing asks to be recorded or sent again. Voices are training data too (ASR + the corrected words).
 const draftKey = () => `vg-thanks:${slug}`;
@@ -844,7 +845,8 @@ const nameList = (list) => (list.length <= 2 ? list.join(' & ') : `${list.slice(
 function openThanks(thankBtn) {
   const box = h('div', { class: 'stack thanks-flow', style: { gap: '12px' } });
   const d = loadDraft();
-  const known = new Set(friends.map((f) => f.key));
+  const open = () => friends.filter((f) => !f.sent); // still without a thank-you
+  const known = new Set(open().map((f) => f.key));
   for (const k of Object.keys(d.give)) if (!known.has(k)) delete d.give[k];
   const st = { sel: new Set(), for: [], rec: null, take: null, audio: null, filter: '', words: null, closed: false, starting: false };
   const lv = { gen: 0, p: null, buf: null, live: null, result: null, why: '', hint: '', sr: null }; // live words (assets/live-asr.js)
@@ -855,25 +857,35 @@ function openThanks(thankBtn) {
   const render = (...nodes) => { err.hidden = true; box.replaceChildren(...nodes, err); };
   const nameOf = (k) => friends.find((f) => f.key === k)?.name || '';
   const colorOf = (k) => messageColor(Math.max(0, messages.findIndex((m) => m.id === k)));
-  const tickRest = () => { st.sel = new Set(friends.filter((f) => !d.give[f.key]).map((f) => f.key)); };
+  const tickRest = () => { st.sel = new Set(open().filter((f) => !d.give[f.key]).map((f) => f.key)); };
   const back = () => h('button', { type: 'button', class: 'linkbtn small', onclick: () => { stopAudio(); listStep(); } }, '← Back');
   const forLine = () => h('b', { class: 'thanks-for' }, `For ${nameList(st.for.map(nameOf))}`);
   tickRest();
 
-  const done = (sent) => {
-    dropDraft();
-    thanked = true;
-    thankBtn.disabled = true;
-    thankBtn.classList.add('ghost');
-    thankBtn.querySelector('span').textContent = 'Thank-you sent';
+  // after a send: who has one now (r.to = { friendKey: kind }); everyone = the button says so, else the rest can get theirs later
+  const after = (r) => {
+    for (const f of friends) if (r.to?.[f.key]) f.sent = r.to[f.key];
+    for (const k of Object.keys(d.give)) if (r.to?.[k]) delete d.give[k];
+    const left = open().length;
+    if (r.thanked || !left) {
+      dropDraft();
+      thanked = true;
+      thankBtn.disabled = true;
+      thankBtn.classList.add('ghost');
+      thankBtn.querySelector('span').textContent = 'Thank-you sent';
+    } else saveDraft(d);
     closeSheet();
-    toast(sent ? `Your thank-you is on its way to ${sent} ${sent === 1 ? 'friend' : 'friends'}` : 'Your thank-you is saved');
+    const sent = r.sent || 0;
+    toast(!sent ? 'Your thank-you is saved' : left ? `Sent to ${sent}. ${left} more can get one later.` : `Your thank-you is on its way to ${sent} ${sent === 1 ? 'friend' : 'friends'}`, 3200);
   };
   const sendIt = async (body, b) => {
     b.disabled = true;
-    try { done((await api('/api/reveal', { method: 'POST', json: { ...q(), ...body } })).sent); }
+    try { after(await api('/api/reveal', { method: 'POST', json: { ...q(), ...body } })); }
     catch (e) {
-      if (/already sent/i.test(e?.message || '')) return done(0); // sent from another tab: it stays sent
+      if (e?.status === 409) { // sent from another tab meanwhile: show who has one now
+        const r = await api(`/api/reveal?${new URLSearchParams(q())}`).catch(() => null);
+        if (r) return after({ sent: 0, thanked: r.thanked, to: Object.fromEntries((r.friends || []).filter((f) => f.sent).map((f) => [f.key, f.sent])) });
+      }
       fail(e);
       b.disabled = false;
     }
@@ -891,11 +903,18 @@ function openThanks(thankBtn) {
   function listStep() {
     stopAudio();
     if (!friends.length) return noFriends();
-    const n = friends.length;
+    const n = open().length; // the ones a thank-you can still go to
     const rows = h('div', { class: 'thanks-list', role: 'group', 'aria-label': 'Friends' });
     const acts = h('div', { class: 'stack thanks-acts', style: { gap: '8px' } });
     const toggle = h('button', { type: 'button', class: 'linkbtn small', id: 'thanksAll' });
     const row = (fr) => {
+      if (fr.sent) { // has one already: shown, never picked again
+        return h('div', { class: 'thanks-friend sent', 'aria-disabled': 'true' },
+          h('span', { class: 'thanks-tick', html: icon.check(14) }),
+          h('span', { class: 'avatar', style: { background: colorOf(fr.key) } }, initials(fr.name)),
+          h('span', { class: 'grow' }, fr.name),
+          h('span', { class: 'thanks-friend-state' }, h('span', { html: icon.send(13) }), 'Sent'));
+      }
       const g = d.give[fr.key], on = st.sel.has(fr.key);
       const b = h('button', { type: 'button', class: 'thanks-friend' + (on ? ' on' : '') + (g ? ' done' : ''), 'aria-pressed': String(on) },
         h('span', { class: 'thanks-tick', html: icon.check(14) }),
@@ -910,11 +929,12 @@ function openThanks(thankBtn) {
       };
       return b;
     };
-    const drawRows = () => rows.replaceChildren(...friends.filter((fr) => fr.name.toLowerCase().includes(st.filter.trim().toLowerCase())).map(row));
+    // the ones still open first, then the ones that have theirs
+    const drawRows = () => rows.replaceChildren(...[...open(), ...friends.filter((f) => f.sent)].filter((fr) => fr.name.toLowerCase().includes(st.filter.trim().toLowerCase())).map(row));
     function drawActs() {
       const sel = st.sel.size, given = Object.keys(d.give).length;
       toggle.textContent = sel === n ? 'Clear' : 'Select all';
-      toggle.onclick = () => { st.sel = sel === n ? new Set() : new Set(friends.map((f) => f.key)); drawRows(); drawActs(); };
+      toggle.onclick = () => { st.sel = sel === n ? new Set() : new Set(open().map((f) => f.key)); drawRows(); drawActs(); };
       const rec = btn(sel ? `Record for ${sel}` : 'Record', { icon: icon.mic(16), onclick: recordStep });
       const write = btn('Write', { ghost: true, icon: icon.pen(15), onclick: writeStep });
       rec.id = 'thanksRecord';
@@ -931,11 +951,11 @@ function openThanks(thankBtn) {
         sendIt({ voices: { each }, notes, to: Object.keys(d.give) }, send);
       };
       acts.replaceChildren(h('div', { class: 'row' }, rec, write), send,
-        given && given < n && !sel ? h('p', { class: 'small muted center', style: { margin: '0' } }, `${n - given} without one won’t get a thank-you.`) : '');
+        given && given < n && !sel ? h('p', { class: 'small muted center', style: { margin: '0' } }, `${n - given} more can get one later.`) : '');
     }
     drawRows();
     drawActs();
-    const search = n > 6 ? h('input', { class: 'input', placeholder: `Find a friend (${n})`, 'aria-label': 'Find a friend', value: st.filter, oninput: (e) => { st.filter = e.target.value; drawRows(); } }) : '';
+    const search = friends.length > 6 ? h('input', { class: 'input', placeholder: `Find a friend (${friends.length})`, 'aria-label': 'Find a friend', value: st.filter, oninput: (e) => { st.filter = e.target.value; drawRows(); } }) : '';
     const given = Object.keys(d.give).length;
     render(h('div', { class: 'thanks-top' }, h('b', {}, given ? `${given} of ${n} ready` : 'Tick who it’s for'), n > 1 ? toggle : ''),
       search, rows, acts,
@@ -1034,12 +1054,14 @@ function openThanks(thankBtn) {
     el.replaceChildren(...(saidDone ? [h('span', {}, saidDone + ' ')] : []), ...(saying ? [h('span', { class: 'now' }, saying)] : []));
     el.scrollTop = el.scrollHeight;
   }
-  // the voice is over: TWM's last words. Words on screen already: wait for the rest (15 s at most); none yet: 5 s.
+  // the voice is over: TWM's last words, 12 s at most. Not the friends' 5 s when no words showed yet: a short thank-you
+  // has no words before Stop (TWM sends a sentence only after it), and giving up then meant TWM recognised the WAV all
+  // over again, slower (2026-12-07: over a minute, then nothing). Not done in 12 s: the words so far, the same task.
   async function endLive() {
     const l = await (lv.p || null);
     lv.p = null;
     lv.live = null;
-    lv.result = l ? await l.finish(l.heard() ? 15000 : 5000).catch(() => null) : null;
+    lv.result = l ? await l.finish(12000).catch(() => null) : null;
   }
   function stopLive() {
     lv.gen++;
@@ -1081,7 +1103,11 @@ function openThanks(thankBtn) {
     if (st.closed) return;
     try {
       const qs = new URLSearchParams({ ...q(), consent: '1' });
-      if (lv.result?.taskId && lv.result.complete) { qs.set('liveTask', lv.result.taskId); if (lv.result.text) qs.set('liveText', lv.result.text.slice(0, 2000)); }
+      if (lv.result?.taskId) {
+        qs.set('liveTask', lv.result.taskId);
+        if (lv.result.text) qs.set('liveText', lv.result.text.slice(0, 2000));
+        if (!lv.result.complete) qs.set('livePart', '1');
+      }
       else if (lv.hint) qs.set('hint', lv.hint.slice(0, 300));
       const why = lv.result?.note || lv.why; // how the live words went, for /admin/asr
       if (why) qs.set('liveNote', why.slice(0, 300));
@@ -1093,7 +1119,7 @@ function openThanks(thankBtn) {
 
   // right after: listen, fix the words, then Save gives this voice to the ticked friends
   function checkStep() {
-    const text = h('textarea', { class: 'input', maxlength: '2000', 'aria-label': 'Your words', id: 'thanksWords' }, st.take.asrText || '');
+    const text = h('textarea', { class: 'input', maxlength: '2000', 'aria-label': 'Your words', id: 'thanksWords', placeholder: 'Type what you said' }, st.take.asrText || '');
     const play = h('button', { type: 'button', class: 'seen-play', 'aria-label': 'Play', html: icon.play(16) });
     play.onclick = () => {
       if (st.audio && !st.audio.paused) { st.audio.pause(); return; }

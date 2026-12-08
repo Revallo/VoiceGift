@@ -1469,6 +1469,10 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .thanks-tick { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 6px; border: 2px solid var(--ring); color: transparent; --ico-fill: transparent; transition: background 0.15s ease, border-color 0.15s ease; }
 .thanks-friend.on .thanks-tick { background: var(--orange); border-color: var(--orange); color: var(--ink); }
 .thanks-friend-state { display: inline-flex; align-items: center; gap: 4px; color: var(--orange); font-weight: 700; --ico-fill: transparent; }
+.thanks-friend.sent { cursor: default; background: transparent; border-color: var(--ink-3); color: var(--mute); }
+.thanks-friend.sent .thanks-tick { visibility: hidden; }
+.thanks-friend.sent .avatar { opacity: 0.55; }
+.thanks-friend.sent .thanks-friend-state { color: var(--mute); }
 .thanks-acts .row .btn { min-width: 0; }
 .thanks-acts .btn:disabled { opacity: 0.45; }
 .thanks-flow .rec-inline { gap: 4px; }

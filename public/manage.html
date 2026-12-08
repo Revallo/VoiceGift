@@ -85,11 +85,10 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
         <div class="in-app" id="inviteApp" hidden>
           <p class="or-line">or invite on Voice Gift</p>
           <div id="inviteChips"></div>
-          <div id="inviteWho"></div>
           <p class="in-app-note">It shows on their Voice Gift home.</p>
         </div>
-        <!-- once there is a voice: straight on to Send, without closing this first (2026-12-08) -->
-        <button type="button" class="btn ghost invite-to-send" id="inviteToSend" hidden><i data-icon="gift"></i><span id="inviteToSendLabel">Send</span></button>
+        <!-- straight on to Send (the link + PIN), without closing this first (2026-12-08; always shown since 2026-12-09) -->
+        <button type="button" class="btn ghost invite-to-send" id="inviteToSend"><i data-icon="gift"></i><span id="inviteToSendLabel">Send</span></button>
       </div>
 
       <!-- Send (redesigned 2026-12-05): the link and the PIN as one ticket, one main button, the apps as icons,
@@ -107,7 +106,6 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
           <button type="button" class="send-more" id="sendMore" aria-expanded="false" aria-controls="sendMoreBody"><span id="sentTo">Send to their Voice Gift account</span><i aria-hidden="true"></i></button>
           <div class="send-more-body" id="sendMoreBody" hidden>
             <div id="sendChips"></div>
-            <div id="sendWho"></div>
             <p class="in-app-note">The gift and its PIN land on their Voice Gift home.</p>
           </div>
         </div>

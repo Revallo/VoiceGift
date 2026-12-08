@@ -185,11 +185,9 @@ try {
   if (thanksUploads.join() !== 'jw,jw') errors.push(`thank-you: the uploads carried lang ${thanksUploads.join() || 'none'}, expected jw twice`);
   got.lang = 'id';
   await r.fill('#thanksWords', 'Makasih semuanya!');
-  await r.click('#thanksSave');
-  await r.waitForSelector('.thanks-friend.done');
-  if (got.put?.subtitle?.[0]?.text !== 'Makasih semuanya!') errors.push(`thank-you: the correction written to TWM: ${JSON.stringify(got.put)}`);
-  await r.click('#thanksSend');
+  await r.click('#thanksSave'); // "Send to …": the corrected words go to TWM, then the thank-you goes out (2026-12-09)
   await r.waitForSelector('text=Thank-you sent');
+  if (got.put?.subtitle?.[0]?.text !== 'Makasih semuanya!') errors.push(`thank-you: the correction written to TWM: ${JSON.stringify(got.put)}`);
   await rctx.close();
 
   // /admin/asr: how the stream went is kept, and "Test live words" walks through every step

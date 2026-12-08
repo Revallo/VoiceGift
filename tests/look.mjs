@@ -492,7 +492,7 @@ await fctx.addInitScript(() => sessionStorage.setItem('vg-vt-off', '1'));
     });
     if (!r.title || r.title.border > 0 || r.title.bg !== 'rgba(0, 0, 0, 0)' || r.title.cut || !archivo(r.title.font)) errors.push(`/m/: the title is not a plain display title ${JSON.stringify(r.title)}`);
     if (r.back !== '/#gifts') errors.push(`/m/: the back link goes to ${r.back}, not /#gifts`);
-    if (r.stats !== 3 || r.steps !== 4) errors.push(`/m/: ${r.stats} stats and ${r.steps} steps, expected 3 and 4`);
+    if (r.stats !== 2 || r.steps !== 4) errors.push(`/m/: ${r.stats} stats and ${r.steps} steps, expected 2 and 4`);
     if (r.acts.length < 2 || r.acts[0].ghost || r.acts[0].bg !== ORANGE || r.acts.slice(1).some((a) => !a.ghost)) errors.push(`/m/: actions ${JSON.stringify(r.acts)} (one orange main action, then rings)`);
     if (!r.trash || r.textDelete) errors.push(`/m/: delete is not a one-colour trash icon (${JSON.stringify({ trash: r.trash, textDelete: r.textDelete })})`);
     await p.click('#sendAct');

@@ -1,5 +1,5 @@
 // "Gift ready" is the friends' page (2026-12-05): after Create gift the organizer lands on /g/<slug> with the mic and
-// "Skip, invite friends"; the mic records right there (no page in between), and Add to the gift goes to the gift's page.
+// "Skip"; the mic records right there (no page in between), and Add to the gift goes to the gift's page (no sheet open, 2026-12-09).
 // One gift from Create to Send (2026-12-05, assets/flow.js): the document /new loaded is never left on the way
 // (window.__doc set on /new is still there on /g/ and on /m/), there is exactly one drawing of the gift in its slot,
 // and it stands in the same box on Gift ready, at the words, at the twist and on the gift's page. A reload on either
@@ -71,7 +71,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
   if (!(await p.isVisible('.lang-field select'))) errors.push(`${at}: no Language field on Gift ready`);
   if (await p.evaluate(() => { const c = document.querySelector('.rec-side').cloneNode(true); c.querySelectorAll('select').forEach((x) => x.remove()); return /indonesian|e\.g\./i.test(c.textContent); })) errors.push(`${at}: the friends' page still says "Indonesian" or "e.g."`);
   const skip = await p.getAttribute('#skipLink', 'href');
-  if (!new RegExp(`^/m/${slug}\\?k=.+&open=invite$`).test(skip)) errors.push(`${at}: Skip goes to ${skip}`);
+  if (!new RegExp(`^/m/${slug}\\?k=[^&]+$`).test(skip)) errors.push(`${at}: Skip goes to ${skip}`);
+  if ((await p.textContent('#skipLink')).trim() !== 'Skip') errors.push(`${at}: the Skip button says "${(await p.textContent('#skipLink')).trim()}"`);
   if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) errors.push(`${at}: the page scrolls sideways`);
   // the same document as /new, the same gift: one drawing, in its slot
   if (!(await sameDoc(p))) errors.push(`${at}: Gift ready is a newly loaded page (the gift was drawn again)`);
@@ -95,7 +96,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
   // the words card at once (2026-12-08: no waiting screen), the gift still in its box while the words are written down
   await p.waitForSelector('[data-screen="invite"][data-stage="words"]', { timeout: 2000 }).catch(() => errors.push(`${at}: the words card did not show right after Stop`));
   still(at, 'the words card, right after Stop', ready, await gift(p, '#topGift .stage-wrap'));
-  // the words, the twist (the same gift, now with their own item), then the gift's page with Invite open
+  // the words, the twist (the same gift, now with their own item), then the gift's page (no sheet open)
   await p.waitForSelector('[data-screen="caption"][data-words="ready"]', { timeout: 30000 });
   await p.waitForTimeout(600);
   still(at, 'the words', ready, await gift(p, '#topGift .stage-wrap'));
@@ -106,7 +107,14 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
   if (!(await p.evaluate(() => document.querySelectorAll('#topGift .lit:not(.spot)').length))) errors.push(`${at}: the twist: their own item is not on the gift`);
   await p.click('#sendBtn');
   await p.waitForURL(new RegExp(`/m/${slug}\\?k=`), { timeout: 15000 });
-  await p.waitForSelector('#invitePanel:not([hidden])', { timeout: 15000 });
+  await p.waitForSelector('[data-screen="main"]:not([hidden]) #stats .stat', { timeout: 15000 });
+  if (await p.$('.bottom-sheet')) errors.push(`${at}: a sheet opened by itself after Add to the gift`);
+  // the numbers (2026-12-09): how many voices (no "of 12") and the total length; no "Last voice"
+  const stats = await p.$$eval('#stats .stat', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim()));
+  if (stats.length !== 2 || !/^1 Voice$/i.test(stats[0]) || !/Total length$/i.test(stats[1])) errors.push(`${at}: the gift's numbers read ${JSON.stringify(stats)}`);
+  await p.click('#inviteAct');
+  await p.waitForSelector('.bottom-sheet #invitePanel:not([hidden])', { timeout: 5000 });
+  if (await p.$('#inviteWho, #sendWho')) errors.push(`${at}: a typed username / Gmail box is still on the page`);
   if ((await stage(p).catch(() => null)) !== null) errors.push(`${at}: still on the friends' page after Add to the gift`);
   await p.waitForTimeout(900);
   if (!(await sameDoc(p))) errors.push(`${at}: the gift's page is a newly loaded page after Add to the gift`);
@@ -147,10 +155,16 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
   // Skip tapped twice while the panel fades: one hop (the second one used to swap the page again, under the script)
   await q.evaluate(() => { const a = document.querySelector('#skipLink'); a.click(); setTimeout(() => a.click(), 60); });
   await q.waitForURL(/\/m\/.+\?k=/, { timeout: 15000 });
-  await q.waitForSelector('#invitePanel:not([hidden])', { timeout: 15000 });
+  await q.waitForSelector('[data-screen="main"]:not([hidden]) #stats .stat', { timeout: 15000 });
   await q.waitForTimeout(900);
   if (!(await sameDoc(q))) errors.push(`${at}: Skip loaded a new page`);
-  if (await q.isVisible('#inviteToSend')) errors.push(`${at}: the Invite sheet offers Send with no voice on the gift`);
+  if (await q.$('.bottom-sheet')) errors.push(`${at}: a sheet opened by itself after Skip`);
+  // Invite ends with Send to … even before any voice (2026-12-09)
+  await q.click('#inviteAct');
+  await q.waitForSelector('.bottom-sheet #invitePanel:not([hidden])', { timeout: 5000 });
+  if (!(await q.isVisible('#inviteToSend'))) errors.push(`${at}: the Invite sheet has no Send with no voice on the gift`);
+  await q.click('.sheet-close');
+  await q.waitForTimeout(400);
   still(at, 'after Skip', before, await gift(q, '#cake .stage-wrap'));
   const twice = await q.evaluate(() => { const ids = [...document.querySelectorAll('[id]')].map((e) => e.id); return { dup: [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))], main: !document.querySelector('[data-screen="main"]').hidden, body: document.body.getAttribute('style') }; });
   if (twice.dup.length || !twice.main || twice.body) errors.push(`${at}: Skip tapped twice: ${JSON.stringify(twice)}`);
@@ -167,7 +181,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
   still(at, 'Gift ready after a reload', first, await gift(r, '#topGift .stage-wrap'));
   await r.click('#skipLink');
   await r.waitForURL(/\/m\/.+\?k=/, { timeout: 15000 });
-  await r.waitForSelector('#invitePanel:not([hidden])', { timeout: 15000 });
+  await r.waitForSelector('[data-screen="main"]:not([hidden]) #stats .stat', { timeout: 15000 });
   await r.waitForTimeout(1500);
   still(at, "the gift's page, loaded the plain way", first, await gift(r, '#cake .stage-wrap'));
   await q.context().close();

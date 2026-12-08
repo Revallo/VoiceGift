@@ -9,9 +9,11 @@
 //      A friend gets their own voice, else the one for everyone, else their own note, else the text.
 import { route, send, query, jsonBody, cleanText, HttpError } from '../lib/http.js';
 import { loadGift, saveGift, publicGift, canOpen, tookBack, checkVerifyPin, loadMessages, loadThanksVoices, deleteThanksVoice, friendsOf, thanksTo } from '../lib/gifts.js';
-import { requireUser, addThanks } from '../lib/accounts.js';
+import { requireUser, addThanks, loadUser } from '../lib/accounts.js';
 import { evenWords } from '../lib/asr.js';
 import { notify } from '../lib/push.js';
+import { mailReady, sendMail, siteOrigin, thanksMail } from '../lib/mail.js';
+import { connect } from '../lib/social.js';
 import { SAMPLE_SLUG, sampleGift, sampleMessages } from '../lib/demo.js';
 
 const isOrganizer = (gift, user) => Boolean(gift.ownerId && user.id === gift.ownerId);
@@ -51,7 +53,15 @@ export default route({
     }
     if (isOrganizer(gift, user)) throw new HttpError(403, `This gift is for ${gift.recipient}. Only they can open it.`);
     // the organizer's dashboard shows "Opened" (2026-12-04): stamped once, on the first open
-    if (!gift.openedAt) { gift.openedAt = new Date().toISOString(); await saveGift(gift).catch(() => {}); }
+    // …and the one who opened it and the one who made it are friends from now on (2026-12-09, once per account; never
+    // across a block): the next gift for that person, or an invite to record, is a tap on their chip
+    const firstOpen = !gift.openedAt, newOpener = !(gift.openedBy || []).includes(user.id);
+    if (firstOpen) gift.openedAt = new Date().toISOString();
+    if (newOpener) {
+      if (gift.ownerId) await connect(gift.ownerId, user.id).catch((e) => console.error(e));
+      gift.openedBy = [...(gift.openedBy || []), user.id].slice(-20);
+    }
+    if (firstOpen || newOpener) await saveGift(gift).catch(() => {});
     const all = await loadMessages(gift.slug, gift);
     const messages = all
       .filter((m) => m.finalText || m.asrText) // skip recordings abandoned before the caption step
@@ -107,9 +117,14 @@ export default route({
       to
     };
     await saveGift(gift);
+    const mailUrl = `${siteOrigin(req)}/`;
     await Promise.all(notes.map(async ([id, note]) => {
       await addThanks(id, note);
-      await notify(id, { title: `${gift.recipient} thanked you`, body: 'It’s on your Voice Gift home.', url: '/' });
+      await Promise.all([
+        notify(id, { title: `${gift.recipient} thanked you`, body: 'It’s on your Voice Gift home.', url: '/' }),
+        // and an email (2026-12-09): a friend who doesn't open Voice Gift again would never know. Never the words themselves.
+        mailReady() ? loadUser(id).then((u) => u?.email && sendMail(u.email, thanksMail({ from: gift.recipient, voice: Boolean(note.voiceId), url: mailUrl }))).catch(() => false) : null
+      ]);
     }));
     // recordings never finished (no caption) are removed; finished ones stay as training data
     await Promise.all(voices.filter((v) => !v.finalText).map((v) => deleteThanksVoice(v._path, v)));

@@ -679,7 +679,7 @@ async function saveGift() {
 // location.replace when the hand-over fails), so Back or a reload never makes a second gift.
 function showReady(body) {
   const { slug, manageKey } = state.created;
-  const next = `/m/${slug}?k=${manageKey}&open=invite`; // the gift's page, Invite open: after the voice, or on Skip
+  const next = `/m/${slug}?k=${manageKey}`; // the gift's page (no sheet open, 2026-12-09): after the voice, or on Skip
   try {
     sessionStorage.setItem(`vg-back:${slug}`, next);
     // what that page needs to draw at once, without asking the server for the gift we just made

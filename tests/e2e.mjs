@@ -223,9 +223,8 @@ async function runGift(occasion, c) {
   await p.waitForTimeout(600);
   await shot(p, P('02b-ready'));
   await p.click('#skipLink');
-  await p.waitForSelector('.bottom-sheet #invitePanel:not([hidden])', { timeout: 15000 }); // skip = invite friends: the sheet is open
-  await p.keyboard.press('Escape');
-  await p.waitForSelector('[data-screen="main"]:not([hidden])');
+  await p.waitForSelector('[data-screen="main"]:not([hidden]) #stats .stat', { timeout: 15000 }); // Skip = the gift's page, no sheet (2026-12-09)
+  if (await p.$('.bottom-sheet')) errors.push(`${occasion}: a sheet opened by itself after Skip`);
   await p.waitForTimeout(400);
   await shot(p, P('03-dashboard-new'), true);
   // "Edit design": add a sticker, save, back on the gift's page
@@ -406,37 +405,36 @@ async function runGift(occasion, c) {
   await r.waitForSelector('#thanksWords', { timeout: 15000 });
   await shot(r, P('17a-thanks-words'));
   await r.fill('#thanksWords', 'Makasih banyak semuanya, aku terharu banget!');
+  // it goes out at once (2026-12-09): the button says who to, and there is no Send at the end of the list any more
+  if (!/^Send to /.test((await r.textContent('#thanksSave')).trim())) errors.push(`${occasion}: thank-you: the voice's button says "${(await r.textContent('#thanksSave')).trim()}"`);
   await r.click('#thanksSave');
-  await r.waitForSelector('.thanks-friend.done');
-  // closed and opened again: what was saved stays (it used to start over and could be sent again)
-  await r.click('.bottom-sheet .sheet-close');
-  await r.waitForTimeout(500);
-  await r.click('text=Thank everyone');
-  await r.waitForSelector('.bottom-sheet .thanks-friend.done');
   if (oneByOne && nFriends > 1) {
+    // back to the list: the first one shows Sent (not pickable), the others are ticked for the next one
+    await r.waitForSelector('.bottom-sheet .thanks-friend.sent');
+    if (await r.$('#thanksSend')) errors.push(`${occasion}: thank-you: a Send button is still at the end of the list`);
+    if (await r.$('.bottom-sheet button.thanks-friend.sent')) errors.push(`${occasion}: thank-you: a friend who has one can still be picked`);
     if (await r.$$eval('.bottom-sheet .thanks-friend.on', (els) => els.length) !== nFriends - 1) errors.push(`${occasion}: thank-you: the friends left are not ticked after the voice`);
-    // sent in two rounds (2026-12-07): the voice to the first one now, a note to the rest after; who has one can't be picked again
-    if ((await r.textContent('#thanksSend')).trim() !== 'Send to 1 friend') errors.push(`${occasion}: thank-you: the first Send says "${(await r.textContent('#thanksSend')).trim()}"`);
-    await r.click('#thanksSend');
-    await r.waitForSelector('.bottom-sheet', { state: 'detached' });
     if (/sent/i.test(await r.textContent('text=Thank everyone'))) errors.push(`${occasion}: thank-you: the button says sent after one of ${nFriends}`);
+    // closed and opened again: the one who has theirs still can't be picked
+    await r.click('.bottom-sheet .sheet-close');
+    await r.waitForTimeout(500);
     await r.click('text=Thank everyone');
     await r.waitForSelector('.bottom-sheet .thanks-friend.sent');
-    if (await r.$('.bottom-sheet button.thanks-friend.sent')) errors.push(`${occasion}: thank-you: a friend who has one can still be picked`);
-    if (await r.$$eval('.bottom-sheet .thanks-friend.on', (els) => els.length) !== nFriends - 1) errors.push(`${occasion}: thank-you: the friends without one are not ticked in round two`);
+    if (await r.$('.bottom-sheet button.thanks-friend.sent')) errors.push(`${occasion}: thank-you: after closing, a friend who has one can be picked again`);
     await shot(r, P('17a-thanks-round-two'));
     await r.click('#thanksWrite');
-    await r.click('#thanksSaveNote');
-    await r.waitForSelector(`.bottom-sheet .thanks-friend.done >> nth=${nFriends - 2}`);
-    await shot(r, P('17a-thanks-list-done'));
+    if (!/^Send to /.test((await r.textContent('#thanksSendNote')).trim())) errors.push(`${occasion}: thank-you: the note's button says "${(await r.textContent('#thanksSendNote')).trim()}"`);
+    await r.click('#thanksSendNote');
     // the server sends each friend once, whatever the page asks
+    await r.waitForSelector('text=Thank-you sent');
     const req = r.context().request; // not from the page: a 409 there would be a console error
     const key = (await (await req.get(`${BASE}/api/reveal?slug=${slug}&k=${k}&pin=${pin}`)).json()).friends.find((f) => f.sent)?.key;
     const again = (await req.post(`${BASE}/api/reveal`, { data: { slug, k, pin, notes: { [key]: 'again' }, to: [key] } })).status();
     if (again !== 409) errors.push(`${occasion}: thank-you: sending to a friend who has one answered ${again}, not 409`);
   }
-  await r.click('#thanksSend');
   await r.waitForSelector('text=Thank-you sent');
+  // no Save video and no Share on the keepsake (2026-12-09)
+  if (await r.$('text=Save video') || await r.$('#bottom >> text=Share')) errors.push(`${occasion}: the keepsake still has Save video or Share`);
   if (await r.$('.names .more')) {
     await r.click('.names .more');
     await shot(r, P('17b-keepsake-all'), true);

@@ -436,6 +436,23 @@ check(r.status === 200, `push-on: ${r.status} ${r.text}`);
 r = await post('/api/account', { action: 'push-off', endpoint: sub.endpoint }, pushy.cookie);
 check(r.status === 200, `push-off: ${r.status} ${r.text}`);
 
+// ---------- opening a gift makes its maker and the one who opened it friends (2026-12-09), never across a block ----------
+const maker = await account(`maker${stamp}`, 'Mira');
+const opener = await account(`opener${stamp}`, 'Okta');
+const shy = await account(`shy${stamp}`, 'Sinta');
+const openGift = async (who) => {
+  const g = (await call('/api/gifts', { method: 'POST', cookie: maker.cookie, body: { recipient: 'Okta', organizer: 'Mira', occasion: 'birthday', verifyPin: '2468', cake: { family: 'cake', shape: 'classic' } } })).body;
+  const ok = (await call(`/api/manage?slug=${g.slug}&key=${g.manageKey}`)).body.openKey;
+  return call(`/api/reveal?slug=${g.slug}&k=${ok}&pin=2468`, { cookie: who.cookie });
+};
+check(!usernamesOf((await me(maker)).friends).includes(opener.user.username), 'the opener is not a friend before');
+r = await openGift(opener);
+check(r.status === 200 && !('openedBy' in (r.body.gift || {})), `the gift opens, and openedBy stays on the server: ${r.status}`);
+check(usernamesOf((await me(maker)).friends).includes(opener.user.username) && usernamesOf((await me(opener)).friends).includes(maker.user.username), 'after opening, the maker and the opener are friends both ways');
+check((await post('/api/account', { action: 'block', username: maker.user.username }, shy.cookie)).status === 200, 'block the maker');
+r = await openGift(shy);
+check(r.status === 200 && !usernamesOf((await me(maker)).friends).includes(shy.user.username), 'someone who blocked the maker opens the gift but does not become a friend');
+
 // logged out: no friends or inbox
 const anon = await call('/api/account?friends=1&inbox=1');
 check(anon.body?.user === null && !('friends' in anon.body) && !('inbox' in anon.body), 'logged out: nothing about friends');

@@ -112,18 +112,17 @@ check(await opened(), 'the gift does not open from the card');
 await p.reload();
 check(await opened(), 'after a reload the gift asks for the PIN again');
 
-// ---------- someone invited by typing is a friend: a chip under Send too, without a reload ----------
-const citra = await account('citra.ui', 'Citra');
+// ---------- no typing a username or Gmail on the gift's page (2026-12-09): friends are chips, in Invite and in Send ----------
 p = sari.page;
 await p.goto(`${BASE}/m/${gift.slug}?k=${gift.manageKey}`);
 await p.waitForSelector('#inviteAct');
 await p.click('#inviteAct');
-await p.waitForSelector('#inviteWho input');
-await p.fill('#inviteWho input', '@' + citra.user.username);
-await p.keyboard.press('Enter');
-const chipIn = (box) => p.waitForSelector(`${box} .friend-chip[title="@${citra.user.username}"]`, { state: 'attached', timeout: 5000 }).then(() => true, () => false);
-check(await chipIn('#inviteChips'), 'the typed invite gets no chip in Invite');
-check(await chipIn('#sendChips'), 'the person just invited has no chip in the Send sheet');
+await p.waitForSelector('#inviteChips .friend-chip', { state: 'attached', timeout: 5000 }).catch(() => check(false, 'the Invite sheet shows no friend chips'));
+check(!(await p.$('#inviteWho, #sendWho, .bottom-sheet input')), 'a typed username / Gmail box is still in the Invite sheet');
+check(await p.isVisible('#inviteToSend'), 'the Invite sheet does not end with Send');
+// Budi (a friend since the top of this test) has a chip under Send
+const budiChip = await p.waitForSelector(`#sendChips .friend-chip[title="@${budi.user.username}"]`, { state: 'attached', timeout: 5000 }).then(() => true, () => false);
+check(budiChip, 'a friend has no chip under Send');
 await browser.close();
 console.log('ERRORS', errors.length ? '\n' + errors.join('\n') : 'none');
 process.exit(errors.length ? 1 : 0);

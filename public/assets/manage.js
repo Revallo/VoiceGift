@@ -1,10 +1,10 @@
 import { $, $$, h, api, icon, showScreen, slugFromPath, fmtAgo, copyText, colorFor, initials, toast, openSheet, closeSheet } from './common.js';
-import { applyTheme, itemCap } from './themes.js';
+import { applyTheme } from './themes.js';
 import { flow, giftScene } from './flow.js';
 import { clock } from './recorder.js';
 import { friendUrl, recipientUrl, shareRow, linkbox } from './share.js';
 import { me } from './auth.js';
-import { loadFriends, friendChips, whoBox, waitingChip } from './friends.js';
+import { loadFriends, friendChips, waitingChip } from './friends.js';
 
 $$('[data-logo]').forEach((el) => (el.innerHTML = icon.gift(14)));
 $$('[data-icon]').forEach((el) => (el.innerHTML = icon[el.dataset.icon]()));
@@ -23,11 +23,6 @@ let scene = null; // the gift's drawing
 // "Record yours" leaves the page once the organizer has a voice (load() below), so it is kept here: looked up again,
 // the next load() (Refresh, a deleted voice, a new PIN) found nothing and stopped with an error (fixed 2026-12-05)
 const recordAct = $('#recordAct');
-// now, 5m, 3h, 2d, then the date
-const shortAgo = (iso) => {
-  const s = (Date.now() - Date.parse(iso)) / 1000;
-  return s < 60 ? 'Now' : s < 3600 ? `${Math.round(s / 60)}m` : s < 86400 ? `${Math.round(s / 3600)}h` : s < 7 * 86400 ? `${Math.round(s / 86400)}d` : new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-};
 let reloadOnClose = false; // the steps change once the sheet is closed
 
 async function load() {
@@ -82,17 +77,12 @@ async function load() {
   b.onclick = () => copyText(friend);
   $('#waBtn').replaceWith(Object.assign(shareRow(t.waFriends(name), friend), { id: 'waBtn' }));
 
-  // 2. the numbers: voices (of how many fit on the gift), how long altogether, the latest
-  const cap = itemCap(gift);
+  // 2. the numbers (2026-12-09, asked by Revallo): how many voices (no "of 12": any number fits, the ones past the
+  // gift's items become stars) and how long they are all together. "Last voice" is gone.
   const n = sentMsgs.length;
   const total = sentMsgs.reduce((s, m) => s + (Number(m.durationSec) || 0), 0);
-  const last = sentMsgs.map((m) => m.createdAt).sort().pop();
-  const stat = (value, label, extra) => h('div', { class: 'stat' }, h('b', { class: 't-num' }, value), h('span', {}, label), extra || null);
-  $('#stats').replaceChildren(
-    stat(n > cap ? `${cap}+${n - cap}` : `${n}/${cap}`, n > cap ? `${t.items} + stars` : t.items,
-      h('i', { class: 'stat-bar' }, h('i', { style: { width: `${Math.min(100, (n / cap) * 100)}%` } }))),
-    stat(clock(total), 'Length'),
-    stat(last ? shortAgo(last) : '–', 'Last voice'));
+  const stat = (value, label) => h('div', { class: 'stat' }, h('b', { class: 't-num' }, value), h('span', {}, label));
+  $('#stats').replaceChildren(stat(String(n), n === 1 ? 'Voice' : 'Voices'), stat(clock(total), 'Total length'));
 
   // who recorded (names only: what they said is for the recipient), newest first
   const list = $('#list');
@@ -116,8 +106,7 @@ async function load() {
   acts.replaceChildren(primary, ...others);
   // the main button says who it goes to; as a side button a single word is enough
   $('#sendActLabel').textContent = primary.id !== 'sendAct' ? 'Send' : status.sentAt ? `Send ${name} again` : `Send to ${name}`;
-  // the Invite sheet goes on to Send once there is a voice (it was a dead end: close it, then find Send)
-  $('#inviteToSend').hidden = !n;
+  // the Invite sheet ends with Send (it was a dead end: close it, then find Send)
   $('#inviteToSendLabel').textContent = status.sentAt ? `Send ${name} again` : `Send to ${name}`;
 
   // Demo messages: the server says how many there are; "more" brings back ones deleted one by one.
@@ -147,7 +136,7 @@ PIN: ${pin}`;
     api('/api/manage', { method: 'POST', json: { slug, key, action: 'mark-sent' } }).then(() => { reloadOnClose = true; }).catch(() => {});
   };
   $('#sendCopy').onclick = () => { copyText(url, 'Link copied'); markSent(); };
-  const apps = shareRow(words, url, { only: ['whatsapp', 'line', 'instagram'], compact: true });
+  const apps = shareRow(words, url, { only: ['whatsapp', 'messenger', 'instagram', 'line'], compact: true });
   apps.addEventListener('click', (ev) => { if (ev.target.closest('a, button')) markSent(); });
   $('#sendApps').replaceChildren(apps);
   drawInApp(name, status, n, data);
@@ -160,9 +149,11 @@ PIN: ${pin}`;
 // account, by @username or Gmail. Both land on that person's home ("For you"); a Gmail with no account yet waits for
 // their first login. Only for a logged-in organizer: a dashboard opened with the key alone keeps the links.
 const post = (json) => api('/api/manage', { method: 'POST', json: { slug, key, ...json } });
+// No typing a username or Gmail here since 2026-12-09 (asked by Revallo): only the friends' chips. Friends come by
+// themselves: someone invited, someone who recorded on your gift, the person you gave a gift to (lib/social.js connect()).
 async function drawInApp(name, status, voices, data) {
   const user = await me();
-  $('#inviteApp').hidden = $('#sendApp').hidden = !user;
+  $('#inviteApp').hidden = $('#sendApp').hidden = true;
   if (!user) return;
   const friends = await loadFriends().catch(() => []);
 
@@ -202,10 +193,7 @@ async function drawInApp(name, status, voices, data) {
   }
   drawWaiting();
   $('#inviteChips').replaceChildren(inviteChips);
-  $('#inviteWho').replaceChildren(whoBox({ label: 'Invite', onSubmit: async (who) => {
-    const p = await invite(who);
-    if (p) inviteChips.addPerson(p, true);
-  } }));
+  $('#inviteApp').hidden = !people.length && !waiting.size; // nobody to tap yet: the link above is the way
 
   // send: the gift goes to one account (or waits for a Gmail's first login). Asked first: they can open it straight away.
   const showSent = (s) => {
@@ -235,7 +223,7 @@ async function drawInApp(name, status, voices, data) {
   };
   showSent(status.sentTo);
   drawSendChips();
-  $('#sendWho').replaceChildren(whoBox({ label: 'Send', onSubmit: async (who) => Boolean(await send(who, who)) })); // false (they said Cancel) keeps what was typed
+  $('#sendApp').hidden = !friends.length && !status.sentTo;
 }
 
 // "To their account" stays folded until asked for

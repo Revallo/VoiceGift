@@ -727,7 +727,7 @@ h3 {
 .share-ico { width: 38px; height: 38px; border-radius: 13px; display: grid; place-items: center; color: #fff; }
 .share-ico svg { width: 19px; height: 19px; }
 .whatsapp .share-ico { background: #25D366; }
-.facebook .share-ico { background: #1877F2; }
+.messenger .share-ico { background: #0084FF; }
 .instagram .share-ico { background: radial-gradient(circle at 30% 110%, #FFDB6E 0%, #FF7A3D 30%, #E1306C 58%, #833AB4 100%); }
 .line .share-ico { background: #06C755; }
 .more .share-ico { background: var(--emerald); }

@@ -1,7 +1,7 @@
 // What's yours, drawn into a list: the gifts you made (with Delete) and the thank-you notes you got.
 // Home shows both as sections of its one page; the profile reads the counts.
 import { h, api, icon, fmtAgo, initials } from './common.js';
-import { createScene, itemCap, firstName } from './themes.js';
+import { createScene, firstName } from './themes.js';
 import { noteCard } from './thanksnote.js';
 
 // The gifts you made (home, 2026-12-04): a card each with the gift itself (drawn when it comes near the screen),
@@ -19,14 +19,12 @@ const stageOf = (g) => (g.thanked ? 3 : g.opened ? 2 : g.sent ? 1 : 0);
 function giftCard(g) {
   const mini = h('div', { class: 'mini', inert: true });
   const n = g.count || 0;
-  const cap = itemCap(g);
   const at = stageOf(g);
-  const bar = h('i', { class: 'mine-bar' }, h('i'));
-  bar.firstChild.style.width = `${Math.min(100, Math.round((n / cap) * 100))}%`;
-  const card = h('a', { class: 'mine-card row', href: `/m/${g.slug}?k=${g.key}`, 'aria-label': `Open the gift for ${g.recipient}: ${STAGES[at]}, ${n} of ${cap} voices` },
+  const voices = `${n} ${n === 1 ? 'voice' : 'voices'}`; // no "of 12" (2026-12-09): a gift takes any number of voices
+  const card = h('a', { class: 'mine-card row', href: `/m/${g.slug}?k=${g.key}`, 'aria-label': `Open the gift for ${g.recipient}: ${STAGES[at]}, ${voices}` },
     h('span', { class: 'mine-thumb' }, mini),
     h('div', { class: 'mine-text' }, h('b', {}, `For ${g.recipient}`),
-      h('span', { class: 'mine-meter' }, bar, h('small', {}, n > cap ? `${n} voices` : `${n} of ${cap} voices`))),
+      h('span', { class: 'mine-meter' }, h('small', {}, voices))),
     h('span', { class: 'mine-stage', 'data-at': at },
       h('span', { class: 'mine-dots', 'aria-hidden': 'true' }, ...STAGES.map((_, i) => h('i', { class: i <= at ? 'on' : '' }))),
       h('b', {}, STAGES[at])));

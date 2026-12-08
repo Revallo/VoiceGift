@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import net from 'node:net';
 
 for (const k of ['RESEND_API_KEY', 'MAIL_FROM', 'GMAIL_USER', 'GMAIL_APP_PASSWORD', 'SMTP_HOST', 'SMTP_PORT', 'PUBLIC_URL', 'VERCEL_PROJECT_PRODUCTION_URL']) delete process.env[k];
-const { mailReady, sendMail, siteOrigin, inviteMail, giftMail, buildMessage } = await import('../lib/mail.js');
+const { mailReady, sendMail, siteOrigin, inviteMail, giftMail, thanksMail, buildMessage } = await import('../lib/mail.js');
 
 const errors = [];
 async function test(name, fn) {
@@ -89,6 +89,11 @@ await test('the emails: names in any language, escaped, no header injection, no 
   const g = giftMail({ from: 'Revallo', url: 'https://vg.example/login' });
   assert.equal(g.subject, 'Revallo sent you a Voice Gift');
   assert.ok(!/k=|pin|PIN/.test(g.text + g.html), 'no key or PIN');
+  const tv = thanksMail({ from: 'Dimas', voice: true, url: 'https://vg.example/' });
+  assert.equal(tv.subject, 'Dimas thanked you');
+  assert.ok(tv.text.includes('Hear it: https://vg.example/') && tv.html.includes('recorded a thank-you'));
+  const tn = thanksMail({ from: 'Dimas', voice: false, url: 'https://vg.example/' });
+  assert.ok(tn.text.includes('Read it: https://vg.example/') && tn.text.includes('wrote you a thank-you'));
   const raw = buildMessage({ from: 'vg@gmail.com', to: 'budi@gmail.com', subject: 'Untuk 陈 🎂', text: 'hi', html: '<p>hi</p>' });
   assert.match(raw, /^Subject: =\?UTF-8\?B\?[A-Za-z0-9+/=]+\?=$/m);
   assert.equal(raw.match(/^Subject: =\?UTF-8\?B\?(.+)\?=$/m)[1] && unb64(raw.match(/^Subject: =\?UTF-8\?B\?(.+)\?=$/m)[1]), 'Untuk 陈 🎂');

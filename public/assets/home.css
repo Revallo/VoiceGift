@@ -236,9 +236,6 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 .mine-text b { display: block; font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 15px; line-height: 1.05; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mine-text small { color: var(--mute); font-size: 12px; font-weight: 500; white-space: nowrap; }
 .mine-meter { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
-.mine-bar { flex: 0 0 clamp(56px, 30%, 120px); height: 4px; border-radius: 4px; background: var(--ink-3); overflow: hidden; }
-.mine-card:hover .mine-bar { background: var(--ring); }
-.mine-bar > i { display: block; height: 100%; border-radius: 4px; background: var(--orange); }
 /* Where it stands: four dots, the steps done in orange, the one it is on a little bigger, then the word. No pill. */
 .mine-stage { display: flex; align-items: center; gap: var(--s3); }
 .mine-dots { display: flex; align-items: center; gap: 5px; }

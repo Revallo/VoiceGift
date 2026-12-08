@@ -20,9 +20,14 @@ if (arrive.open || arrive.added) history.replaceState(null, '', `${location.path
 
 let current = null; // { gift, openKey }
 let scene = null; // the gift's drawing
-// "Record yours" leaves the page once the organizer has a voice (load() below), so it is kept here: looked up again,
-// the next load() (Refresh, a deleted voice, a new PIN) found nothing and stopped with an error (fixed 2026-12-05)
-const recordAct = $('#recordAct');
+// Straight from "Create gift" (flow.js) the page before this one is "Gift ready": the arrow goes back there, like the
+// phone's back (2026-12-09, asked by Revallo: to record their own voice, the organizer goes back; there is no
+// "Record yours" here any more). Opened any other way, the arrow goes to the home's gifts.
+if (flow.on) $('.top-bar a.icon-btn[data-icon="back"]')?.addEventListener('click', (e) => { e.preventDefault(); history.back(); });
+// That "Gift ready" step was made in the same document as this page (flow.js pushState). Reloaded, this page keeps it
+// as a step of its own: Back then changes only the address, so the page at that address is loaded here.
+// (Inside the flow, create.js does it.)
+window.addEventListener('popstate', () => { if (!flow.on && !location.pathname.startsWith('/m/')) location.reload(); });
 let reloadOnClose = false; // the steps change once the sheet is closed
 
 async function load() {
@@ -68,9 +73,6 @@ async function load() {
   const friend = friendUrl(gift);
   $('#inviteLead').textContent = `Share it with ${friends}. ${name} won’t see it.`;
   $('#friendLink').textContent = friend.replace(/^https?:\/\//, '');
-  recordAct.href = new URL(friend).pathname; // the friends' page: the organizer records like everyone else
-  // …and its back button comes back here, not to home (record.js reads it; the key stays in this tab only)
-  recordAct.onclick = () => sessionStorage.setItem(`vg-back:${slug}`, location.pathname + location.search);
   const b = $('#copyFriend');
   b.innerHTML = icon.copy(14);
   b.append(h('span', {}, 'Copy'));
@@ -98,16 +100,14 @@ async function load() {
       h('button', { type: 'button', class: 'del', 'aria-label': `Delete ${m.sender}'s voice`, html: icon.trashLine(18), onclick: () => remove(m) })));
   });
 
-  // what to do next: invite first; once there are voices, sending is the main thing. Record yours until you have.
+  // what to do next: invite first; once there are voices, sending is the main thing. Invite only invites and Send only
+  // sends (2026-12-09: no Send inside Invite, no Record yours here)
   const acts = $('#actions');
   const primary = n ? $('#sendAct') : $('#inviteAct');
-  for (const b of [recordAct, $('#inviteAct'), $('#sendAct')]) b.classList.toggle('ghost', b !== primary);
-  const others = [$('#inviteAct'), recordAct, $('#sendAct')].filter((b) => b !== primary && !(data.mine && b.id === 'recordAct'));
-  acts.replaceChildren(primary, ...others);
+  for (const b of [$('#inviteAct'), $('#sendAct')]) b.classList.toggle('ghost', b !== primary);
+  acts.replaceChildren(primary, primary.id === 'sendAct' ? $('#inviteAct') : $('#sendAct'));
   // the main button says who it goes to; as a side button a single word is enough
   $('#sendActLabel').textContent = primary.id !== 'sendAct' ? 'Send' : status.sentAt ? `Send ${name} again` : `Send to ${name}`;
-  // the Invite sheet ends with Send (it was a dead end: close it, then find Send)
-  $('#inviteToSendLabel').textContent = status.sentAt ? `Send ${name} again` : `Send to ${name}`;
 
   // Demo messages: the server says how many there are; "more" brings back ones deleted one by one.
   const demos = messages.filter((m) => m.demo).length;
@@ -299,9 +299,7 @@ function sheetFor(panel, title) {
   } });
 }
 $('#inviteAct').addEventListener('click', () => sheetFor($('#invitePanel'), 'Invite'));
-const openSend = () => sheetFor($('#sendPanel'), `Send to ${current.name}`);
-$('#sendAct').addEventListener('click', openSend);
-$('#inviteToSend').addEventListener('click', openSend); // a sheet over a sheet: the Invite one closes properly
+$('#sendAct').addEventListener('click', () => sheetFor($('#sendPanel'), `Send to ${current.name}`));
 $('#deleteGift').addEventListener('click', async () => {
   if (!confirm("Delete this whole gift, with every message and recording? This can't be undone.")) return;
   try {

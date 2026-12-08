@@ -38,7 +38,7 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
   <section data-screen="main" hidden>
     <!-- The gift's dashboard (2026-12-04): where it stands, the numbers, what to do next and who recorded in the panel;
          the gift in its slot (2026-12-05, .flow-gift in look.css: under the bar on a phone, the right column from 900 px,
-         the same place as on /new and /g/). Invite and Send open a sheet; Record yours goes to the friends' page and back. -->
+         the same place as on /new and /g/). Invite and Send open a sheet (no Record yours since 2026-12-09: Back to "Gift ready"). -->
     <header class="top-bar bar-two">
       <a class="icon-btn" href="/#gifts" aria-label="Back to your gifts" data-icon="back"></a>
       <span class="top-pill" id="occasionPill">Your gift</span>
@@ -61,7 +61,6 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
         <ol class="steps" id="steps" aria-label="Where the gift is"></ol>
         <div class="stats" id="stats"></div>
         <div class="board-actions" id="actions">
-          <a class="btn" id="recordAct" href="#"><i data-icon="mic"></i><span>Record yours</span></a>
           <button type="button" class="btn" id="inviteAct"><i data-icon="send"></i><span>Invite</span></button>
           <button type="button" class="btn" id="sendAct"><i data-icon="gift"></i><span id="sendActLabel">Send</span></button>
         </div>
@@ -87,8 +86,6 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
           <div id="inviteChips"></div>
           <p class="in-app-note">It shows on their Voice Gift home.</p>
         </div>
-        <!-- straight on to Send (the link + PIN), without closing this first (2026-12-08; always shown since 2026-12-09) -->
-        <button type="button" class="btn ghost invite-to-send" id="inviteToSend"><i data-icon="gift"></i><span id="inviteToSendLabel">Send</span></button>
       </div>
 
       <!-- Send (redesigned 2026-12-05): the link and the PIN as one ticket, one main button, the apps as icons,

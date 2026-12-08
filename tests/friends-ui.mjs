@@ -119,7 +119,7 @@ await p.waitForSelector('#inviteAct');
 await p.click('#inviteAct');
 await p.waitForSelector('#inviteChips .friend-chip', { state: 'attached', timeout: 5000 }).catch(() => check(false, 'the Invite sheet shows no friend chips'));
 check(!(await p.$('#inviteWho, #sendWho, .bottom-sheet input')), 'a typed username / Gmail box is still in the Invite sheet');
-check(await p.isVisible('#inviteToSend'), 'the Invite sheet does not end with Send');
+check(!(await p.$('#inviteToSend')), 'the Invite sheet still has a Send in it');
 // Budi (a friend since the top of this test) has a chip under Send
 const budiChip = await p.waitForSelector(`#sendChips .friend-chip[title="@${budi.user.username}"]`, { state: 'attached', timeout: 5000 }).then(() => true, () => false);
 check(budiChip, 'a friend has no chip under Send');

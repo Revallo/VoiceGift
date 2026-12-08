@@ -59,7 +59,13 @@ window.addEventListener('popstate', (e) => {
   // into an old step of it (Customize, opened before Create) steps straight back to the gift. Never a reload here:
   // loading /new afresh and then going Back left an empty Make a gift under the gift's address, where Create made
   // a second gift. Any other step (a closed sheet's, on the gift's page) is not this page's to handle.
-  if (flow.on) { if (location.pathname === '/new') history.back(); return; }
+  // Back from the gift's page to "Gift ready" (2026-12-09): this document shows the gift's page, so that page is
+  // loaded the plain way.
+  if (flow.on) {
+    if (location.pathname === '/new') history.back();
+    else if (flow.url && location.pathname !== new URL(flow.url, location.href).pathname) location.reload();
+    return;
+  }
   stopPreview();
   const to = e.state?.screen || 'who';
   showScreen(to);
@@ -673,15 +679,17 @@ async function saveGift() {
   }
 }
 
-// ---------- the gift is made: your voice first, or skip to inviting ----------
+// ---------- the gift is made: your voice first, or skip ----------
 // One page for that (2026-12-05): the friends' page opens as "Gift ready", with the mic that records in place and
-// "Skip, invite friends" (record.js reads vg-new). It takes this page's place in the history (replaceState, or
-// location.replace when the hand-over fails), so Back or a reload never makes a second gift.
+// "Skip" (record.js reads vg-new, and vg-ready: it stays "Gift ready" for this tab, also when Back comes to it from
+// the gift's page). It takes this page's place in the history (replaceState, or location.replace when the hand-over
+// fails), so Back or a reload never makes a second gift.
 function showReady(body) {
   const { slug, manageKey } = state.created;
   const next = `/m/${slug}?k=${manageKey}`; // the gift's page (no sheet open, 2026-12-09): after the voice, or on Skip
   try {
     sessionStorage.setItem(`vg-back:${slug}`, next);
+    sessionStorage.setItem(`vg-ready:${slug}`, '1');
     // what that page needs to draw at once, without asking the server for the gift we just made
     sessionStorage.setItem(`vg-new:${slug}`, JSON.stringify({ recipient: body.recipient, organizer: body.organizer, occasion: body.occasion, customTitle: body.customTitle, cake: body.cake }));
   } catch {
@@ -707,7 +715,7 @@ async function handOver(body, slug) {
   await swapTo(`/g/${slug}`);
   flow.onLeave = async (url) => {
     try {
-      await swapTo(url);
+      await swapTo(url, { push: true }); // its own entry: Back comes to "Gift ready" again
       await import('/assets/manage.js');
     } catch { location.replace(url); }
   };

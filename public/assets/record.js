@@ -72,7 +72,7 @@ window.addEventListener('pagehide', dropUnsent);
 function leave(url) {
   if (left) return; // a second tap while the panel fades: the first one is already on its way
   const clean = !rec && !starting && (sentDone || (!sent && block('invite').dataset.stage === 'idle'));
-  if (!flow.onLeave || !clean || !topScene) return location.replace(url);
+  if (!flow.onLeave || !clean || !topScene) return location.assign(url); // kept in the history: Back comes here again (2026-12-09)
   stopOwn();
   stopLive();
   left = true;
@@ -163,8 +163,12 @@ async function load() {
   if (!user) return;
   // straight from "Create gift" (create.js showReady): the gift is known already, and this page is its "Gift ready".
   // The note stays until they reach the gift's page (manage.js removes it), so a reload here is still "Gift ready".
-  let fresh = null;
-  try { fresh = JSON.parse(sessionStorage.getItem(`vg-new:${slug}`) || 'null'); } catch { /* private mode */ }
+  // After that (Back from the gift's page, 2026-12-09) the gift is read from the server, and vg-ready keeps "Gift ready".
+  let fresh = null, ready = false;
+  try {
+    fresh = JSON.parse(sessionStorage.getItem(`vg-new:${slug}`) || 'null');
+    ready = Boolean(fresh) || sessionStorage.getItem(`vg-ready:${slug}`) === '1';
+  } catch { /* private mode */ }
   if (fresh) gift = { ...fresh, slug };
   else try {
     const data = await api(`/api/gift?slug=${encodeURIComponent(slug)}`);
@@ -199,7 +203,7 @@ async function load() {
     const own = $('[data-screen="done"] a.btn[href="/new"]');
     if (own) { own.href = back; own.textContent = 'Back to your gift'; }
   }
-  if (fresh && organizerBack) { // "Gift ready": the tick and the mic, or skip to inviting
+  if (ready && organizerBack) { // "Gift ready": the tick and the mic, or skip to the gift's page
     $('#invitedBy').textContent = 'Gift ready';
     $('#invitedBy').style.textTransform = '';
     $('#inviteTitle').replaceChildren('Add your ', h('em', {}, 'voice'));
@@ -210,10 +214,9 @@ async function load() {
     $('#name').closest('.pill-field').hidden = $('#name').value.trim() === user.name.trim();
     $('#skipLink').href = organizerBack;
     $('#skipFold').hidden = false;
-    // the arrow is the plain way out (the gift's page); Skip is the one that opens Invite
     $$('.top-bar a.icon-btn').forEach((a) => { a.href = organizerBack.replace('&open=invite', ''); });
-    // both replace this page (2026-12-05): the phone's back from the gift's page then never lands on "Gift ready" again
-    // (straight from Create gift no page is loaded at all: leave())
+    // both go on to the gift's page and keep this one in the history (2026-12-09, asked by Revallo): Back from there
+    // comes here, to record their own voice (straight from Create gift no page is loaded at all: leave())
     for (const a of [$('#skipLink'), ...$$('.top-bar a.icon-btn')]) a.addEventListener('click', (e) => { e.preventDefault(); leave(a.getAttribute('href')); });
   }
   block('loading').hidden = true; // the top of the one page; the blocks under it start hidden

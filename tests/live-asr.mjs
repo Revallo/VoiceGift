@@ -76,9 +76,10 @@ try {
   await post({ action: 'dev-login', email: `live.${Date.now()}@example.com`, name: 'Ayu' });
   const gift = await p.evaluate(() => fetch('/api/gifts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ recipient: 'Dimas', organizer: 'Sari', occasion: 'birthday', verifyPin: '2411', cake: { family: 'cake', shape: 'classic' } }) }).then((r) => r.json()));
   if (!gift.slug) throw new Error('no gift: ' + JSON.stringify(gift));
-  // "Record yours" from the gift's page: back goes to it
+  // the organizer on the friends' page, come from the gift's page (as after Create: vg-back): back goes to it
   await p.goto(`${BASE}/m/${gift.slug}?k=${gift.manageKey}`);
-  await p.click('#recordAct');
+  await p.evaluate((s) => sessionStorage.setItem(`vg-back:${s.slug}`, `/m/${s.slug}?k=${s.manageKey}`), gift);
+  await p.goto(`${BASE}/g/${gift.slug}`);
   await p.waitForSelector('[data-screen="invite"]:not([hidden])');
   const back = await p.getAttribute('[data-screen="invite"] .top-bar a.icon-btn', 'href');
   if (!back?.startsWith(`/m/${gift.slug}`)) errors.push(`Record yours: back goes to ${back}, not the gift's page`);
@@ -120,7 +121,7 @@ try {
   await p.waitForURL(new RegExp(`/m/${gift.slug}`), { timeout: 15000 }).catch(() => errors.push(`after adding: still on ${p.url()}, not the gift's page`));
   await p.waitForSelector('[data-screen="main"]:not([hidden])', { timeout: 15000 });
   if (got.put?.subtitle?.[0]?.text !== 'Halo, selamat ulang tahun Dimas!') errors.push(`the correction written to TWM: ${JSON.stringify(got.put)}`);
-  if (await p.$('#recordAct') && await p.isVisible('#recordAct')) errors.push('the gift page still offers "Record yours" after the organizer recorded');
+  if (await p.$('#recordAct')) errors.push('the gift page still has "Record yours" (gone since 2026-12-09)');
 
   // the recipient's thank-you (2026-12-05) records the same way: live words while speaking, TWM's words to check after
   const rctx = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['microphone'] });

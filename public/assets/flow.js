@@ -1,9 +1,10 @@
 // One gift from "Create gift" to Send (2026-12-05, asked by Revallo: the same gift stays on screen, only the panel
 // beside it changes). A new document would end the scene (its JS, its 3D canvas), so the flow stays in the document
 // /new loaded: the picked gift's live scene is lifted out of its page, the sections of the next page (the friends'
-// page as "Gift ready", then the gift's dashboard) take the old ones' place, the address follows with
-// history.replaceState (the whole flow is one history entry), and the next page's own script lands the scene in its
-// gift slot (.flow-gift in look.css: the same size and spot on all three pages).
+// page as "Gift ready", then the gift's dashboard) take the old ones' place, the address follows (/new → /g/ with
+// history.replaceState, so Back never reaches a second "Create gift"; /g/ → /m/ with pushState since 2026-12-09, so
+// Back from the gift's page goes to "Gift ready": create.js loads it the plain way then), and the next page's own
+// script lands the scene in its gift slot (.flow-gift in look.css: the same size and spot on all three pages).
 //
 // Pages call giftScene(host, gift) where they used createScene(): with no flow going on (a link, a reload, Back, a
 // friend's visit) it is createScene(). Any failure on the way (fetch, parse, import) is the caller's to catch with
@@ -14,7 +15,8 @@ export const flow = {
   on: false, // this document went past "Create gift": /new's own history handling is over (create.js)
   scene: null, // a lifted scene, waiting for the next page's giftScene()
   from: null, // where it was on screen when lifted
-  onLeave: null // (url) => goes to the gift's page inside this document (set by create.js, used by record.js leave())
+  onLeave: null, // (url) => goes to the gift's page inside this document (set by create.js, used by record.js leave())
+  url: '' // the page this document shows now (swapTo)
 };
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -103,7 +105,7 @@ export function preload() {
 // Replaces this document's sections with those of the page at `url` (all of them: its loading, error and other
 // screens too) and takes its <body> classes and its address. The old panel fades out to the left first; the new one
 // comes in when its script shows it (.flow-out / .flow-in in look.css). Then the caller imports that page's script.
-export async function swapTo(url) {
+export async function swapTo(url, { push = false } = {}) {
   const file = pageOf(url);
   if (!file) throw new Error(`flow: no page for ${url}`);
   const doc = await page(file);
@@ -117,7 +119,8 @@ export async function swapTo(url) {
   document.querySelector('.toast')?.remove();
   app.replaceChildren(...[...doc.querySelectorAll('main#app > section')].map((s) => document.importNode(s, true)));
   document.body.className = doc.body.className; // exactly that page's own, so it looks as after a reload
-  history.replaceState(null, '', url);
+  if (push) history.pushState(null, '', url); else history.replaceState(null, '', url);
+  flow.url = url;
   window.scrollTo(0, 0);
   for (const s of app.children) s.classList.add('flow-in', 'flow-kept');
   setTimeout(() => { for (const s of app.children) s.classList.remove('flow-in'); }, 1500);

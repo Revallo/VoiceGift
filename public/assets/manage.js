@@ -143,7 +143,7 @@ PIN: ${pin}`;
     status.sentAt = new Date().toISOString();
     api('/api/manage', { method: 'POST', json: { slug, key, action: 'mark-sent' } }).then(() => { reloadOnClose = true; }).catch(() => {});
   };
-  $('#sendCopy').onclick = () => { copyText(`${words}\n${url}`, 'Copied: the link and the PIN'); markSent(); };
+  $('#sendCopy').onclick = () => { copyText(url, 'Link copied'); markSent(); };
   const apps = shareRow(words, url, { only: ['whatsapp', 'line', 'instagram'], compact: true });
   apps.addEventListener('click', (ev) => { if (ev.target.closest('a, button')) markSent(); });
   $('#sendApps').replaceChildren(apps);

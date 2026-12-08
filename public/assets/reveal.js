@@ -8,7 +8,6 @@ import { ITEM_COLORS, DISH_TYPES, ENVELOPE_TYPES, KRATHONG_TYPES } from './item-
 import { startRecording, micSupported, micErrorHelp, MAX_RECORDING_SEC, clock } from './recorder.js';
 import { MOODS, moodOf, playVoice, moodShow } from './voicefx.js';
 import { liveAsr } from './live-asr.js';
-import { makeKeepsakeVideo, videoSupported } from './keepsake-video.js';
 
 addStars($('#app'), 26, 55);
 if ($('#revLogo')) $('#revLogo').innerHTML = icon.gift(16);
@@ -1167,46 +1166,131 @@ function openThanks(thankBtn) {
   } });
 }
 
-// ---------- the keepsake video (assets/keepsake-video.js): the gift played again, recorded ----------
-function exportKeepsakeVideo(saveBtn) {
-  if (!ac) return toast('Open the gift first.');
-  if (!videoSupported()) return toast('This browser can’t make a video. Try Chrome on a computer or Android.');
-  const canvas = h('canvas', { class: 'video-preview', width: '720', height: '1280' });
-  const line = h('p', { class: 'small muted center', style: { margin: '0' } }, 'Getting the gift ready…');
-  const bar = h('i');
-  const box = h('div', { class: 'stack video-make', style: { gap: '12px' } }, canvas, h('div', { class: 'rec-progress' }, bar), line);
-  stopCurrent();
-  stopMusic();
+async function exportKeepsakeVideo(saveBtn) {
+  const cv = document.createElement('canvas');
+  cv.width = 720;
+  cv.height = 900;
+  const ctx = cv.getContext('2d');
+
+  const drawFrame = (activeIdx, wordText, progressRatio) => {
+    ctx.fillStyle = '#1B1024';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+
+    // Party hero card at top
+    ctx.fillStyle = '#E0B766';
+    ctx.beginPath();
+    ctx.roundRect?.(40, 40, cv.width - 80, 140, 28) || ctx.rect(40, 40, cv.width - 80, 140);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(26,18,8,0.7)';
+    ctx.font = '600 15px -apple-system, sans-serif';
+    ctx.fillText(t.eyebrow(first).toLowerCase(), 72, 86);
+
+    ctx.fillStyle = '#1A1208';
+    ctx.font = '700 40px -apple-system, sans-serif';
+    ctx.fillText(t.greeting(first), 72, 138);
+
+    // Stage well preview card
+    ctx.fillStyle = '#2A1A35';
+    ctx.beginPath();
+    ctx.roundRect?.(40, 204, cv.width - 80, 310, 24) || ctx.rect(40, 204, cv.width - 80, 310);
+    ctx.fill();
+
+    // Draw glowing voice orbs inside stage well
+    const total = Math.min(messages.length, 16);
+    for (let i = 0; i < total; i++) {
+      const angle = (i / total) * Math.PI * 2;
+      const cx = cv.width / 2 + Math.cos(angle) * 140;
+      const cy = 360 + Math.sin(angle) * 85;
+      ctx.fillStyle = messageColor(i);
+      ctx.beginPath();
+      ctx.arc(cx, cy, i === activeIdx ? 18 : 10, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Active speaker & caption box
+    const msg = messages[activeIdx] || messages[0];
+    if (msg) {
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '700 24px -apple-system, sans-serif';
+      ctx.fillText(msg.sender, 56, 575);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.font = '400 23px -apple-system, sans-serif';
+      const words = String(wordText || msg.text || '').split(/\s+/);
+      let line = '', y = 625;
+      for (const w of words) {
+        if ((line + w).length > 38) {
+          ctx.fillText(line.trim(), 56, y);
+          line = w + ' ';
+          y += 36;
+        } else line += w + ' ';
+      }
+      if (line.trim()) ctx.fillText(line.trim(), 56, y);
+    }
+
+    // Progress bar
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillRect(56, 820, cv.width - 112, 6);
+    ctx.fillStyle = '#E0B766';
+    ctx.fillRect(56, 820, (cv.width - 112) * Math.min(1, Math.max(0, progressRatio)), 6);
+  };
+
+  if (typeof MediaRecorder === 'undefined' || !cv.captureStream || !ac) {
+    drawFrame(0, messages[0]?.text || '', 1);
+    const url = cv.toDataURL('image/png');
+    const a = h('a', { href: url, download: `voice-gift-${slug}.png` });
+    a.click();
+    toast('Saved keepsake card');
+    return;
+  }
+
   saveBtn.disabled = true;
-  const job = makeKeepsakeVideo({
-    canvas, gift, t, first, messages, color: messageColor, loadBuffer, ac,
-    onProgress: (s, total) => { line.textContent = `Making your video · ${clock(Math.round(s))} of ${clock(Math.round(total))}`; bar.style.width = `${Math.round((100 * s) / total)}%`; }
-  });
-  let finished = false;
-  openSheet({ title: 'Save video', subtitle: 'It plays once while it’s made. Keep this page open.', content: box, onClose: () => { if (!finished) job.cancel(); } });
-  job.done.then((out) => {
-    finished = true;
-    saveBtn.disabled = false;
-    if (!out) return;
-    const ext = out.type.includes('mp4') ? 'mp4' : 'webm';
-    const name = `voice-gift-${slug}.${ext}`;
-    const file = new File([out.blob], name, { type: out.type });
-    const url = URL.createObjectURL(out.blob);
-    const download = () => h('a', { href: url, download: name }).click();
-    download();
-    bar.style.width = '100%';
-    line.textContent = 'Saved to your downloads.';
-    const again = btn('Download again', { ghost: true, icon: icon.download(16), onclick: download });
-    const extra = [];
-    if (navigator.canShare?.({ files: [file] })) extra.push(btn('Share video', { icon: icon.share(16), onclick: () => navigator.share({ files: [file], title: 'My voice gift' }).catch(() => {}) }));
-    box.append(...extra, again);
+  const span = saveBtn.querySelector('span');
+  if (span) span.textContent = 'Rendering…';
+  try {
+    const dest = ac.createMediaStreamDestination();
+    const vStream = cv.captureStream(24);
+    const combined = new MediaStream([...vStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
+      ? 'video/webm;codecs=vp9,opus'
+      : MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : '';
+    const rec = new MediaRecorder(combined, mime ? { mimeType: mime } : {});
+    const chunks = [];
+    rec.ondataavailable = (e) => { if (e.data?.size) chunks.push(e.data); };
+    const stopped = new Promise((res) => (rec.onstop = res));
+    rec.start();
+
+    const clipCount = Math.min(messages.length, 4);
+    for (let i = 0; i < clipCount; i++) {
+      const buf = buffers[i] || (await loadBuffer(i).catch(() => null));
+      const v = buf ? playVoice(ac, buf, messages[i].mood, { dest }) : null;
+      const dur = v ? v.lead + Math.min(2.2, v.duration) : 1.5;
+      if (v) setTimeout(() => v.stop(), dur * 1000);
+      const steps = Math.max(6, Math.round(dur * 15));
+      for (let s = 0; s < steps; s++) {
+        drawFrame(i, messages[i].text, (i + s / steps) / clipCount);
+        await new Promise((r) => setTimeout(r, (dur * 1000) / steps));
+      }
+    }
+    rec.stop();
+    await stopped;
+    const blob = new Blob(chunks, { type: mime || 'video/webm' });
+    const url = URL.createObjectURL(blob);
+    const a = h('a', { href: url, download: `voice-gift-${slug}.webm` });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
     toast('Video saved');
-  }).catch((e) => {
-    finished = true;
+  } catch {
+    drawFrame(0, messages[0]?.text || '', 1);
+    const url = cv.toDataURL('image/png');
+    const a = h('a', { href: url, download: `voice-gift-${slug}.png` });
+    a.click();
+    toast('Saved keepsake card');
+  } finally {
     saveBtn.disabled = false;
-    line.textContent = 'The video could not be made. Please try again.';
-    console.error(e);
-  });
+    if (span) span.textContent = 'Save video';
+  }
 }
 
 // ---------- effects (confetti, caps, sky lanterns) ----------

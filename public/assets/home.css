@@ -45,6 +45,11 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 .bar-chip .chip-ava { overflow: hidden; background: var(--orange); color: var(--ink); font: 700 13px var(--body); }
 @media (max-width: 899px) { #meChip .me-name { display: none; } #meChip { padding: 0 5px; } }
 /* Add a friend (2026-12-05): an icon left of the profile; it opens a box that grows to its left */
+/* desktop / mobile view (vt.js): a plain icon button, left of Log in / the friend icon */
+.bar-view { flex: none; width: 42px; height: 42px; margin-left: auto; display: grid; place-items: center; border: 0; border-radius: var(--r-ui); background: none; color: var(--paper); cursor: pointer; transition: color 0.2s ease; }
+.bar-view:hover { color: var(--orange); }
+.bar-view:focus-visible { outline: 2.5px solid var(--orange); outline-offset: 2px; }
+.home-bar:has(.bar-friend.open) .bar-view { display: none; }
 .bar-end { display: flex; align-items: center; gap: var(--s1); min-width: 0; flex: 0 1 auto; }
 .bar-friend { display: flex; align-items: center; min-width: 0; height: 42px; border-radius: var(--r-ui); transition: background 0.25s ease, box-shadow 0.25s ease; }
 .bar-friend-box { display: flex; align-items: center; gap: 6px; width: 0; min-width: 0; overflow: hidden; opacity: 0; transition: width 0.34s cubic-bezier(0.3, 0.8, 0.2, 1), opacity 0.2s ease, padding 0.34s ease; }

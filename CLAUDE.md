@@ -11,7 +11,7 @@ the data is the side effect. This is a **prototype**: keep it simple and readabl
 **Start here:** read `AImustRead.md` (why the app exists; keep it in mind on every prompt) and `ide.md` (all ideas), and `docs/HANDOFF.md` (decisions, live URL, how we work, open ideas).
 
 ## Stack (prototype)
-- Vercel: static files in `public/`, serverless functions in `api/` (Node 22, ESM, no framework).
+- Vercel: static files in `public/`, serverless functions in `api/` (Node 22, ESM, no framework). The functions run in **Singapore** (`"regions": ["sin1"]` in `vercel.json`, 2026-12-08, asked by Revallo; before: US East `iad1`): TWM's ASR server is in Taiwan and the users are in Indonesia.
 - Storage: **Upstash Redis** (Vercel Marketplace, free: 256 MB, 500k commands/month; env `KV_REST_API_URL` + `KV_REST_API_TOKEN`),
   since 2026-11-19 when the account's Vercel Blob Hobby quota ran out (Blob code is kept as a fallback). Locally a `.data/` folder
   with the same interface (`lib/store.js`).

@@ -51,6 +51,7 @@
       "destination": "/privacy.html"
     }
   ],
+  "regions": ["sin1"],
   "functions": {
     "api/*.js": {
       "maxDuration": 60,

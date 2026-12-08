@@ -182,7 +182,7 @@ async function drawInApp(name, status, voices, data) {
     if (r.waiting?.length) {
       waiting.add(r.waiting[0]);
       drawWaiting();
-      toast('It waits for their first login');
+      toast(r.emailed?.length ? 'Email sent. It waits for their first login' : 'It waits for their first login');
       return false;
     }
     if (!r.invited?.length) throw new Error(r.failed?.[0]?.error || 'Could not invite them.');
@@ -215,14 +215,14 @@ async function drawInApp(name, status, voices, data) {
   };
   const send = async (who, label) => {
     if (!confirm(voices ? `Send this gift to ${label}? They can open it right away.` : `Nobody has recorded yet. Send the empty gift to ${label} anyway?`)) return false;
-    const { sentTo, pinChanged } = await post({ action: 'send-to', to: who });
+    const { sentTo, pinChanged, emailed } = await post({ action: 'send-to', to: who });
     status.sentAt ||= new Date().toISOString();
     status.sentTo = sentTo;
     reloadOnClose = true;
     showSent(sentTo);
     drawSendChips();
     // sent to someone else after a first person: the server made a new PIN, so the one told before no longer opens it
-    toast(sentTo.pending ? 'It waits for their first login' : pinChanged ? `Sent to ${sentTo.name}. The PIN is new.` : `Sent to ${sentTo.name}`, pinChanged ? 4200 : undefined);
+    toast(sentTo.pending ? (emailed ? 'Email sent. It waits for their first login' : 'It waits for their first login') : pinChanged ? `Sent to ${sentTo.name}. The PIN is new.` : `Sent to ${sentTo.name}`, pinChanged ? 4200 : undefined);
     // …and this sheet must show and copy the new one right away, not the PIN it was drawn with
     if (pinChanged) { reloadOnClose = false; await load(); }
     return sentTo;

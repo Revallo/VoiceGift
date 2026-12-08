@@ -171,6 +171,9 @@ Work on a feature branch and open a PR for the finished work, as described under
   / the company storage. The thank-you flow is unchanged (one voice for everyone / per friend / written).
 - Postponed (2026-11-28): **email notifications** to friends (recipient opened the gift / sent a thank-you). Planned as a seam
   `lib/email.js` like `lib/asr.js`; Resend needs a domain of our own to send to other people. Until then the rule "No email delivery" holds.
+  Update (2026-12-08): one email is built, to a Gmail with no account yet that is invited or sent a gift (`lib/mail.js`, off until
+  `GMAIL_USER` + `GMAIL_APP_PASSWORD` or `RESEND_API_KEY` + `MAIL_FROM` are set on Vercel). Gmail for trials; Resend with a domain of
+  our own for the public launch. Other emails (opened, thanked) are still not built.
 - Not yet tested on real iPhone/Android microphones.
 - Decision (2026-12-02, branch claude/hopeful-bohr-7cnr6d): **orange & black look** replaces Soft. Revallo found the Soft look and the bottom nav ugly; references Bloco (Dribbble) and suno.com; direction A picked. Orange & black on every page, an orange glow behind gifts, ink text on orange, no bottom nav, home scrolls (gifts + thank-yous on it), the friend page is one page. Design + plan in `docs/superpowers/`.
 - Decision (2026-12-03): the home hero's burst + cake become a **3D gift** (`hero-gift.js`, CSS 3D, no library): black box, orange ribbon, it opens now and then and on a tap, voices come out (visual only). Revallo picked prototype v7 (keeps the first V of light). Also fixed: Safari drew the hero ~1300 px wide (app.css's old aspect-ratio).

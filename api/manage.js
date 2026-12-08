@@ -6,12 +6,13 @@
 //                                            action "remove-demo": takes the demo voices out again
 //                                            action "mark-sent": the organizer copied / shared the recipient's link (once)
 //                                            action "invite" + to: [who, …] (logged in): friends find it on their home; a Gmail
-//                                              with no account waits for its first login
-//                                              → { ok, invited: [{ name, username, recorded }], waiting: [email], failed: [{ who, error }] }
+//                                              with no account waits for its first login (and gets one email, when mail is set up)
+//                                              → { ok, invited: [{ name, username, recorded }], waiting: [email], emailed: [email], failed: [{ who, error }] }
 //                                              (recorded: their voice is on the gift already, so no invite went;
 //                                              failed also holds yourself "That’s you." and the gift's recipient)
 //                                            action "send-to" + to: who (logged in): the recipient finds the gift (key + PIN)
-//                                              on their home → { ok, sentTo: { name, username } | { pending: true, email }, pinChanged }
+//                                              on their home → { ok, sentTo: { name, username } | { pending: true, email }, pinChanged, emailed }
+//                                              (emailed: a Gmail with no account was told by email, lib/mail.js)
 //                                              (pinChanged: it had gone to another account before, so the gift has a new PIN)
 //                                            action "remind" + to: username (logged in): the invite again, once a day
 //                                              (404 not invited, 409 already recorded, 429 reminded in the last 24 hours)
@@ -25,6 +26,7 @@ import { DEMO_COUNTS, demoCount, isDemoId, hasDemo } from '../lib/demo.js';
 import { forgetGift, currentUser, requireUser, loadUser, publicPerson, userByUsername, normUsername, canonEmail } from '../lib/accounts.js';
 import { reach, befriend, deliver, holdFor, unhold, dismissInbox, inboxItem, refresh, isBlockedBy } from '../lib/social.js';
 import { notify } from '../lib/push.js';
+import { mailReady, sendMail, siteOrigin, inviteMail, giftMail } from '../lib/mail.js';
 
 // Demo voices (lib/demo.js) are not stored: adding them is one gift.json write. Adding again brings back the ones
 // taken out one by one. Demo messages stored by older versions are cleared first, so nothing is doubled.
@@ -51,9 +53,11 @@ async function removeStoredDemos(gift) {
 // sends it again. A name that finds no one lands in `failed`; the others still go. So do yourself and the person the
 // gift was sent to (it is theirs to open, not to record for). Someone whose voice is on the gift already is ticked as
 // invited, but gets no invite on their home.
-async function invite(gift, me, to) {
+// A Gmail new on this gift gets one email (lib/mail.js, when set up); typed again, it does not.
+async function invite(gift, me, to, origin) {
   if (!Array.isArray(to) || !to.length || to.length > 20) throw new HttpError(400, 'Invite 1 to 20 people at a time.');
   const invited = [], waiting = [], failed = [], seen = new Set([me.id]); // yourself is skipped
+  const mails = []; // Gmails new on this gift: one email each, once the gift is saved
   const landed = []; // who gets a notification: sent after the gift is saved, so a slow push service holds nothing up
   let changed = false;
   gift.invited ||= [];
@@ -71,6 +75,8 @@ async function invite(gift, me, to) {
         if (email) {
           // held again on a repeat (it replaces the same item): what waited may be gone from a full file
           if (hold) await holdFor(email, inboxItem('invite', gift, me));
+          const isNew = !gift.invitedPending.some((e) => canonEmail(e) === canonEmail(email));
+          if (isNew && hold) mails.push(email); // hold: false = an account that blocked me: no email either
           if (!gift.invitedPending.includes(email)) { gift.invitedPending.push(email); changed = true; }
           waiting.push(email);
           continue;
@@ -97,8 +103,12 @@ async function invite(gift, me, to) {
   } finally {
     if (changed) await saveGift(gift); // also when a later one failed: who has the invite already keeps their tick
   }
-  await Promise.all(landed.map((id) => notify(id, { title: `${me.name} asks for your voice`, body: `A few words for ${gift.recipient}`, url: '/' })));
-  return { ok: true, invited, waiting, failed };
+  const mail = inviteMail({ from: me.name, recipient: gift.recipient, url: `${origin}/g/${gift.slug}` });
+  const [, sent] = await Promise.all([
+    Promise.all(landed.map((id) => notify(id, { title: `${me.name} asks for your voice`, body: `A few words for ${gift.recipient}`, url: '/' }))),
+    mailReady() ? Promise.all(mails.map((email) => sendMail(email, mail))) : []
+  ]);
+  return { ok: true, invited, waiting, emailed: mails.filter((_, i) => sent[i]), failed };
 }
 
 // Hands the gift to its recipient in the app: its key + PIN land on their home, what the organizer would otherwise send
@@ -107,7 +117,7 @@ async function invite(gift, me, to) {
 // person's home (a waiting copy is dropped when they log in: claimWaiting checks sentTo). That first person saw the
 // key + PIN, so the gift gets a new PIN and their account can no longer open it (gift.unsent, checked in api/reveal.js).
 // The recipient is not asked for a voice: an invite of theirs to this gift goes.
-async function sendTo(gift, me, who) {
+async function sendTo(gift, me, who, origin) {
   const was = gift.sentTo?.pending ? gift.sentTo.email : null; // a Gmail it waits for now
   const { user: other, email, hold } = await reach(me, who, { known: was ? [was] : [] });
   if (other?.id === me.id) throw new HttpError(400, 'You can’t send your own gift to yourself.');
@@ -136,7 +146,10 @@ async function sendTo(gift, me, who) {
   const item = inboxItem('gift', gift, me);
   if (other) await deliver(other.id, item, { title: 'A gift for you', body: `From ${me.name}`, url: '/' });
   else if (hold) await holdFor(email, item);
-  return { ok: true, sentTo, pinChanged: Boolean(before), ...(before && { pin: gift.verifyPin }) }; // the organizer's page shows the new PIN at once
+  // a Gmail with no account: one email, unless the gift already waited for that address (sent again = no second email)
+  const emailed = Boolean(!other && hold && mailReady() && !(was && canonEmail(was) === canonEmail(email))
+    && (await sendMail(email, giftMail({ from: me.name, url: `${origin}/login` }))));
+  return { ok: true, sentTo, pinChanged: Boolean(before), emailed, ...(before && { pin: gift.verifyPin }) }; // the organizer's page shows the new PIN at once
 }
 
 // A deleted gift waits for no one: its entries leave the files of the Gmails it waited for.
@@ -240,9 +253,9 @@ export default route({
         if (from) await refresh(gift.sentToId, inboxItem('gift', gift, from));
       }
     } else if (b.action === 'invite') {
-      return send(res, 200, await invite(gift, await requireUser(req), b.to));
+      return send(res, 200, await invite(gift, await requireUser(req), b.to, siteOrigin(req)));
     } else if (b.action === 'send-to') {
-      return send(res, 200, await sendTo(gift, await requireUser(req), b.to));
+      return send(res, 200, await sendTo(gift, await requireUser(req), b.to, siteOrigin(req)));
     } else if (b.action === 'remind') {
       return send(res, 200, await remind(gift, await requireUser(req), b.to));
     } else if (b.action === 'mark-sent') {

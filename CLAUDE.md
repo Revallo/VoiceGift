@@ -50,6 +50,7 @@ the data is the side effect. This is a **prototype**: keep it simple and readabl
 - Usernames, friends and the inbox (no browser, a few seconds): `BASE=http://localhost:3000 node tests/social.mjs` must print `ERRORS none`.
 - "Gift ready", recording in place and **one gift from Create to the gift's page** (fake mic, phone + laptop, about two minutes; it logs in three times per size, so run it alone): `BASE=http://localhost:3000 node tests/ready.mjs` must print `ERRORS none`. It checks that the document `/new` loaded is still there on `/g/` and `/m/`, that there is exactly one drawing of the gift, in its slot, and that it stands in the same box (< 2 px) on Gift ready, while recording, at the words, at the twist, on the gift's page and after a reload.
 - Web Push encryption, VAPID and the endpoint allowlist (node only, no server): `node tests/push.mjs` must print `ERRORS none`.
+- Email (node only, no network): `node tests/mail.mjs` must print `ERRORS none`.
 - End-to-end test with a fake mic: see the header of `tests/e2e.mjs`. Run it after UI changes, with `tests/look.mjs` (computed-style + layout checks: `BASE=http://localhost:3000 node tests/look.mjs`, must print `ERRORS none`);
   it must print `ERRORS none` (it also fails if the page can scroll sideways).
 
@@ -195,7 +196,15 @@ Older designed screens: `design/screens/*.jpg` (the journey still holds; the loo
   caption save (the gift's owner: "A new voice for …") and by a thank-you note. Logging out turns this browser's off (`logOut()` in `auth.js`).
   A subscription belongs to one account: `push.js` notes whose it is in localStorage `vg-push-for` (`PUSH_FOR` = the account's `createdAt`), and
   `checkPush()` in `auth.js` ends it when the server names someone else or nobody (a session that ran out, another login in the same browser).
-  Not yet: iOS (needs Add to Home Screen + a web app manifest, there is none), email.
+  Not yet: iOS (needs Add to Home Screen + a web app manifest, there is none).
+  **Email to a waiting Gmail (2026-12-08, asked by Revallo, `lib/mail.js`, no dependency):** an invite (`invite`) or a gift (`send-to`) to a Gmail
+  with no account sends that address **one email** ("Revallo asks for your voice for Dimas" → `/g/<slug>`; "Revallo sent you a Voice Gift" →
+  `/login`), only when the address is new on that gift (typed again, sent again to the same address, or blocked = no email; a blocked sender's answer
+  looks the same). The answer carries `emailed` and the toast reads "Email sent. It waits for their first login". **Off until set up:**
+  `GMAIL_USER` + `GMAIL_APP_PASSWORD` (now: a Gmail made for Voice Gift only, 2-Step Verification + an App password; SMTP over TLS to
+  smtp.gmail.com:465, ~500 a day; fine for trials, not for a public launch) or `RESEND_API_KEY` + `MAIL_FROM` (the launch: needs our own domain,
+  verified at resend.com; wins when both are set). Links go to `PUBLIC_URL`, else `VERCEL_PROJECT_PRODUCTION_URL`, else the request's host
+  (local). `sendMail()` never throws and gives up after 8 s; the address is never logged. Test: `node tests/mail.mjs` (fake SMTP, fake fetch).
   **Someone with no account yet:** invite or send to their Gmail and it waits in `pending/<sha256(canonEmail)>.json` (`holdFor()`; `canonEmail` in `lib/accounts.js`: a Gmail without dots or +tag, googlemail.com = gmail.com, used only for this path and, through `emails-canon/<sha256>.json` written at login, for finding an account typed another way; `emails/` is unchanged and a pending file hashed the old way is still claimed); the first login
   (`claimWaiting(user)`) rebuilds each item from the gift as it is then (so a changed PIN is right), makes the two friends and lands it under
   "For you". The gift's page shows the typed address as a dashed chip (`gift.invitedPending`) until then: **whole only to the gift's owner**,
@@ -326,7 +335,7 @@ generic HTTP API (TWM wins, then this, then Groq; adapt `fromProvider()` to its 
 - Insert user text with `textContent`/the `h()` helper — never `innerHTML` with user data.
 - Never return message audio/text without a logged-in account, the recipient's key **and** the gift's 4-digit PIN (`canOpen` in `lib/gifts.js`,
   enforced in `api/`, not just the UI). Being logged in alone never opens a gift, and the organizer can never open their own gift.
-  Only the speaker and the recipient can hear a voice (the friend's page said so in a line until 2026-12-05; the line is gone, the promise is not): keep that true. No email delivery.
+  Only the speaker and the recipient can hear a voice (the friend's page said so in a line until 2026-12-05; the line is gone, the promise is not): keep that true. **Email: only the one below** (`lib/mail.js`, 2026-12-08): a Gmail with no account yet that is invited or sent a gift gets one short email with a link (never a key, a PIN, a voice or words); nothing else is emailed.
   Friends know the slug (`/g/<slug>`), so the slug alone must never be enough.
   **The one open gift is the sample** (2026-12-05, home's "Hear a sample gift" → `/r/sample`): `SAMPLE_SLUG` in `lib/demo.js`, not in storage,
   its only messages are the demo recordings (TTS, no person's voice). `GET /api/reveal?slug=sample` and `GET /api/audio?slug=sample&id=demoNN`
@@ -345,7 +354,7 @@ generic HTTP API (TWM wins, then this, then Groq; adapt `fromProvider()` to its 
 - iOS: create the AudioContext inside the tap (see `recorder.js`, `reveal.js` `openGift`).
 
 ## Not built yet (designed)
-Per-gift link-preview images; email notifications and iOS push (Web Push itself is built, see Accounts).
+Per-gift link-preview images; other email notifications (opened, thanked) and iOS push (Web Push and the waiting-Gmail email are built, see Accounts).
 
 ## Later: moving to the company server
 Keep the API contract. Replace `lib/store.js` with the company storage (same 5 functions) and set

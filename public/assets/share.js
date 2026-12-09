@@ -5,7 +5,7 @@ const bare = (url) => url.replace(/^https?:\/\//, '');
 const MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 // Links we hand out always use the public address, even when this page was opened from a
 // per-deployment or preview address (those ask for a Vercel login). Locally they stay on localhost.
-const PUBLIC_ORIGIN = 'https://voicegift-one.vercel.app';
+const PUBLIC_ORIGIN = 'https://voicegift.site'; // our own domain since 2026-12-09 (voicegift-one.vercel.app still works)
 const shareOrigin = location.hostname.endsWith('.vercel.app') ? PUBLIC_ORIGIN : location.origin;
 export const friendUrl = (gift) => `${shareOrigin}/g/${gift.slug}`;
 export const recipientUrl = (gift, openKey) => `${shareOrigin}/r/${gift.slug}?k=${openKey}`;

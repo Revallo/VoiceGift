@@ -37,7 +37,7 @@ Optional environment variables (*Settings → Environment Variables*, then redep
 | `ADMIN_KEY` | Enables `GET /api/export?key=…`, a JSONL file of every message for the ML team, and `GET /api/users?key=…`, the list of accounts |
 | `ASR_URL`, `ASR_API_KEY` | Use the company's speech recognition API instead of the mock (see `lib/asr.js`) |
 | `GROQ_API_KEY` | Use Groq Whisper large-v3 for now, until the company API is ready (`ASR_URL` wins if both are set) |
-| `GOOGLE_CLIENT_ID` | **Required:** logging in is "Continue with Google" only. An OAuth *Web application* client id from Google Cloud Console, with `https://voicegift-one.vercel.app` (and `http://localhost:3000`) as authorized JavaScript origins, and the app **published** (in Testing only 100 accounts can log in) |
+| `GOOGLE_CLIENT_ID` | **Required:** logging in is "Continue with Google" only. An OAuth *Web application* client id from Google Cloud Console, with `https://voicegift.site`, `https://www.voicegift.site`, `https://voicegift-one.vercel.app` (and `http://localhost:3000`) as authorized JavaScript origins, and the app **published** (in Testing only 100 accounts can log in) |
 | `DEV_LOGIN` | `1` = a plain email + name login instead of Google, for the e2e test and local work. Ignored on Vercel |
 
 ## Good to know

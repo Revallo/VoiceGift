@@ -93,8 +93,9 @@ Work on a feature branch and open a PR for the finished work, as described under
 
 ## Deployment (done)
 - GitHub: `Revallo/VoiceGift`, branch `main`. Every push to `main` auto-deploys on Vercel (~1 min).
-- Live: **https://voicegift-one.vercel.app** (production domain — share this one, not the
-  per-deployment URLs, which require a Vercel login).
+- Live: **https://voicegift.site** (our own domain since 2026-12-09, bought at Namecheap; DNS there: `A @` + `CNAME www` to Vercel,
+  and Resend's DKIM/SPF + a DMARC `p=none` record for email). `https://voicegift-one.vercel.app` still works; share the domain, not the
+  per-deployment URLs, which require a Vercel login.
 - Storage (2026-11-19): **Upstash Redis** via Vercel Marketplace (free tier). The Vercel Blob store `voicegift` hit the account's
   Hobby limit (2,000 advanced ops/month; locked until 2026-12-19, and no new Blob store can be made while over it), which broke
   every page including login. Data in that store (test accounts/gifts) was not moved. `lib/store.js` uses Redis when

@@ -163,6 +163,8 @@ const idle = () => !rec && !starting && !sent && !$('#startBtn').hidden && !$('#
 // The Send button's words in a span, so a long name ends in "…" inside the button instead of spilling over Record again.
 const sendLabel = (text) => $('#sendBtn').replaceChildren(h('span', {}, text));
 
+let looks = []; // how the other voices' items look (their picks), in order: /api/gift
+const looksOf = () => ({ styles: looks.map((l) => l.candle), flowers: looks.map((l) => l.flower), lanterns: looks.map((l) => l.lantern), dishes: looks.map((l) => l.dish), items: looks.map((l) => l.item) });
 let mine = 0; // this account's saved voices on this gift (a reload or a later visit says so by the mic)
 let organizerBack = ''; // came from the gift's own page: done goes straight back there
 async function load() {
@@ -181,6 +183,7 @@ async function load() {
     const data = await api(`/api/gift?slug=${encodeURIComponent(slug)}`);
     gift = data.gift;
     count = data.count;
+    looks = data.looks || [];
   } catch (e) {
     $('#errorText').textContent = e.status === 404 ? 'This gift link doesn’t exist. Check the link and try again.' : e.message;
     return showScreen('error');
@@ -249,7 +252,7 @@ function stillGift() {
   host.setAttribute('aria-hidden', 'true');
   host.classList.remove('interactive');
   topScene.stage.classList.remove('interactive');
-  topScene.setCandles(count, { spots: Math.max(1, count) }); // nobody yet: the gift stands unlit
+  topScene.setCandles(count, { spots: Math.max(1, count), ...looksOf() }); // nobody yet: the gift stands unlit
   if (count) topScene.lightAll();
 }
 
@@ -678,9 +681,8 @@ function showSeenScene() {
   host.inert = false;
   host.removeAttribute('aria-hidden');
   host.classList.add('interactive');
-  const styles = [];
+  const { styles, flowers, lanterns, dishes, items } = looksOf(), names = [];
   styles[count] = candleStyle;
-  const flowers = [], lanterns = [], dishes = [], items = [], names = [];
   flowers[count] = flowerStyle; lanterns[count] = lanternStyle; dishes[count] = dishStyle; items[count] = itemStyle; names[count] = $('#name').value.trim();
   seenScene.setCandles(n, { spots: n, styles, flowers, lanterns, dishes, items, names, onTap: (i) => { if (i === count) $('#playOwn').click(); } });
   seenScene.stage.classList.add('interactive');

@@ -246,9 +246,9 @@ $('#pinRow').addEventListener('click', () => {
     saveBtn.disabled = true;
     try {
       await api('/api/manage', { method: 'POST', json: { slug, key, action: 'update-delivery', verifyPin: pin } });
-      closeSheet();
-      toast('PIN saved');
       await load();
+      sheetFor($('#sendPanel'), `Send to ${current.name}`); // back to Send, where the ticket now shows the new PIN
+      toast('PIN saved');
     } catch (e) {
       toast(e.message);
     } finally {

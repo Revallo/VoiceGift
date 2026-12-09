@@ -53,7 +53,9 @@ function go(screen) {
   showScreen(screen);
   if (screen === 'decorate') renderPeeks();
 }
-history.replaceState({ screen: 'who' }, '');
+// a reload inside Customize keeps that step (the draft below shows it again), so Back still goes to the questions
+const reloadedIn = history.state?.screen === 'decorate' && !params.get('edit') ? 'decorate' : '';
+if (!reloadedIn) history.replaceState({ screen: 'who' }, '');
 window.addEventListener('popstate', (e) => {
   // Past "Create gift" this document shows the gift's own pages (handOver) and none of this page's steps. Forward
   // into an old step of it (Customize, opened before Create) steps straight back to the gift. Never a reload here:
@@ -687,6 +689,7 @@ async function saveGift() {
 // the gift's page). It takes this page's place in the history (replaceState, or location.replace when the hand-over
 // fails), so Back or a reload never makes a second gift.
 function showReady(body) {
+  try { sessionStorage.removeItem(DRAFT); } catch { /* private mode */ }
   const { slug, manageKey } = state.created;
   const next = `/m/${slug}?k=${manageKey}`; // the gift's page (no sheet open, 2026-12-09): after the voice, or on Skip
   try {
@@ -754,6 +757,38 @@ setOccasion(state.occasion);
 // /new?edit=slug&k=key: "Edit design" on the gift's page
 const editSlug = params.get('edit');
 const editKey = params.get('k');
+
+// A reload (or the phone loading the tab again) keeps what was chosen so far: the draft is noted for the tab when the page
+// goes, and put back here. Not for an edit, not once the gift is made, and a template link (?gift= / ?occasion=) wins.
+const DRAFT = 'vg-draft:new';
+window.addEventListener('pagehide', () => {
+  if (editSlug || state.created || flow.on || !scene) return;
+  try {
+    sessionStorage.setItem(DRAFT, JSON.stringify({ occasion: state.occasion, customTitle, family: state.family, shape: state.shape, giftPicked: state.giftPicked,
+      nameTouched: state.nameTouched, recipient: $('#recipient').value, organizer: $('#organizer').value, age: state.age, local: state.local,
+      cake: { ...decor($('#cakeName').value), stickers: scene.stickers.get() } }));
+  } catch { /* private mode */ }
+});
+if (!editSlug && !params.get('gift') && !params.get('occasion')) try {
+  const d = JSON.parse(sessionStorage.getItem(DRAFT) || 'null');
+  if (d && OCCASIONS[d.occasion] && GIFT_INFO[d.family]) {
+    Object.assign(state, { family: d.family, shape: d.shape, giftPicked: Boolean(d.giftPicked) });
+    customTitle = d.customTitle || '';
+    $('#customTitle').value = customTitle;
+    setOccasion(d.occasion);
+    $('#recipient').value = d.recipient || '';
+    if (d.organizer) $('#organizer').value = d.organizer;
+    for (const k of ['flavor', 'font', 'accent', 'pattern', 'topper', 'greens', 'backdrop', 'music']) if (d.cake?.[k]) state[k] = d.cake[k];
+    if (d.local) state.local = localKey(d.local);
+    if (d.age) state.age = d.age;
+    if (!NAME_FONTS[state.font]) state.font = DEFAULT_FONT;
+    buildDecorate();
+    if (d.nameTouched && d.cake?.name) { state.nameTouched = true; $('#cakeName').value = d.cake.name; scene.setName(d.cake.name); }
+    if (Array.isArray(d.cake?.stickers)) scene.stickers.set(d.cake.stickers);
+    renderCarousel();
+    if (reloadedIn) { showScreen('decorate'); renderPeeks(); }
+  } else if (reloadedIn) history.replaceState({ screen: 'who' }, '');
+} catch { if (reloadedIn) history.replaceState({ screen: 'who' }, ''); }
 if (editSlug && editKey) {
   api(`/api/manage?slug=${encodeURIComponent(editSlug)}&key=${encodeURIComponent(editKey)}`).then(({ gift, messages }) => {
     state.created = { slug: gift.slug, manageKey: editKey };

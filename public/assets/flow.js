@@ -121,7 +121,11 @@ export async function swapTo(url, { push = false } = {}) {
   document.body.className = doc.body.className; // exactly that page's own, so it looks as after a reload
   if (push) history.pushState(null, '', url); else history.replaceState(null, '', url);
   flow.url = url;
+  // the lifted gift was measured where the page was scrolled; the page now goes to its top, so the measure goes with it
+  // (a phone, "Add to the gift" far down the page: the gift used to fall in from 480 px above the screen)
+  const dy = scrollY;
   window.scrollTo(0, 0);
+  if (flow.from && dy) flow.from = new DOMRect(flow.from.left, flow.from.top + dy, flow.from.width, flow.from.height);
   for (const s of app.children) s.classList.add('flow-in', 'flow-kept');
   setTimeout(() => { for (const s of app.children) s.classList.remove('flow-in'); }, 1500);
   // a gift is carried along: the new panel waits until giftScene() has landed it (glide), or for 1.5 s at most

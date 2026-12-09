@@ -17,7 +17,8 @@
   const framed = window.top !== window.self;
   const set = (m) => {
     try { if (m) localStorage.setItem(KEY, m); else localStorage.removeItem(KEY); } catch {}
-    try { window.top.location.reload(); } catch { location.reload(); }
+    // a fresh load, not reload(): a reload keeps the old zoom, so Desktop view on a phone showed only the page's top-left corner
+    try { window.top.location.replace(window.top.location.href); } catch { location.replace(location.href); }
   };
   const ICON = {
     phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.2h2"/>',

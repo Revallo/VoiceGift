@@ -152,7 +152,6 @@ async function load() {
     $('#verifyPinTitle').textContent = `The PIN from ${gift.organizer}`;
   }
   if ($('#verifyHelp')) $('#verifyHelp').textContent = `No PIN? Ask ${gift.organizer}.`;
-  showScreen('verify');
   // A gift sent to this account in the app (home, "For you") brings its PIN along: it is typed in for them and the gift
   // opens. The server still checks the key and the PIN, exactly as when they type it.
   let sentPin = '';
@@ -162,11 +161,12 @@ async function load() {
     const { inbox = [] } = await api('/api/account?inbox=1').catch(() => ({}));
     sentPin = inbox.find((n) => n.kind === 'gift' && n.slug === slug && n.k === openKey)?.pin || '';
   }
+  // the PIN screen is not shown for it (it used to flash for a second): the loader stays until the gift opens
   if (/^\d{4}$/.test(sentPin)) {
-    pinBoxes.forEach((b, i) => { b.value = sentPin[i]; });
-    syncPinInput();
-    return $('#verifyForm')?.requestSubmit();
+    try { verifiedAnswer = sentPin; return await unlockAndShow(sentPin); }
+    catch (e) { verifiedAnswer = ''; $('#verifyError').textContent = e.message; $('#verifyError').hidden = false; }
   }
+  showScreen('verify');
   setTimeout(() => {
     if (pinBoxes.every(b => !b.value) && !pinBoxes.includes(document.activeElement)) pinBoxes[0]?.focus();
   }, 80);

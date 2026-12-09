@@ -174,7 +174,6 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
   .how-step > div, .how-step.on > div { grid-template-rows: auto 1fr; }
   .how-step p { padding-top: 6px; }
 }
-}
 
 /* ---------- 3 · quick start: flip cards ---------- */
 .flip-row {
@@ -255,14 +254,14 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 .for-you-item .mine-card { height: 100%; box-shadow: inset 0 0 0 1.5px rgba(255, 90, 31, 0.55); }
 .mine-chip.go { background: var(--orange); color: var(--ink); }
 .for-you-item:has(.for-you-x) .mine-card { padding-right: 52px; }
-.for-you-x { position: absolute; top: 50%; right: var(--s3); margin-top: -15px; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--ink-3); color: var(--mute); cursor: pointer; }
+.for-you-x { position: absolute; top: 50%; right: var(--s3); margin-top: -15px; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: var(--r-ui); background: var(--ink-3); color: var(--mute); cursor: pointer; }
 .for-you-x:hover { color: var(--paper); }
 /* "<name> added you": a face in place of the gift (solid orange, no glow); the words may take two lines on a phone */
 .mine-face { justify-self: center; width: 40px; height: 40px; margin: 8px 0; border-radius: 50%; display: grid; place-items: center; background: var(--orange); color: var(--ink); font-weight: 700; font-size: 13px; }
 .friend-card .mine-text b { white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 420px) { .friend-card { grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: var(--s3); padding-left: var(--s3); } }
 .friend-card .mine-text small { overflow: hidden; text-overflow: ellipsis; }
-.eyebrow-link { color: var(--amber); text-decoration: underline; text-underline-offset: 3px; }
+.eyebrow-link { color: var(--amber); text-decoration: none; font-weight: 700; }
 #thanksArchive .thanks-card { border: 0; border-radius: var(--r-lg); background: var(--ink-2); }
 @media (min-width: 900px) {
   .mine-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }

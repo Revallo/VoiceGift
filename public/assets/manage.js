@@ -77,7 +77,7 @@ async function load() {
   b.innerHTML = icon.copy(14);
   b.append(h('span', {}, 'Copy'));
   b.onclick = () => copyText(friend);
-  $('#waBtn').replaceWith(Object.assign(shareRow(t.waFriends(name), friend), { id: 'waBtn' }));
+  $('#waBtn').replaceWith(Object.assign(shareRow(t.waFriends(name), friend, { only: ['whatsapp', 'messenger', 'instagram', 'line'], compact: true }), { id: 'waBtn' }));
 
   // 2. the numbers (2026-12-09, asked by Revallo): how many voices (no "of 12": any number fits, the ones past the
   // gift's items become stars) and how long they are all together. "Last voice" is gone.

@@ -102,7 +102,7 @@ export const inAppBrowser = () => IN_APP.test(navigator.userAgent);
 let gsi;
 function loadGoogle() {
   gsi ||= new Promise((resolve, reject) => {
-    const s = h('script', { src: 'https://accounts.google.com/gsi/client', async: true });
+    const s = h('script', { src: 'https://accounts.google.com/gsi/client?hl=en', async: true });
     const fail = () => { gsi = null; s.remove(); reject(new Error('Google didn’t load')); };
     s.onload = () => { if (window.google?.accounts?.id) resolve(window.google.accounts.id); else fail(); };
     s.onerror = fail;
@@ -165,7 +165,7 @@ export function loginBox({ onDone }) {
             googleReady = googleClientId;
           }
           // a light button on the paper pill (look.css #googleBtn), as wide as the pill inside its 6px rim
-          id.renderButton(btn, { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', logo_alignment: 'center', locale: 'en', width: Math.max(200, Math.min(400, (btn.clientWidth || 332) - 12)) });
+          id.renderButton(btn, { theme: 'outline', size: 'large', shape: 'rectangular', text: 'continue_with', logo_alignment: 'center', locale: 'en', width: Math.max(200, Math.min(400, (btn.clientWidth || 332) - 12)) });
         } catch {
           fail('Google didn’t load. Check your connection and try again.');
           note.hidden = true;

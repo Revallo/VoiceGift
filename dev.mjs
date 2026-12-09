@@ -44,8 +44,9 @@ const server = http.createServer(async (req, res) => {
     res.end(data);
   } catch (e) {
     if (e.code === 'ENOENT' || e.code === 'ERR_MODULE_NOT_FOUND') {
-      res.writeHead(404, { 'Content-Type': 'text/plain' });
-      return res.end('Not found');
+      // like Vercel: our own 404 page
+      res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end(await fs.readFile(path.join(ROOT, 'public', '404.html')).catch(() => 'Not found'));
     }
     console.error(e);
     res.writeHead(500, { 'Content-Type': 'text/plain' });

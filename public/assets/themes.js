@@ -342,7 +342,7 @@ const GIFTS = {
     idleTitle: 'Tap a candle to hear who lit it',
     allHeard: 'You heard everyone. Now make a wish.',
     finaleBtn: 'Blow out the candles', finaleTitle: 'Make a wish…',
-    finaleSub: () => 'Then blow into your phone. The candles go out.',
+    finaleSub: () => 'Then press and hold. The candles go out.',
     cutTitle: 'The first slice is yours',
     cutSub: (n) => `Cut from a cake with ${count(n, 'wish', 'wishes')} in it.`
   }),

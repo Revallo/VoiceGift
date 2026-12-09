@@ -470,7 +470,7 @@ function showWords() {
   ta.classList.remove('landed');
   block('caption').dataset.words = 'writing';
   $('#seenLabel').textContent = `How ${first} will see it`;
-  $('#seenHint').textContent = `Tap your ${t.item} to hear your wish.`;
+  $('#seenHint').textContent = `Tap your ${count >= itemCap(gift) ? 'star' : t.item} to hear your wish.`;
   if (seenScene) stillGift(); // their item comes with the twist, after the words are checked
   $('#seenAvatar').textContent = initials(pending.name);
   $('#seenAvatar').style.background = itemColor();
@@ -981,16 +981,17 @@ async function showDone() {
   let n = count + 1;
   // the count may be up to 30 s old (/api/gift is cached), so never show fewer than before plus this one
   try { n = Math.max(n, (await api(`/api/gift?slug=${encodeURIComponent(slug)}`)).count); } catch {}
-  $('#doneTitle').textContent = t.doneTitle; // no scene of its own: the live one above shows their item, circled
+  const full = count >= itemCap(gift); // a full gift: their voice is a little star, not a candle
+  $('#doneTitle').textContent = full ? 'Your star is by the gift' : t.doneTitle; // no scene of its own: the live one above shows their item, circled
   seenScene?.mark(count);
-  $('#doneCount').textContent = t.doneCount(n);
+  $('#doneCount').textContent = full ? `${n} voices · yours is the one circled` : t.doneCount(n);
   const card = $('#asrThanksCard');
   if (card) {
     if (lastCorrections.length > 0) {
       card.hidden = false;
       $('#doneCheckIco').innerHTML = icon.check(10, 3.5);
       $('#asrThanksText').replaceChildren(
-        h('span', {}, `Thanks for fixing ${lastCorrections.length === 1 ? '1 word' : `${lastCorrections.length} words`}. ${first} will read it right.`),
+        h('span', {}, `Thanks for fixing ${lastCorrections.length === 1 ? '1 thing' : `${lastCorrections.length} things`}. ${first} will read it right.`),
         renderDiffList(lastCorrections)
       );
     } else {

@@ -1,5 +1,5 @@
 // Wedding: lanterns on strings of fairy lights. Drawn in a fixed 390×330 stage; every voice is a lantern.
-import { colorFor, initials as senderInitials } from './common.js';
+import { colorFor, shortName, initials as senderInitials } from './common.js';
 import { ITEM_COLORS } from './item-options.js';
 import { div, seeded, createStage, createStickers, createTopper, itemStates, nameText } from './stage.js';
 import { drapeSvg } from './local.js';
@@ -122,7 +122,7 @@ export function createLanterns(host, opts = {}) {
   const lines = div('', { position: 'absolute', left: '0', width: `${W}px`, textAlign: 'center' });
   const words = div('l-words', { lineHeight: '1.25', padding: '0 14px' });
   const wordsFont = nameText(words, false);
-  const names = div('l-names', { marginTop: '10px', fontSize: '12px', fontWeight: '700', letterSpacing: '0.16em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.62)' });
+  const names = div('l-names', { marginTop: '10px', fontSize: '12px', fontWeight: '700', letterSpacing: '0.02em', color: 'rgba(255,255,255,0.62)' });
   lines.append(words, names);
   body.append(lines);
 
@@ -255,7 +255,7 @@ export function createLanterns(host, opts = {}) {
         const star = div('c-star', { left: `${p.x}px`, top: `${p.y}px`, animationDelay: `${(k * 0.14).toFixed(2)}s` });
         if (named) {
           const label = div('c-label' + (k % 2 ? ' up' : ''), { animationDelay: `${(0.3 + k * 0.14).toFixed(2)}s` });
-          label.textContent = String(people[k] || '').split(/\s+/)[0];
+          label.textContent = shortName(people[k]);
           star.append(label);
         }
         box.append(star);

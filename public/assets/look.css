@@ -169,8 +169,8 @@ h1 em, .h1 em { color: var(--orange); font-style: normal; }
 .btn:not(.ghost):not(.emerald-track):not(.link):hover:not(:disabled) { background: var(--orange-hover); }
 .btn.ghost { background: transparent; color: var(--paper); border: 0; box-shadow: inset 0 0 0 1.5px var(--ring); }
 .btn.ghost:hover:not(:disabled) { background: var(--ink-2); box-shadow: inset 0 0 0 1.5px #4A433C; }
-.btn.sm { min-height: 40px; padding: 0 16px; font-size: 13.5px; }
-.btn.link { background: none; color: var(--paper); text-decoration: underline; text-decoration-color: rgba(255, 90, 31, 0.6); }
+.btn.sm { min-height: 40px; padding: 0 16px; font-size: 13.5px; border-radius: var(--r-ui); }
+.btn.link { background: none; color: var(--orange); text-decoration: none; }
 .btn.accent { background: var(--orange) !important; color: var(--ink) !important; }
 .btn:disabled { opacity: 0.4; }
 .btn:focus-visible, .icon-btn:focus-visible, .chip:focus-visible, .tab:focus-visible, .occ:focus-visible, .soft-btn:focus-visible {
@@ -354,7 +354,7 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .sheet-sub { color: var(--mute); font-size: 13.5px; text-transform: none; letter-spacing: 0; font-weight: 500; }
 
 /* ---------- Toast, badges, loaders ---------- */
-.toast { background: var(--paper); color: var(--ink); font-weight: 600; box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.8); z-index: 120; animation-name: toast-in; } /* over a sheet (100): Copy, Invite and Send speak from inside one */
+.toast { background: var(--paper); color: var(--ink); font-weight: 600; box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.8); z-index: 120; animation-name: toast-in; border-radius: var(--r-ui); top: calc(var(--bar-top, 0px) + 76px); } /* over a sheet (100): Copy, Invite and Send speak from inside one */
 /* its own slide-up: the shared one (vg-slideup) ends on translateY(0), which dropped the toast's translateX(-50%), so every toast sat right of the middle */
 @keyframes toast-in { from { transform: translate(-50%, 8px); } to { transform: translate(-50%, 0); } }
 .badge-pill { border: 0; background: var(--ink-3); box-shadow: none; color: var(--paper); font-weight: 700; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; }
@@ -489,7 +489,7 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
   --ico-fill: var(--ink-3); transition: background 0.15s ease, color 0.15s ease;
 }
 .tool-tab span { max-width: 78px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tool-tab.on { background: var(--orange); color: var(--ink); box-shadow: none; --ico-fill: var(--ink); }
+.tool-tab.on { background: var(--orange); color: var(--ink); box-shadow: none; --ico-fill: rgba(11, 10, 9, 0.16); }
 .decor-tools { flex: 1; min-height: 0; display: block; overflow-y: auto; scrollbar-width: none; padding: 6px 0 12px; }
 .decor-tools::-webkit-scrollbar { display: none; }
 .tool-pane { display: flex; flex-direction: column; gap: 12px; }
@@ -519,15 +519,13 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .make-step { display: flex; align-items: center; gap: 10px; margin: 14px 0 -2px; font-family: var(--display); font-stretch: 125%; font-size: 15px; font-weight: 900; letter-spacing: -0.015em; line-height: 0.92; text-transform: uppercase; color: var(--paper); }
 .make-step b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--orange); color: var(--ink); font-family: var(--display); font-size: 12px; font-weight: 900; letter-spacing: 0; }
 .make-form .make-step { margin-top: 4px; }
-/* Customize (2026-12-04): an orange pill that asks to be tapped, with a soft glow now and then; a tap on the gift opens it too */
+/* Customize (2026-12-04): an orange button that asks to be tapped; a tap on the gift opens it too */
 .make-step .make-custom { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 16px 0 12px; border: 0; border-radius: var(--r-ui);
   background: var(--orange); color: var(--ink); --ico-fill: var(--ink); font-family: var(--display); font-stretch: 125%; font-size: 12px; font-weight: 900; letter-spacing: 0.02em;
-  text-transform: uppercase; cursor: pointer; animation: customGlow 2.8s ease-in-out infinite; }
+  text-transform: uppercase; cursor: pointer; }
 .make-custom i { display: grid; place-items: center; }
 .make-custom .ico { width: 18px; height: 18px; }
 .make-custom:active { transform: scale(0.95); }
-@keyframes customGlow { 0%, 60%, 100% { box-shadow: 0 0 0 0 rgba(255, 90, 31, 0); } 30% { box-shadow: 0 0 0 7px rgba(255, 90, 31, 0.22); } }
-@media (prefers-reduced-motion: reduce) { .make-custom { animation: none; } }
 .kind-tip { margin: 2px 0 0; text-align: center; font-size: 12px; color: var(--mute); }
 #kinds .kind.on { cursor: pointer; }
 [data-screen="who"] .kind-name { margin-top: -6px; color: var(--paper); font-size: 11px; }
@@ -555,10 +553,10 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
   min-height: calc(72svh - var(--bar-top) - var(--bar-h));
 }
 .auth-wrap #authBox { width: 100%; max-width: 400px; text-align: left; }
-/* Google's button on a paper pill: Google draws its own button (an iframe), we give it a light rim that reads on ink */
+/* Google's button on a paper rim (no glow): Google draws its own button (an iframe), we give it a light rim that reads on ink */
 #googleBtn {
-  min-height: 56px; padding: 6px; align-items: center; border-radius: var(--r-ui); background: var(--paper);
-  box-shadow: 0 14px 34px -18px rgba(244, 239, 232, 0.45); color-scheme: light;
+  height: 56px; overflow: hidden; padding: 6px; align-items: center; border-radius: var(--r-ui); background: var(--paper);
+  box-shadow: none; color-scheme: light;
 }
 #googleBtn > * { border-radius: var(--r-ui); overflow: hidden; }
 /* inside an app's own browser: how to reach Google (an ink-2 surface, a title, the copy-link ring button) */
@@ -662,7 +660,7 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .friend-block.sent .edit-badge, .friend-block.sent .caption-edit-hint { display: none; }
 .done-card {
   align-items: center; gap: 12px !important; padding: 26px 18px 22px; border-radius: 24px; text-align: center;
-  background: radial-gradient(120% 90% at 50% 0%, rgba(255, 90, 31, 0.32), transparent 70%), var(--ink-2);
+  background: var(--ink-2);
 }
 .done-card .display { font-size: 26px; margin: 0; overflow-wrap: anywhere; }
 .done-card .calm-tip, .done-card #doneLead { color: var(--soft); text-align: center; }
@@ -681,15 +679,15 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 :is(.reveal-page, .record-page) .birthday-player .caption { font-family: var(--body); font-weight: 500; font-size: 20px; line-height: 1.5; letter-spacing: -0.01em; }
 :is(.reveal-page, .record-page) .birthday-player .caption span { color: rgba(244, 239, 232, 0.38); }
 :is(.reveal-page, .record-page) .birthday-player .caption span.done { color: var(--paper); }
-:is(.reveal-page, .record-page) .birthday-player .caption span.now { color: var(--paper); background: linear-gradient(transparent 62%, rgba(255, 90, 31, 0.5) 62%); }
+:is(.reveal-page, .record-page) .birthday-player .caption span.now { color: var(--orange); background: none; }
 .record-page .seen-play, .seen-play { width: 48px; height: 48px; border: 0; background: var(--orange); color: var(--ink); --ico-fill: transparent; }
 .record-page .caption-editor label { color: var(--orange); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; padding-left: 0; }
 .record-page #captionText {
-  min-height: 140px; border: 0; border-radius: 18px; background: var(--ink); color: var(--paper);
+  min-height: 140px; border: 0; border-radius: var(--r-ui); background: var(--ink); color: var(--paper);
   font-family: var(--body); font-weight: 500; font-size: 19px; line-height: 1.55; padding: 16px 18px 34px;
   box-shadow: inset 0 0 0 1.5px var(--orange);
 }
-.record-page #captionText:focus { outline: 0; box-shadow: inset 0 0 0 2.5px var(--orange), 0 0 0 4px rgba(255, 90, 31, 0.18); }
+.record-page #captionText:focus { outline: 0; box-shadow: inset 0 0 0 2.5px var(--orange); }
 .record-page #captionText::placeholder { color: var(--mute); }
 .record-page .edit-badge { color: var(--amber); background: transparent; font-weight: 700; font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; }
 .record-page .caption-edit-hint { color: var(--mute); font-size: 13px; font-weight: 500; }
@@ -750,7 +748,7 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .who-row { padding: 10px 0; border-top: 1px solid var(--ink-3); gap: 12px; }
 .who-row .avatar { width: 40px; height: 40px; border-radius: 50%; font-size: 13px; }
 .who-row b { font-weight: 700; }
-.who-row .del { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--ink-3); color: var(--mute); display: grid; place-items: center; cursor: pointer; }
+.who-row .del { width: 36px; height: 36px; border: 0; border-radius: var(--r-ui); background: var(--ink-3); color: var(--mute); display: grid; place-items: center; cursor: pointer; }
 .demo-row { gap: 8px; }
 .demo-row .soft-btn { min-height: 42px; font-size: 13px; background: var(--ink-3); }
 .pin-row { padding: 6px 0; }
@@ -772,7 +770,7 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .verify-form .err { padding: 0; text-align: center; }
 .pin-box-row { display: flex; gap: 12px; justify-content: center; }
 .pin-digit, .reveal-page .pin-digit {
-  width: 64px; height: 72px; border: 0; border-radius: 20px; background: var(--ink-2); color: var(--paper);
+  width: 64px; height: 72px; border: 0; border-radius: var(--r-ui); background: var(--ink-2); color: var(--paper);
   box-shadow: inset 0 0 0 1.5px var(--ink-3);
   font-family: var(--display); font-weight: 900; font-size: 30px; text-align: center;
 }
@@ -803,7 +801,7 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 :is(.reveal-page, .record-page) .birthday-play { background: var(--orange); color: var(--ink); border: 0; border-radius: var(--r-ui); font-weight: 700; letter-spacing: 0; text-transform: none; height: 48px; }
 :is(.reveal-page, .record-page) .birthday-play:hover { background: var(--orange-hover); }
 :is(.reveal-page, .record-page) .birthday-progress { background: var(--ink-3); height: 5px; border-radius: var(--r-ui); }
-:is(.reveal-page, .record-page) .birthday-progress > i { background: linear-gradient(90deg, var(--orange), var(--amber)); }
+:is(.reveal-page, .record-page) .birthday-progress > i { background: var(--orange); }
 :is(.reveal-page, .record-page) .birthday-times { color: var(--mute); font-weight: 600; font-variant-numeric: tabular-nums; }
 :is(.reveal-page, .record-page) .birthday-next { color: var(--paper); }
 :is(.reveal-page, .record-page) .birthday-player .bars i { background: var(--orange) !important; }
@@ -821,15 +819,15 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .reveal-page .birthday-library .friend > span:not(.avatar):not(.tick) { color: var(--soft); font-weight: 600; }
 .friend .tick, .reveal-page .birthday-library .tick { background: var(--orange); color: var(--ink); border-radius: 50%; }
 .reveal-page .birthday-heard-track { background: var(--ink-3); height: 5px; border-radius: var(--r-ui); }
-.reveal-page .birthday-heard-track > i { background: linear-gradient(90deg, var(--orange), var(--amber)); }
+.reveal-page .birthday-heard-track > i { background: var(--orange); }
 .reveal-page .listen-actions > .btn { font-size: 14.5px; }
 /* Listening: the two actions stack, so long finale words ("Blow out the candles") fit */
 .reveal-page .listen-actions > .btn, .reveal-page .listen-actions > .btn.ghost { flex: 1 1 100%; }
 /* the finale button you hold */
-.holdbtn { width: 132px; height: 132px; border: 0; border-radius: 50%; padding: 8px; background: rgba(255, 90, 31, 0.18); box-shadow: 0 0 0 14px rgba(255, 90, 31, 0.07); }
+.holdbtn { width: 132px; height: 132px; border: 0; border-radius: 50%; padding: 8px; background: var(--ink-2); box-shadow: none; }
 .holdbtn > span { border-radius: 50%; background: var(--orange); color: var(--ink) !important; font-weight: 700; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; }
 /* keepsake */
-.reveal-page .birthday-keepsake, .reveal-page .panel.row { padding: 16px; gap: 14px; border-radius: var(--r-tile); background: linear-gradient(160deg, #3A1406, #120A06) !important; border: 0 !important; }
+.reveal-page .birthday-keepsake, .reveal-page .panel.row { padding: 16px; gap: 14px; border-radius: var(--r-tile); background: var(--ink-2) !important; border: 0 !important; }
 .reveal-page .birthday-keepsake .avatar { background: var(--paper) !important; color: var(--ink) !important; border-radius: 50%; width: 46px; height: 46px; }
 .birthday-keep-title { font-family: var(--display); font-stretch: 125%; font-weight: 900; text-transform: uppercase; }
 .names span { border: 0; border-radius: var(--r-ui); background: var(--ink-2); color: var(--paper); box-shadow: inset 0 0 0 1.5px var(--ink-3); font-weight: 600; padding: 6px 12px 6px 8px; }
@@ -1299,7 +1297,7 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 }
 
 /* the login box's small print: its Privacy link */
-#loginBox .small a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+#loginBox .small a { color: var(--paper); font-weight: 600; text-decoration: none; }
 
 /* ==================== Profile, username and friends (2026-12-04) ==================== */
 /* the @username under the name: a pill, a tap copies it */
@@ -1387,7 +1385,7 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .me-cols .me-push, .me-cols .me-privacy { order: 3; }
 .me-push { align-self: center; min-height: 44px; padding: 0 18px; --ico-fill: transparent; }
 .me-push svg { width: 16px; height: 16px; }
-.me-privacy { align-self: center; color: var(--mute); font-size: var(--t-small); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--ring); }
+.me-privacy { align-self: center; color: var(--mute); font-size: var(--t-small); font-weight: 600; text-decoration: none; }
 .me-privacy:hover { color: var(--paper); }
 /* /privacy: the page head, then plain short sections in the site's column */
 .privacy-lead { margin: 0 auto; max-width: 38ch; text-align: center; }
@@ -1410,6 +1408,13 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .top-bar, .scrolled .top-bar { border-radius: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
 .top-bar::before { content: ''; position: absolute; z-index: -1; left: 50%; top: calc(-1 * var(--bar-top)); bottom: -6px; width: 100vw; translate: -50% 0; background: var(--ink); opacity: 0; transition: opacity 0.2s ease; pointer-events: none; }
 .scrolled .top-bar::before { opacity: 1; }
+.mic-big, .rec-inline .recbtn, .record-page .seen-play, .seen-play { border-radius: var(--r-ui); box-shadow: none; animation: none; }
+.mic-big:hover { box-shadow: none; }
+.mic-big::before, .mic-big::after { content: none; animation: none; }
+.cine-name { border-radius: var(--r-ui); box-shadow: none; }
+.thanks-emoji { display: none; }
+.thanks-new { border-radius: var(--r-ui); }
+.thanks-card.big { background: var(--ink-2); }
 .me-ava img, .chip-ava img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
 
 /* ---------- Send to … (2026-12-05): one ticket, one button, icons, the rest folded ---------- */

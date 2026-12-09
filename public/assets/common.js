@@ -88,6 +88,13 @@ export function avatar(el, user) {
   img.src = user.picture;
   el.replaceChildren(img);
 }
+// the short name on a chip: the first word, or the first two when it is a title ("Kak Rina", not "Kak")
+const TITLES = /^(kak|pak|bu|ibu|om|tante|mas|mbak|bang|abang|oma|opa|bapak|teh|a|cik|koh|ci|ko|uncle|aunty|auntie|mr\.?|mrs\.?|ms\.?|dr\.?)$/i;
+export function shortName(n) {
+  const w = String(n || '').trim().split(/\s+/);
+  return TITLES.test(w[0]) && w[1] ? `${w[0]} ${w[1]}` : w[0] || '';
+}
+
 export function initials(name) {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return '?';

@@ -1,6 +1,6 @@
 // The recipient's page: the scene lights up (candles / flowers / lanterns) → listen to each voice
 // → the finale (blow out the candles / cut the tumpeng / throw your cap / release the lanterns) → keepsake.
-import { $, $$, h, api, icon, showScreen, slugFromPath, addStars, toast, colorFor, initials, tone, openSheet, closeSheet } from './common.js';
+import { $, $$, h, api, icon, showScreen, slugFromPath, addStars, toast, colorFor, initials, shortName, tone, openSheet, closeSheet } from './common.js';
 import { createScene, applyTheme } from './themes.js';
 import { requireLogin } from './auth.js';
 import { playTune } from './music.js';
@@ -342,7 +342,7 @@ function nameRise(i, sender) {
   const w = scene.wrap.getBoundingClientRect(), r = item.getBoundingClientRect();
   const x = r.left + r.width / 2 - w.left, y = Math.max(58, r.top - w.top + Math.min(r.height, 40) * 0.3); // room above it to rise into
   const burst = h('i', { class: 'cine-burst', 'aria-hidden': 'true', style: { left: `${x}px`, top: `${y}px` } });
-  const name = h('span', { class: 'cine-name', 'aria-hidden': 'true', style: { left: `${Math.min(w.width - 40, Math.max(40, x))}px`, top: `${y}px` } }, String(sender || '').split(/\s+/)[0]);
+  const name = h('span', { class: 'cine-name', 'aria-hidden': 'true', style: { left: `${Math.min(w.width - 40, Math.max(40, x))}px`, top: `${y}px` } }, shortName(sender));
   for (const e of [burst, name]) e.style.setProperty('--c', messageColor(i));
   scene.wrap.append(burst, name);
   setTimeout(() => { burst.remove(); name.remove(); }, 1800);

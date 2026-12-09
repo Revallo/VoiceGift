@@ -14,6 +14,16 @@
 <link rel="stylesheet" href="/assets/look.css">
 <script src="/assets/vt.js"></script>
 <script>
+// A visitor not known to be logged in sees nothing of the page until the server has answered: a guest goes to the login
+// without first seeing a Make a gift they can't use (create.js checks again).
+if (!sessionStorage.getItem('vg-me')) {
+  document.documentElement.classList.add('auth-wait');
+  window.vgAccount = fetch('/api/account', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error('account'))));
+  window.vgAccount.then((d) => {
+    if (!d.user) location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search));
+    else document.documentElement.classList.remove('auth-wait');
+  }).catch(() => document.documentElement.classList.remove('auth-wait'));
+}
 // Files are served from the browser's cache and refreshed in the background (vercel.json). Right after a deploy one
 // page can get old and new files mixed; if that breaks a module, load once more (by then the cache is fresh).
 addEventListener('error', (e) => {

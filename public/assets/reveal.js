@@ -255,7 +255,10 @@ async function openGift() {
   [523.25, 659.25, 783.99, 1046.5].forEach((f, k) => tone(ac, f, k * 0.14, 0.65, 0.1));
   let done = 0;
   const total = Math.min(messages.length, 40);
-  await runLimited(messages.slice(0, total).map((m, i) => () => loadBuffer(i).catch(() => null).finally(() => { done++; progress.textContent = `Collecting voices… ${done} of ${total}`; })), 4);
+  // Every voice starts loading now, but the opening waits only for the first two (4 s at most): the rest arrive during
+  // the 3-2-1 and the lighting, and play() waits for a voice that is not there yet.
+  runLimited(messages.slice(0, total).map((m, i) => () => loadBuffer(i).catch(() => null).finally(() => { done++; progress.textContent = `Collecting voices… ${done} of ${total}`; })), 4);
+  await Promise.race([Promise.all([0, 1].filter((i) => i < total).map((i) => loadBuffer(i).catch(() => null))), new Promise((r) => setTimeout(r, 4000))]);
   startLighting();
 }
 

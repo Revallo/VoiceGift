@@ -18,7 +18,36 @@
 <link rel="stylesheet" href="/assets/look.css">
 <link rel="stylesheet" href="/assets/home.css">
 <script src="/assets/vt.js"></script>
+<!-- home.js and everything it imports, fetched side by side instead of level by level (keep in step with the imports) -->
+<link rel="modulepreload" href="/assets/home.js">
+<link rel="modulepreload" href="/assets/common.js">
+<link rel="modulepreload" href="/assets/icons.js">
+<link rel="modulepreload" href="/assets/thanksnote.js">
+<link rel="modulepreload" href="/assets/themes.js">
+<link rel="modulepreload" href="/assets/cake.js">
+<link rel="modulepreload" href="/assets/stage.js">
+<link rel="modulepreload" href="/assets/local.js">
+<link rel="modulepreload" href="/assets/item-options.js">
+<link rel="modulepreload" href="/assets/bouquet.js">
+<link rel="modulepreload" href="/assets/stars.js">
+<link rel="modulepreload" href="/assets/lanterns.js">
+<link rel="modulepreload" href="/assets/tumpeng.js">
+<link rel="modulepreload" href="/assets/lixi.js">
+<link rel="modulepreload" href="/assets/gl.js">
+<link rel="modulepreload" href="/assets/xmas-tree.js">
+<link rel="modulepreload" href="/assets/gift-box.js">
+<link rel="modulepreload" href="/assets/fireworks.js">
+<link rel="modulepreload" href="/assets/krathong.js">
+<link rel="modulepreload" href="/assets/auth.js">
+<link rel="modulepreload" href="/assets/mine.js">
+<link rel="modulepreload" href="/assets/hero-gift.js">
+<link rel="modulepreload" href="/assets/home-how.js">
+<link rel="modulepreload" href="/assets/friends.js">
+<link rel="modulepreload" href="/assets/home-cards.js">
 <script>
+// The account is asked for now, while the modules load (auth.js takes this answer: one round trip less before the page shows).
+window.vgAccount = fetch('/api/account', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error('account'))));
+window.vgAccount.catch(() => {});
 // Files are served from the browser's cache and refreshed in the background (vercel.json). Right after a deploy one
 // page can get old and new files mixed; if that breaks a module, load once more (by then the cache is fresh).
 addEventListener('error', (e) => {

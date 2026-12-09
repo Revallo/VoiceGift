@@ -142,6 +142,11 @@ window.addEventListener('popstate', (e) => {
   if (skipPop) { skipPop = false; e.stopImmediatePropagation(); return; }
   if (sheetStep && activeSheet) { sheetStep = false; e.stopImmediatePropagation(); closeSheet(); }
 });
+// A sheet's step left on top with no sheet (a reload, a tab the phone threw away and loaded again): taken back out,
+// so one Back leaves the page instead of doing nothing.
+const dropStaleStep = () => { if (history.state?.vgSheet && !activeSheet) { skipPop = true; history.back(); } };
+dropStaleStep();
+window.addEventListener('pageshow', (e) => { if (e.persisted) dropStaleStep(); });
 export function closeSheet() {
   if (!activeSheet) return;
   const { backdrop, onClose, keyHandler } = activeSheet;
@@ -153,16 +158,19 @@ export function closeSheet() {
   if (typeof onClose === 'function') onClose();
 }
 
-// Back buttons in the top bar (2026-12-05): when the page they go to is the one just before this one, they act like the
-// phone's back (that page comes back as it was, scrolled where it was, and the history doesn't grow a loop:
-// /m/ → /g/ → back → /m/, then the phone's back leaves instead of returning to /g/). Otherwise they open their link.
+// Back buttons in the top bar are a real Back (2026-12-09, asked by Revallo: the arrow went to its fixed page, e.g. home,
+// whatever came before, so it and the phone's back disagreed). When the page before this one is another page of this
+// site, the arrow is the phone's back: that page comes back as it was, scrolled where it was. Otherwise (opened from a
+// link outside, a new tab, straight after logging in, or the entry before is this same page) it opens its own link.
 document.addEventListener('click', (e) => {
   const a = e.target.closest?.('.top-bar a.icon-btn[data-icon="back"]');
   if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   try {
-    const ref = document.referrer && new URL(document.referrer);
-    const to = new URL(a.href, location.href);
-    if (ref && ref.origin === location.origin && ref.pathname === to.pathname && ref.pathname !== location.pathname && history.length > 1) {
+    // the entry before this one: the Navigation API knows it (only same-site entries are listed); else where we came from
+    const nav = window.navigation, at = nav?.currentEntry?.index;
+    const before = nav?.entries ? (at > 0 ? nav.entries()[at - 1]?.url : '') : document.referrer;
+    const prev = before && new URL(before);
+    if (prev && prev.origin === location.origin && prev.pathname !== location.pathname && !/^\/(login|signup)$/.test(prev.pathname) && history.length > 1) {
       e.preventDefault();
       history.back();
     }

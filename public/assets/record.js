@@ -64,7 +64,9 @@ function dropUnsent() {
   if (pending) pending.leaving = true; // its upload may still land in a page that lives on: it is deleted then (upload())
   if (sent && !sentDone) dropMessage(sent, true);
 }
-window.addEventListener('pagehide', dropUnsent);
+// A page kept by the browser for Back (the back/forward cache) keeps its unsent voice: Back shows the card again and it
+// must still work. Never restored, the voice is pruned on the server after 30 minutes (loadMessages).
+window.addEventListener('pagehide', (e) => { if (e.persisted) return; dropUnsent(); });
 // "Gift ready" loaded again by Back from the gift's page (create.js / manage.js reload it): the gift's page is still the
 // next step of this same document, so Forward changes only the address. The page at that address is loaded then.
 // (Inside the flow, create.js does it.)
@@ -161,6 +163,7 @@ const idle = () => !rec && !starting && !sent && !$('#startBtn').hidden && !$('#
 // The Send button's words in a span, so a long name ends in "…" inside the button instead of spilling over Record again.
 const sendLabel = (text) => $('#sendBtn').replaceChildren(h('span', {}, text));
 
+let mine = 0; // this account's saved voices on this gift (a reload or a later visit says so by the mic)
 let organizerBack = ''; // came from the gift's own page: done goes straight back there
 async function load() {
   const user = await requireLogin(); // friends log in, then their name is already filled in
@@ -223,6 +226,8 @@ async function load() {
     // comes here, to record their own voice (straight from Create gift no page is loaded at all: leave())
     for (const a of [$('#skipLink'), ...$$('.top-bar a.icon-btn')]) a.addEventListener('click', (e) => { e.preventDefault(); leave(a.getAttribute('href')); });
   }
+  // a reload or a later visit: say their voice is there already (asked in the background, the page does not wait)
+  if (!fresh) api(`/api/message?slug=${encodeURIComponent(slug)}&mine=1`).then((r) => { mine = r.mine || 0; if (mine) syncConsent(); }).catch(() => {});
   block('loading').hidden = true; // the top of the one page; the blocks under it start hidden
   block('invite').hidden = false;
   topGift();
@@ -270,7 +275,7 @@ $('#inviteForm').addEventListener('submit', async (e) => {
 function syncConsent() {
   const ok = $('#consent').checked;
   $('#startBtn').classList.toggle('waiting', !ok);
-  $('#micHint').textContent = ok ? `Up to ${clock(MAX_RECORDING_SEC)}` : 'Tick the box first';
+  $('#micHint').textContent = !ok ? (mine ? 'Your voice is on the gift. Tick the box to add another' : 'Tick the box first') : mine ? `Your voice is on the gift · add another, up to ${clock(MAX_RECORDING_SEC)}` : `Up to ${clock(MAX_RECORDING_SEC)}`;
   if (ok) { err($('#inviteError'), ''); $('#consent').closest('.check').classList.remove('nudge'); }
 }
 $('#consent').addEventListener('change', syncConsent);

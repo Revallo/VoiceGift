@@ -32,6 +32,13 @@ async function liveWords(q, durationSec, speechStartSec, speechEndSec) {
 }
 
 export default route({
+  // GET /api/message?slug=…&mine=1 → { mine }: how many saved voices this account has on the gift (never whose, never words)
+  async GET(req, res) {
+    const user = await requireUser(req, 'Please log in.');
+    const gift = await loadGift(query(req).slug);
+    const mine = (await loadMessages(gift.slug)).filter((m) => m.userId === user.id && m.finalText).length;
+    send(res, 200, { mine }, { 'Cache-Control': 'private, no-store' });
+  },
   async POST(req, res) {
     const user = await requireUser(req, 'Please log in to record your message.');
     const q = query(req);

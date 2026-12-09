@@ -50,9 +50,9 @@ async function renderAuth(u) {
   // One request at a time: the first read of a new account fills in its lists in user.json, and two at once could clash.
   const thanks = await renderThanks($('#thanksArchive'), $('#thanksSec'), { hideUnread: true });
   const inbox = await renderInbox($('#inbox'), $('#forYouSec'));
+  forYouCount(inbox.length);
   await renderGifts($('#gifts'));
   if (location.hash === '#gifts') $('#giftsSec').scrollIntoView({ block: 'start' });
-  forYouCount(inbox.length);
   // what arrived since the last visit pops up once; a thank-you waits for the next visit then
   if (!showArrived(inbox)) showThanks(thanks);
 }
@@ -114,7 +114,7 @@ function placeAccents() {
 
 showScreen('home');
 heroGift3d($('#heroGift'));
-await renderAuth(user);
+renderAuth(user); // not waited for: the buttons below work at once, the lists fill in as they arrive
 addEventListener('resize', placeAccents);
 if (!user && location.hash === '#gifts') {
   openLoginSheet({ why: 'Log in to see your gifts.', onDone: async (u) => { await renderAuth(u); $('#giftsSec').scrollIntoView({ block: 'start' }); } });

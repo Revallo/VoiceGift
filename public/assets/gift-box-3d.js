@@ -117,13 +117,14 @@ export function model({ THREE, root, opts, tex, redraw }) {
   const cream = satin('#FFF6E0');
   let list = [], layout = { n: 0, spots: 0, colors: [] };
   function slots(total) {
-    // rings on the floor round the big box, a gap in front for the name; stacked on top when they fill up
+    // arcs on the floor at both sides of the big box (none behind it, where the camera cannot see; a gap in front for
+    // the name), filled left, right, left…; stacked on top when they fill up
     const out = [], size = total <= 6 ? 0.42 : total <= 14 ? 0.36 : total <= 26 ? 0.31 : 0.27;
     const rings = [[1.55, 12], [2.1, 16], [1.55, 12]];
     let left = total;
     rings.forEach(([R, cap], r) => {
       const n = Math.min(left, cap); left -= n;
-      for (let k = 0; k < n; k++) { const t = n === 1 ? 0.5 : k / (n - 1); const a = Math.PI * (0.2 + 1.6 * t) + Math.PI / 2 + (r % 2 ? 0.08 : 0); out.push({ x: Math.cos(a) * R, z: Math.sin(a) * R * 0.75, y: r === 2 ? size * 0.9 : 0, size: size * (r === 1 ? 0.9 : 1), rot: k * 0.7 }); }
+      for (let k = 0; k < n; k++) { const right = k % 2, j = k >> 1, m = Math.ceil((n - right) / 2), u = m === 1 ? 0.35 : j / (m - 1); const al = Math.PI * (0.7 + 0.4 * u + (r % 2 ? 0.03 : 0)), a = right ? Math.PI - al : al; out.push({ x: Math.cos(a) * R, z: Math.sin(a) * R * 0.75, y: r === 2 ? size * 0.9 : 0, size: size * (r === 1 ? 0.9 : 1), rot: k * 0.7 }); }
     });
     return out;
   }

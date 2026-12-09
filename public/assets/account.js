@@ -71,11 +71,15 @@ $('#meHandle').addEventListener('click', () => copyText('@' + currentUser.userna
 // under your friends, each with Unblock.
 let friends = [];
 let blocked = [];
+let peopleLoaded = false; // "No friends yet." only once the server has said so
+// what Profile showed last is remembered for the tab (like vg-me), so a reload or Back draws it at once
+const keep = (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
+const kept = (k) => { try { return JSON.parse(sessionStorage.getItem(k) || 'null'); } catch { return null; } };
 function drawFriends() {
   $('#friendCount').textContent = friends.length || '';
   $('#friendList').replaceChildren(...(friends.length
     ? friends.map((p, i) => personRow(p, i, h('button', { type: 'button', class: 'del', 'aria-label': `Invite, remove or block ${p.name}`, html: icon.x(12), onclick: () => friendSheet(p) })))
-    : [h('p', { class: 'small muted empty' }, 'No friends yet.')]));
+    : peopleLoaded ? [h('p', { class: 'small muted empty' }, 'No friends yet.')] : []));
   $('#blockedBox').hidden = !blocked.length;
   $('#blockedList').replaceChildren(...blocked.map((p, i) => personRow(p, i,
     h('button', { type: 'button', class: 'unblock-btn', onclick: (ev) => act(ev.currentTarget, () => unblockFriend(p.username), () => {
@@ -101,7 +105,7 @@ function friendSheet(p) {
   const gone = () => { friends = friends.filter((f) => f.username !== p.username); closeSheet(); };
   openSheet({ title: p.name, subtitle: '@' + p.username, content: h('div', { class: 'stack friend-acts' },
     // the next step with a friend: home's Your gifts, where each gift's page has Invite (their name is a chip there)
-    sheetRow('gift', 'Invite to a gift', 'Pick a gift, then tap their name.', '', () => { location.href = '/#gifts'; }),
+    sheetRow('gift', 'Invite to a gift', 'Pick a gift, then tap their name.', '', () => location.replace('/#gifts')),
     sheetRow('user', 'Remove', 'They can add you again.', '', (ev) => act(ev.currentTarget, () => removeFriend(p.username), () => {
       gone();
       toast(`${p.name} is removed`);
@@ -122,13 +126,16 @@ $('#friendAdd').append(whoBox({ label: 'Add', onSubmit: async (who) => {
 
 // Read again whenever Profile is really shown: it may have been drawn ahead of time (home prerenders it) or kept by the
 // browser for Back, and a friend added elsewhere since then would be missing.
-const loadPeople = () => api('/api/account?friends=1').then((d) => { friends = d.friends || []; blocked = d.blocked || []; drawFriends(); }).catch(() => {});
+const loadPeople = () => api('/api/account?friends=1').then((d) => { friends = d.friends || []; blocked = d.blocked || []; peopleLoaded = true; keep('vg-people', { friends, blocked }); drawFriends(); }).catch(() => {});
 addEventListener('pageshow', (e) => { if (e.persisted && location.pathname === '/account') loadPeople(); });
 
 // /account = Profile. Your gifts and thank-yous live on home (/#gifts).
 function showAccount(user) {
   document.title = 'Your profile · Voice Gift';
   populateUserUI(user);
+  const people = kept('vg-people'), stats = kept('vg-stats');
+  if (people) { friends = people.friends || []; blocked = people.blocked || []; peopleLoaded = true; }
+  if (stats) { $('#acctHeroVal').textContent = stats.voices; $('#acctGiftCount').textContent = stats.gifts; }
   drawFriends();
   showScreen('me');
   if (location.hash === '#settings') openEditProfileSheet();
@@ -145,6 +152,7 @@ function showAccount(user) {
   api('/api/account?gifts=1').then(({ gifts = [], stats = {} }) => {
     $('#acctHeroVal').textContent = stats.totalRecordings ?? 0;
     $('#acctGiftCount').textContent = gifts.length;
+    keep('vg-stats', { voices: stats.totalRecordings ?? 0, gifts: gifts.length });
   }).catch(() => {});
 }
 

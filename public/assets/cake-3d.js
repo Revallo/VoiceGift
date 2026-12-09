@@ -321,16 +321,16 @@ export function model({ THREE, root, opts, tex, redraw }) {
   }
   let count = { n: 0, spots: 0 }, colors = [], styles = [];
   function placeCandles() {
-    // up to six stand on a front arc of the top (like cake.js candleSpots); more stand in two rings
+    // up to six stand on a front arc of the top (like cake.js candleSpots); more stand in two rows
     const total = candles.length;
     for (let i = 0; i < total; i++) {
       const page = Math.floor(i / CANDLES_PER_PAGE), start = page * CANDLES_PER_PAGE;
       const cnt = Math.min(CANDLES_PER_PAGE, total - start), at = i - start;
       const c = candles[i];
-      if (cnt > 6) { // up to 12 (2026-12-04): two rings round the top, the topper in the middle
-        const outer = Math.ceil(cnt * 0.6), inRing = at >= outer, k = inRing ? at - outer : at, m = inRing ? cnt - outer : outer;
-        const r = top.r * (inRing ? 0.4 : 0.72), a = (k / m) * Math.PI * 2 + (inRing ? Math.PI / m : 0);
-        c.g.position.set(Math.sin(a) * r, top.y - 0.02, Math.cos(a) * r);
+      if (cnt > 6) { // up to 12: two rows across the top, the front one half a step aside, so none hides behind another
+        const back = Math.ceil(cnt / 2), front = at >= back, k = front ? at - back : at, m = front ? cnt - back : back;
+        const u = m <= 1 ? 0 : -1 + (2 * k) / (m - 1), w = front ? 0.5 : 0.72;
+        c.g.position.set(u * top.r * w, top.y - 0.02, top.r * (front ? 0.3 + 0.2 * Math.sqrt(1 - u * u) : -0.12 + 0.12 * Math.sqrt(1 - u * u)));
         continue;
       }
       const u = cnt <= 1 ? 0 : -1 + (2 * at) / (cnt - 1);

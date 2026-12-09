@@ -5,7 +5,9 @@
 import { h, api, icon, toast, fmtAgo, initials, openSheet, closeSheet } from './common.js';
 
 let current, account;
-const askServer = () => (account ||= api('/api/account').then((data) => {
+// A page may have asked already, from its head, while the modules were still loading (index.html, create.html: window.vgAccount).
+const early = () => { const p = window.vgAccount; window.vgAccount = null; return p ? p.catch(() => api('/api/account')) : api('/api/account'); };
+const askServer = () => (account ||= early().then((data) => {
   if (typeof data.devLogin !== 'boolean' || !(data.googleClientId === null || typeof data.googleClientId === 'string')) {
     throw new Error('Invalid login configuration');
   }
@@ -28,7 +30,7 @@ export function me() {
     fresh.then((user) => {
       remember(user);
       checkPush(user);
-      if (!user || user.email !== was.email) location.reload();
+      if (!user || user.email !== was.email) { try { sessionStorage.removeItem('vg-people'); sessionStorage.removeItem('vg-stats'); } catch {} location.reload(); }
     }).catch(() => {}); // offline: keep what we had
     return current;
   }
@@ -66,6 +68,7 @@ export async function requireLogin() {
 export function forgetMe() {
   current = Promise.resolve(null);
   remember(null);
+  try { sessionStorage.removeItem('vg-people'); sessionStorage.removeItem('vg-stats'); } catch { /* private mode */ } // Profile's copies (account.js)
 }
 
 export async function logOut() {

@@ -1412,6 +1412,7 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .mic-big:hover { box-shadow: none; }
 .mic-big::before, .mic-big::after { content: none; animation: none; }
 .cine-name { border-radius: var(--r-ui); box-shadow: none; }
+html.auth-wait main#app { visibility: hidden; } /* /new until the account is known (create.html) */
 .thanks-emoji { display: none; }
 .thanks-new { border-radius: var(--r-ui); }
 .thanks-card.big { background: var(--ink-2); }

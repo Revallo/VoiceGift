@@ -140,7 +140,7 @@ PIN: ${pin}`;
   apps.addEventListener('click', (ev) => { if (ev.target.closest('a, button')) markSent(); });
   $('#sendApps').replaceChildren(apps);
   drawInApp(name, status, n, data);
-  showScreen('main');
+  if ($('[data-screen="main"]').hidden) showScreen('main'); // a reload after an action keeps the page where it is scrolled
   if (arrive.added) { arrive.added = false; toast('Your voice is on the gift'); }
   if (arrive.open === 'invite') { arrive.open = null; sheetFor($('#invitePanel'), 'Invite'); }
 }
@@ -293,10 +293,14 @@ $('#refresh').addEventListener('click', load);
 function sheetFor(panel, title) {
   const home = panel.parentElement, next = panel.nextSibling;
   panel.hidden = false;
-  openSheet({ title, content: panel, onClose: () => {
-    panel.hidden = true; home.insertBefore(panel, next);
+  // the panel goes back into the page once the sheet has faded out (220 ms, closeSheet), not while it is still on screen;
+  // opened again before that, it is in the new sheet and stays there
+  let sheet = null;
+  openSheet({ title, content: panel, onClose: () => setTimeout(() => {
+    if (panel.closest('.sheet-backdrop') === sheet) { panel.hidden = true; home.insertBefore(panel, next); }
     if (reloadOnClose) { reloadOnClose = false; load(); }
-  } });
+  }, 220) });
+  sheet = panel.closest('.sheet-backdrop');
 }
 $('#inviteAct').addEventListener('click', () => sheetFor($('#invitePanel'), 'Invite'));
 $('#sendAct').addEventListener('click', () => sheetFor($('#sendPanel'), `Send to ${current.name}`));

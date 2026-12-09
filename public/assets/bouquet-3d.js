@@ -241,7 +241,7 @@ export function model({ THREE, root, opts, tex, redraw }) {
   const anchors = []; // one array, refilled in place: gl.js keeps it, so a rebuild (new style, flowers, greens) moves the buttons too
   let layout = { n: 0, spots: 0, styles: [], colors: [] };
   function spots(total) {
-    // a dome of flowers: a front-weighted spiral over a spherical cap, messages spread (seeded shuffle)
+    // a dome of flowers, all on the half the camera sees (the back half is folded to the front): a spiral over a spherical cap, messages spread (seeded shuffle)
     const out = [];
     const ga = Math.PI * (3 - Math.sqrt(5));
     const R = dome.r * (total > 20 ? 1.08 : 1);
@@ -249,7 +249,7 @@ export function model({ THREE, root, opts, tex, redraw }) {
       const t = total === 1 ? 0 : i / (total - 1);
       const polar = Math.sqrt(t) * 1.15; // 0 = the top of the dome
       const a = i * ga + 0.6;
-      const x = Math.sin(polar) * Math.sin(a) * R, z = Math.sin(polar) * Math.cos(a) * R * 0.85 + 0.12, y = dome.y + Math.cos(polar) * R * (dome.flat || 0.7) - R * 0.25;
+      const x = Math.sin(polar) * Math.sin(a) * R, z = Math.sin(polar) * Math.abs(Math.cos(a)) * R * 0.85 + 0.12, y = dome.y + Math.cos(polar) * R * (dome.flat || 0.7) - R * 0.25;
       out.push({ x, y, z, polar, a });
     }
     seed = 11 + total;
@@ -259,7 +259,7 @@ export function model({ THREE, root, opts, tex, redraw }) {
   function buildItems() {
     items.clear(); greensGroup.clear();
     const total = Math.min(MAX, Math.max(layout.n, layout.spots));
-    const size = 1.35 * (total <= 3 ? 1.9 : total <= 7 ? 1.55 : total <= 12 ? 1.35 : total <= 20 ? 1.15 : total <= 30 ? 0.98 : 0.86);
+    const size = 1.35 * (total <= 3 ? 1.9 : total <= 7 ? 1.4 : total <= 12 ? 1.35 : total <= 20 ? 1.15 : total <= 30 ? 0.98 : 0.86);
     const sp = spots(Math.max(total, 1));
     const kind = treat();
     list = [];

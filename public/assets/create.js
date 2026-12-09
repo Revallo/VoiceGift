@@ -66,6 +66,8 @@ window.addEventListener('popstate', (e) => {
     else if (flow.url && location.pathname !== new URL(flow.url, location.href).pathname) location.reload();
     return;
   }
+  // a /new loaded afresh by Forward (after a reload on "Gift ready"), then Back to the gift's address: load that page
+  if (location.pathname !== '/new') return location.reload();
   stopPreview();
   const to = e.state?.screen || 'who';
   showScreen(to);

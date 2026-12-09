@@ -13,3 +13,11 @@ promo/*/build/
 # BRONCI ASR test script (scripts/README-bronci.md)
 scripts/*.wav
 scripts/out/
+
+# promo videos (videopromosi/README.md): the films and everything the studio makes again
+# (voices: studio/voices.py, app screenshots: studio/capture-screens.mjs, the rest: studio/render.mjs)
+videopromosi/*.mp4
+videopromosi/studio/build/
+videopromosi/studio/stills/
+videopromosi/studio/shots/
+videopromosi/studio/voices/

@@ -1,0 +1,44 @@
+# Video promosi Voice Gift (Desember 2026)
+
+Video vertikal 9:16 (1080×1920, 30 fps, H.264 + AAC) untuk TikTok, Reels dan Shorts, dibuat dari tiga skrip di dokumen
+"Voice Gift Launch and Holiday Promotion". Setiap skrip punya dua versi:
+
+- **Noir**: latar hitam, emas, oranye (warna asli Voice Gift), terasa seperti film di malam hari.
+- **Ivory**: latar warna kertas (paper Voice Gift), tinta hitam, oranye, terasa seperti majalah.
+
+| File | Durasi | Isi |
+| --- | --- | --- |
+| `Tutorial-3-Langkah-Noir.mp4` / `-Ivory.mp4` | 37 dtk | Skrip 1. Narator + layar asli aplikasi: login Google → pilih Natal, pohon, tulis "Rina" → rekam (kata-kata muncul) → Invite → link ke grup → lampu baru muncul di pohon. |
+| `Natal-Satu-Lampu-Satu-Suara-Noir.mp4` / `-Ivory.mp4` | 20,5 dtk | Skrip 2. POV jam 23:59 → 00:00 tanggal 25, notifikasi kado, pohon menyala lampu demi lampu dengan nama teman, dua suara (Dinda, Bayu), tap bintang, salju, kartu akhir "Mulai sebelum 20 Desember". |
+| `Hari-Ibu-Diam-Diam-Noir.mp4` / `-Ivory.mp4` | 20,5 dtk | Skrip 3. Grup chat "Anak-anak Ibu", link dikirim, tiga balasan, buket bunga mekar satu per satu dengan nama anak, satu suara (Sinta), kartu akhir "Mulai sebelum 18 Desember". |
+
+Teks di layar sengaja sedikit dan besar, mengikuti kolom "Text on screen" di skrip. Caption + hashtag untuk unggahan ada di
+dokumen skrip.
+
+## Suara
+
+- **Musik**: dibuat sendiri di `studio/mix.py`, not per not (celesta, lonceng, piano, pad, bass, shaker, sleigh bell).
+  Bukan sampel atau lagu orang lain, jadi aman dipakai. Musik otomatis mengecil saat ada suara bicara.
+- **Efek**: tap, chime tiap lampu/bunga, notifikasi, pop chat, whoosh, kilau bintang; semua dibuat di `mix.py`.
+- **Suara orang**: TTS Microsoft (edge-tts, `id-ID-GadisNeural` dan `id-ID-ArdiNeural`), seperti suara demo aplikasi.
+  Kalau mau lebih hidup, ganti file di `studio/voices/` dengan rekaman orang sungguhan (WAV 48 kHz mono, nama sama) lalu render ulang.
+- Volume akhir dinormalkan ke −14 LUFS (standar TikTok/Instagram).
+
+## Gambar
+
+- Kado (pohon Natal 3D, buket bunga 3D) adalah scene asli aplikasi (`public/assets`), bukan gambar tiruan.
+- Layar ponsel di tutorial adalah screenshot asli aplikasi (`studio/shots/`, dari `capture-screens.mjs`).
+- Chat dan lock screen digambar sendiri (bukan tampilan WhatsApp atau merek lain).
+
+## Render ulang
+
+```
+# sekali saja: pip install edge-tts numpy ; ffmpeg ada di PATH
+python videopromosi/studio/voices.py                      # suara (TTS) → studio/voices/
+DEV_LOGIN=1 node dev.mjs   lalu   node videopromosi/studio/capture-screens.mjs   # screenshot aplikasi (tutorial)
+node videopromosi/studio/render.mjs natal noir            # satu video → videopromosi/*.mp4
+node videopromosi/studio/render.mjs natal noir --stills 2,10,19   # cek cepat beberapa frame → studio/stills/
+```
+
+Video: `natal`, `ibu`, `tutorial`; versi: `noir`, `ivory`. Semua waktu (teks, tap, lampu, suara) ada di `studio/compose.js`,
+satu timeline untuk gambar dan suara.

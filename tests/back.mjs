@@ -71,6 +71,12 @@ try {
   await p.goBack();
   await p.waitForSelector('[data-screen="invite"]:not([hidden]) #skipLink', { timeout: 15000 }).catch(() => {});
   check(new URL(p.url()).pathname.startsWith('/g/'), `back from the new gift's page went to ${p.url()}, not Gift ready`);
+  // …and Forward shows the gift's page again, not "Gift ready" under the gift's page's address
+  await p.goForward();
+  await p.waitForSelector('[data-screen="main"]:not([hidden]) #stats .stat', { timeout: 15000 }).catch(() => {});
+  check(new URL(p.url()).pathname.startsWith('/m/') && await p.$('[data-screen="main"]:not([hidden])'), `forward from Gift ready: ${p.url()} does not show the gift's page`);
+  await p.goBack();
+  await p.waitForSelector('[data-screen="invite"]:not([hidden]) #skipLink', { timeout: 15000 }).catch(() => {});
   // its arrow goes on to the gift's page again; from there the phone's back is Gift ready once more (no loop to /new)
   await p.click('[data-screen="invite"] .top-bar a.icon-btn');
   await p.waitForSelector('[data-screen="main"]:not([hidden])');

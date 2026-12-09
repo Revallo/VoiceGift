@@ -65,6 +65,10 @@ function dropUnsent() {
   if (sent && !sentDone) dropMessage(sent, true);
 }
 window.addEventListener('pagehide', dropUnsent);
+// "Gift ready" loaded again by Back from the gift's page (create.js / manage.js reload it): the gift's page is still the
+// next step of this same document, so Forward changes only the address. The page at that address is loaded then.
+// (Inside the flow, create.js does it.)
+window.addEventListener('popstate', () => { if (!flow.on && !location.pathname.startsWith('/g/')) location.reload(); });
 
 // The organizer's ways out to the gift's page (Skip, the arrow, after Add to the gift). Straight from "Create gift"
 // (flow.js) the gift stays on screen and only the panel changes, but only from a clean state: nothing being recorded,

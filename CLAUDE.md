@@ -254,7 +254,7 @@ Older designed screens: `design/screens/*.jpg` (the journey still holds; the loo
   two, a note for the rest). **Since 2026-12-09 (asked by Revallo) there is no Send at the end:** the note's and the voice's own button reads
   "Send to Budi & Sari" and sends it to the ticked ones right away (`to`, `notes` / `voices.each` in `POST /api/reveal`); back on the list they read "Sent" and can't be
   ticked, also after closing the sheet or a reload; when everyone has one the sheet closes. Only the consent tick is kept (sessionStorage `vg-thanks:<slug>`).
-  **Each friend thanked also gets an email** ("Dimas thanked you", a link to Voice Gift, never the words; `thanksMail` in `lib/mail.js`, when mail is set up). The recorder is the friends' one, copied, not shared (the friends' page is untouched): stop
+  **Each friend thanked also gets an email** ("Dimas thanked you", a link to Voice Gift, never the words; `thanksMail` in `lib/mail.js`, when mail is set up; since 2026-12-10 in the card look, `cardLayout()`: initials in rings, a voice drawn as bars, the name in orange, a preheader; invite and gift emails keep the plain `layout()` for now). The recorder is the friends' one, copied, not shared (the friends' page is untouched): stop
   button, time, level and TWM's live words (`POST /api/thanks?live=1`, `liveTask` on the upload, as in `api/message.js`), then the
   words to check and fix right away, Save. **TWM slow or half down (2026-12-07: its gateway answered "degraded" and 502s, the
   ASR server ran ~10 s behind; a five-word thank-you sat on "Writing it down" for over a minute, then failed):** the page waits for the

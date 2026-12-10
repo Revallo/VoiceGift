@@ -94,6 +94,8 @@ await test('the emails: names in any language, escaped, no header injection, no 
   assert.ok(tv.text.includes('Hear it: https://vg.example/') && tv.html.includes('recorded a thank-you'));
   const tn = thanksMail({ from: 'Dimas', voice: false, url: 'https://vg.example/' });
   assert.ok(tn.text.includes('Read it: https://vg.example/') && tn.text.includes('wrote you a thank-you'));
+  const te = thanksMail({ from: 'Rev <b>', voice: true, url: 'https://vg.example/' }); // the card look: escaped name, initials, preheader
+  assert.ok(!te.html.includes('<b>') && te.html.includes('Rev &lt;b&gt;') && te.html.includes('>R&lt;</td>') && te.html.includes('recorded a thank-you for you.&#8199;'));
   const raw = buildMessage({ from: 'vg@gmail.com', to: 'budi@gmail.com', subject: 'Untuk 陈 🎂', text: 'hi', html: '<p>hi</p>' });
   assert.match(raw, /^Subject: =\?UTF-8\?B\?[A-Za-z0-9+/=]+\?=$/m);
   assert.equal(raw.match(/^Subject: =\?UTF-8\?B\?(.+)\?=$/m)[1] && unb64(raw.match(/^Subject: =\?UTF-8\?B\?(.+)\?=$/m)[1]), 'Untuk 陈 🎂');

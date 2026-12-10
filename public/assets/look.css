@@ -749,8 +749,6 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .who-row .avatar { width: 40px; height: 40px; border-radius: 50%; font-size: 13px; }
 .who-row b { font-weight: 700; }
 .who-row .del { width: 36px; height: 36px; border: 0; border-radius: var(--r-ui); background: var(--ink-3); color: var(--mute); display: grid; place-items: center; cursor: pointer; }
-.demo-row { gap: 8px; }
-.demo-row .soft-btn { min-height: 42px; font-size: 13px; background: var(--ink-3); }
 .pin-row { padding: 6px 0; }
 .nav-val { font-family: var(--display); font-weight: 900; font-size: 18px; letter-spacing: 0.12em; color: var(--amber); font-variant-numeric: tabular-nums; }
 /* Share buttons: round app icons, no boxes */
@@ -1090,11 +1088,15 @@ textarea.input { border-radius: 22px; padding: 16px 20px; font-weight: 500; }
 .voices-box { padding: 14px 18px 12px; border-radius: 24px; background: var(--ink-2); }
 .voices-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
 .voices-head h2 { margin: 0; font-size: 17px; }
+.voices-tools { display: flex; align-items: center; gap: 6px; }
+/* every voice at once (2026-12-10): words, not a second trash icon (the bar's trash deletes the whole gift) */
+.clear-all { border: 0; background: transparent; color: var(--mute); font: inherit; font-weight: 700; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; padding: 9px 8px; border-radius: var(--r-ui); cursor: pointer; }
+.clear-all:hover { color: var(--danger); background: var(--ink-3); }
+.btn.danger { background: var(--danger); color: var(--ink); }
 .voices-box .who-row:first-child { border-top: 0; }
 .voices-box .who-row .del { background: transparent; color: var(--mute); }
 .voices-box .who-row .del:hover { color: var(--danger, #FF5A5A); background: var(--ink-3); }
 .voices-box .empty { margin: 6px 0 8px; }
-.voices-box .demo-row { margin-top: 6px; }
 
 /* ---------- Desktop: content in the middle of the screen, not at the top ---------- */
 @media (min-width: 900px) {
@@ -1482,3 +1484,5 @@ html.auth-wait main#app { visibility: hidden; } /* /new until the account is kno
   padding-right: 30px !important; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23A39C93' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center !important; }
 .lang-select option, .lang-select optgroup { background: var(--ink-2); color: var(--paper); }
 /* the Invite sheet's way on to Send (manage.js, 2026-12-08) */
+/* /new: "Save draft" under Create gift, and the line that says where the draft is kept (2026-12-10) */
+.make-form .draft-note { margin: 2px 0 0; font-size: 12px; }

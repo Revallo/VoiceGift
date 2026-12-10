@@ -51,7 +51,7 @@ async function renderAuth(u) {
   const thanks = await renderThanks($('#thanksArchive'), $('#thanksSec'), { hideUnread: true });
   const inbox = await renderInbox($('#inbox'), $('#forYouSec'));
   forYouCount(inbox.length);
-  await renderGifts($('#gifts'));
+  await renderGifts($('#gifts'), u.username);
   if (location.hash === '#gifts') $('#giftsSec').scrollIntoView({ block: 'start' });
   // what arrived since the last visit pops up once; a thank-you waits for the next visit then
   if (!showArrived(inbox)) showThanks(thanks);
@@ -67,6 +67,7 @@ function forYouCount(n) {
 addEventListener('pageshow', async (e) => {
   if (!e.persisted || !user) return;
   forYouCount((await renderInbox($('#inbox'), $('#forYouSec'))).length);
+  await renderGifts($('#gifts'), user.username); // a draft saved on /new, a gift deleted on its page
 });
 
 // Something sent to this account since the last visit (a gift, an invite to record, or someone who added them): one

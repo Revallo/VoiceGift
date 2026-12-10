@@ -3,6 +3,7 @@
 import { h, api, icon, fmtAgo, initials } from './common.js';
 import { createScene, firstName } from './themes.js';
 import { noteCard } from './thanksnote.js';
+import { listDrafts, removeDraft, daysLeft } from './drafts.js';
 
 // The gifts you made (home, 2026-12-04): a card each with the gift itself (drawn when it comes near the screen),
 // "For <name>", a bar of the voices so far and where it stands (four dots + the word). Compact rows since 2026-12-05.
@@ -31,7 +32,23 @@ function giftCard(g) {
   card._gift = g;
   return card;
 }
-export async function renderGifts(listEl) {
+// A draft (2026-12-10, drafts.js): a gift still being made, kept in this browser only. The row opens it on /new again
+// and says how long it is kept (the last week in the warning colour); the × deletes it.
+function draftCard(d, redraw) {
+  const g = d.data, left = daysLeft(d), who = (g.recipient || '').trim();
+  const mini = h('div', { class: 'mini', inert: true });
+  const card = h('a', { class: 'mine-card row', href: `/new?draft=${d.id}`, 'aria-label': `Continue the draft${who ? ` for ${who}` : ''}: deleted in ${left} ${left === 1 ? 'day' : 'days'}` },
+    h('span', { class: 'mine-thumb' }, mini),
+    h('div', { class: 'mine-text' }, h('b', {}, who ? `For ${who}` : 'Untitled gift'),
+      h('span', { class: 'mine-meter' }, h('small', { class: left <= 7 ? 'draft-soon' : '' }, `On this device · deleted in ${left} ${left === 1 ? 'day' : 'days'}`))),
+    h('span', { class: 'mine-stage draft' }, h('b', {}, 'Draft')));
+  card._gift = { occasion: g.occasion, recipient: who, customTitle: g.customTitle, cake: g.cake || {}, count: 0 };
+  return h('div', { class: 'draft-item' }, card,
+    h('button', { type: 'button', class: 'for-you-x', 'aria-label': `Delete the draft${who ? ` for ${who}` : ''}`, html: icon.x(10),
+      onclick: () => { if (confirm('Delete this draft?')) { removeDraft(d.id); redraw(); } } }));
+}
+// `owner`: the account's username, for its drafts in this browser
+export async function renderGifts(listEl, owner = '') {
   listEl.replaceChildren(h('div', { class: 'item small muted' }, 'Loading…'));
   try {
     const res = await api('/api/account?gifts=1');
@@ -42,9 +59,11 @@ export async function renderGifts(listEl) {
       drawer.unobserve(en.target);
       thumb(en.target.querySelector('.mini'), en.target._gift);
     }), { rootMargin: '200px' });
-    listEl.replaceChildren(...(gifts.length
+    const drafts = owner ? listDrafts(owner) : [];
+    const draftRows = drafts.map((d) => { const row = draftCard(d, () => renderGifts(listEl, owner)); drawer.observe(row.firstChild); return row; });
+    listEl.replaceChildren(...draftRows, ...(gifts.length
       ? gifts.map((g) => { const c = giftCard(g); drawer.observe(c); return c; })
-      : [h('div', { class: 'gifts-empty' },
+      : drafts.length ? [] : [h('div', { class: 'gifts-empty' },
           h('span', { class: 'gifts-empty-ico', html: icon.gift(40) }),
           h('b', null, 'No gifts yet'),
           h('p', null, 'Make one, then invite friends to record.'),

@@ -1,6 +1,6 @@
 // Back buttons (2026-12-05): every page's top-bar back goes where it should, and the phone's back (history) does too:
 // it closes an open sheet instead of leaving the page, never lands on a second "Create gift", and from a new gift's
-// page it goes back to "Gift ready" (2026-12-09), then home.
+// page it goes home (2026-12-10: the gift's page takes "Gift ready"'s place, so there is no loop between the two).
 //   DEV_LOGIN=1 npm run dev, then BASE=http://localhost:3000 node tests/back.mjs   → prints "ERRORS none"
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
@@ -49,8 +49,10 @@ try {
   await p.fill('#recipient', 'Dimas');
   await p.click('#createBtn');
   await p.waitForSelector('[data-screen="invite"]:not([hidden]) #skipLink', { timeout: 15000 });
-  const manage = await backHref(p);
-  check(/^\/m\/[^?]+\?k=[^&]+$/.test(manage), `Gift ready: back goes to ${manage}, not the gift's page`);
+  // the arrow goes home (2026-12-10); Skip goes on to the gift's page
+  check(await backHref(p) === '/#gifts', `Gift ready: back goes to ${await backHref(p)}, not home`);
+  const manage = await p.getAttribute('#skipLink', 'href');
+  check(/^\/m\/[^?]+\?k=[^&]+$/.test(manage), `Gift ready: Skip goes to ${manage}, not the gift's page`);
   await p.click('#skipLink');
   await p.waitForSelector('[data-screen="main"]:not([hidden]) #stats .stat', { timeout: 15000 });
   await p.click('#inviteAct');
@@ -67,25 +69,12 @@ try {
   await p.waitForTimeout(400);
   check(new URL(p.url()).pathname.startsWith('/m/'), `closing the sheet moved to ${p.url()}`);
   check(await backHref(p) === '/#gifts', `/m/: back goes to ${await backHref(p)}`);
-  // the phone's back from the new gift's page: "Gift ready" (2026-12-09), then home; never /new
-  await p.goBack();
-  await p.waitForSelector('[data-screen="invite"]:not([hidden]) #skipLink', { timeout: 15000 }).catch(() => {});
-  check(new URL(p.url()).pathname.startsWith('/g/'), `back from the new gift's page went to ${p.url()}, not Gift ready`);
-  // …and Forward shows the gift's page again, not "Gift ready" under the gift's page's address
-  await p.goForward();
-  await p.waitForSelector('[data-screen="main"]:not([hidden]) #stats .stat', { timeout: 15000 }).catch(() => {});
-  check(new URL(p.url()).pathname.startsWith('/m/') && await p.$('[data-screen="main"]:not([hidden])'), `forward from Gift ready: ${p.url()} does not show the gift's page`);
-  await p.goBack();
-  await p.waitForSelector('[data-screen="invite"]:not([hidden]) #skipLink', { timeout: 15000 }).catch(() => {});
-  // its arrow goes on to the gift's page again; from there the phone's back is Gift ready once more (no loop to /new)
-  await p.click('[data-screen="invite"] .top-bar a.icon-btn');
-  await p.waitForSelector('[data-screen="main"]:not([hidden])');
-  await p.goBack();
-  await p.waitForSelector('[data-screen="invite"]:not([hidden]) #skipLink', { timeout: 15000 }).catch(() => {});
-  check(new URL(p.url()).pathname.startsWith('/g/'), `/g/ → /m/ → back went to ${p.url()}`);
+  // the organizer has no voice on the gift yet: "Add your voice" is there
+  check(await p.$('#actions #voiceAct'), '/m/: no "Add your voice" for an organizer without a voice');
+  // the phone's back from the new gift's page: home (2026-12-10), never "Gift ready" or /new
   await p.goBack();
   await p.waitForTimeout(800);
-  check(!/^\/(new|m|g)\b/.test(new URL(p.url()).pathname), `back from Gift ready went to ${p.url()}, not home`);
+  check(!/^\/(new|m|g)\b/.test(new URL(p.url()).pathname), `back from the new gift's page went to ${p.url()}, not home`);
 
   // a friend's /g/ and the recipient's /r/: back to home
   const slug = manage.split('/')[2].split('?')[0];

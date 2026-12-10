@@ -1,4 +1,4 @@
-import { $, $$, h, api, icon, showScreen, slugFromPath, copyText, toast, initials, colorFor } from './common.js';
+import { $, $$, h, api, icon, showScreen, slugFromPath, copyText, toast, initials, colorFor, pageBefore } from './common.js';
 import { applyTheme, itemCap } from './themes.js';
 import { startRecording, micSupported, micErrorHelp, MAX_RECORDING_SEC, clock } from './recorder.js';
 import { requireLogin } from './auth.js';
@@ -78,7 +78,18 @@ window.addEventListener('popstate', () => { if (!flow.on && !location.pathname.s
 function leave(url) {
   if (left) return; // a second tap while the panel fades: the first one is already on its way
   const clean = !rec && !starting && (sentDone || (!sent && block('invite').dataset.stage === 'idle'));
-  if (!flow.onLeave || !clean || !topScene) return location.assign(url); // kept in the history: Back comes here again (2026-12-09)
+  if (!flow.onLeave || !clean || !topScene) {
+    // Back to the gift's page (2026-12-10: this page never stays under it in the history, Back from there goes home).
+    // Opened from that page ("Add your voice"), it is the entry before this one: step back to it, it reads the note.
+    if (url.startsWith('/m/')) {
+      if (pageBefore()?.pathname.startsWith('/m/')) {
+        try { if (url.includes('added=1')) sessionStorage.setItem(`vg-added:${slug}`, '1'); } catch { /* private mode */ }
+        return history.back();
+      }
+      return location.replace(url);
+    }
+    return location.assign(url);
+  }
   stopOwn();
   stopLive();
   left = true;
@@ -224,10 +235,11 @@ async function load() {
     $('#name').closest('.pill-field').hidden = $('#name').value.trim() === user.name.trim();
     $('#skipLink').href = organizerBack;
     $('#skipFold').hidden = false;
-    $$('.top-bar a.icon-btn').forEach((a) => { a.href = organizerBack.replace('&open=invite', ''); });
-    // both go on to the gift's page and keep this one in the history (2026-12-09, asked by Revallo): Back from there
-    // comes here, to record their own voice (straight from Create gift no page is loaded at all: leave())
-    for (const a of [$('#skipLink'), ...$$('.top-bar a.icon-btn')]) a.addEventListener('click', (e) => { e.preventDefault(); leave(a.getAttribute('href')); });
+    // The arrow goes home (2026-12-10, asked by Revallo: it went to the gift's page, whose arrow came back here, round
+    // in a loop). Skip goes on to the gift's page, which takes this page's place (leave()); the organizer's voice can
+    // still be added from there ("Add your voice").
+    $$('.top-bar a.icon-btn').forEach((a) => { a.href = '/#gifts'; a.setAttribute('aria-label', 'Back to your gifts'); });
+    $('#skipLink').addEventListener('click', (e) => { e.preventDefault(); leave($('#skipLink').getAttribute('href')); });
   }
   // a reload or a later visit: say their voice is there already (asked in the background, the page does not wait)
   if (!fresh) api(`/api/message?slug=${encodeURIComponent(slug)}&mine=1`).then((r) => { mine = r.mine || 0; if (mine) syncConsent(); }).catch(() => {});

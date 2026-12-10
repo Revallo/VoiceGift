@@ -2,8 +2,7 @@
 // POST /api/manage { slug, key, action }    → action "update-delivery": change the PIN
 //                                            action "delete" + id: removes that message and its audio from storage
 //                                            action "delete-gift": removes the whole gift from storage
-//                                            action "add-demo" + count (5 or 15): demo items from the bundled TTS recordings
-//                                            action "remove-demo": takes the demo voices out again
+//                                            action "delete-all": every voice at once, only before the gift is sent
 //                                            action "mark-sent": the organizer copied / shared the recipient's link (once)
 //                                            action "invite" + to: [who, …] (logged in): friends find it on their home; a Gmail
 //                                              with no account waits for its first login (and gets one email, when mail is set up)
@@ -22,29 +21,19 @@
 import crypto from 'node:crypto';
 import { route, send, query, jsonBody, HttpError } from '../lib/http.js';
 import { loadGift, saveGift, publicGift, loadMessages, findMessage, deleteMessage, deleteGift } from '../lib/gifts.js';
-import { DEMO_COUNTS, demoCount, isDemoId, hasDemo } from '../lib/demo.js';
+import { isDemoId } from '../lib/demo.js';
 import { forgetGift, currentUser, requireUser, loadUser, publicPerson, userByUsername, normUsername, canonEmail } from '../lib/accounts.js';
 import { reach, befriend, deliver, holdFor, unhold, dismissInbox, inboxItem, refresh, isBlockedBy } from '../lib/social.js';
 import { notify } from '../lib/push.js';
 import { mailReady, sendMail, siteOrigin, inviteMail, giftMail } from '../lib/mail.js';
 
-// Demo voices (lib/demo.js) are not stored: adding them is one gift.json write. Adding again brings back the ones
-// taken out one by one. Demo messages stored by older versions are cleared first, so nothing is doubled.
-// count: 5 or 15; never fewer than the gift already has.
-async function addDemo(gift, count) {
-  const want = Math.max(DEMO_COUNTS.includes(Number(count)) ? Number(count) : DEMO_COUNTS[0], gift.demo ? demoCount(gift) : 0);
-  const shown = gift.demo ? demoCount(gift) - (gift.demo.hidden || []).length : 0;
-  if (shown >= want) throw new HttpError(400, 'The demo voices are already in this gift.');
-  if (!(await hasDemo(gift.occasion))) throw new HttpError(400, 'There are no demo voices for this occasion yet.');
-  await removeStoredDemos(gift);
-  gift.demo = { at: gift.demo?.at || new Date().toISOString(), hidden: [], count: want };
-  await saveGift(gift);
-  return want - shown;
-}
-
-async function removeStoredDemos(gift) {
-  const stored = (await loadMessages(gift.slug)).filter((m) => m.demo);
+// Every voice of the gift at once (2026-12-10): the messages and their recordings, also ones not sent yet and demo
+// messages stored by older versions. Only while the gift is collecting: once it is sent, the recipient may be listening.
+async function deleteAll(gift) {
+  if (gift.sentAt) throw new HttpError(409, 'This gift is sent already, so its voices stay. Delete them one by one if you must.');
+  const stored = await loadMessages(gift.slug);
   await Promise.all(stored.map((m) => deleteMessage(m._path, m)));
+  if (gift.demo) { delete gift.demo; await saveGift(gift); }
   return stored.length;
 }
 
@@ -228,9 +217,6 @@ export default route({
         verifyPin: gift.verifyPin || '1234'
       },
       openKey: gift.openKey,
-      demoCount: demoCount(gift),
-      demoCounts: DEMO_COUNTS,
-      demoAvailable: await hasDemo(gift.occasion), // no recordings yet for the newer occasions
       messages,
       mine: Boolean(user && all.some((m) => !m.demo && m.finalText && m.userId === user.id)),
       status: { sentAt: gift.sentAt || null, openedAt: gift.openedAt || null, thankedAt: gift.thanks?.at || null,
@@ -271,16 +257,8 @@ export default route({
       await deleteGift(gift.slug);
       if (gift.ownerId) await forgetGift(gift.ownerId, gift.slug); // off the organizer's account page too
       await unholdAll(gift);
-    } else if (b.action === 'add-demo') {
-      return send(res, 200, { ok: true, added: await addDemo(gift, b.count) });
-    } else if (b.action === 'remove-demo') {
-      const shown = gift.demo ? demoCount(gift) - (gift.demo.hidden || []).length : 0;
-      const stored = await removeStoredDemos(gift);
-      if (gift.demo) {
-        delete gift.demo;
-        await saveGift(gift);
-      }
-      return send(res, 200, { ok: true, removed: shown + stored });
+    } else if (b.action === 'delete-all') {
+      return send(res, 200, { ok: true, removed: await deleteAll(gift) });
     } else throw new HttpError(400, 'Unknown action');
     send(res, 200, { ok: true });
   }

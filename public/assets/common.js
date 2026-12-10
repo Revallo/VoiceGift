@@ -162,19 +162,24 @@ export function closeSheet() {
 // whatever came before, so it and the phone's back disagreed). When the page before this one is another page of this
 // site, the arrow is the phone's back: that page comes back as it was, scrolled where it was. Otherwise (opened from a
 // link outside, a new tab, straight after logging in, or the entry before is this same page) it opens its own link.
-document.addEventListener('click', (e) => {
-  const a = e.target.closest?.('.top-bar a.icon-btn[data-icon="back"]');
-  if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+// The page before this one in the tab, when it is a page of this site (a URL), else null.
+export function pageBefore() {
   try {
-    // the entry before this one: the Navigation API knows it (only same-site entries are listed); else where we came from
+    // the Navigation API knows the entry (only same-site entries are listed); else where we came from
     const nav = window.navigation, at = nav?.currentEntry?.index;
     const before = nav?.entries ? (at > 0 ? nav.entries()[at - 1]?.url : '') : document.referrer;
     const prev = before && new URL(before);
-    if (prev && prev.origin === location.origin && prev.pathname !== location.pathname && !/^\/(login|signup)$/.test(prev.pathname) && history.length > 1) {
-      e.preventDefault();
-      history.back();
-    }
-  } catch {}
+    return prev && prev.origin === location.origin && history.length > 1 ? prev : null;
+  } catch { return null; }
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest?.('.top-bar a.icon-btn[data-icon="back"]');
+  if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const prev = pageBefore();
+  if (prev && prev.pathname !== location.pathname && !/^\/(login|signup)$/.test(prev.pathname)) {
+    e.preventDefault();
+    history.back();
+  }
 });
 
 export function openSheet({ title = '', subtitle = '', content = null, onClose = null } = {}) {

@@ -38,7 +38,8 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
   <section data-screen="main" hidden>
     <!-- The gift's dashboard (2026-12-04): where it stands, the numbers, what to do next and who recorded in the panel;
          the gift in its slot (2026-12-05, .flow-gift in look.css: under the bar on a phone, the right column from 900 px,
-         the same place as on /new and /g/). Invite and Send open a sheet (no Record yours since 2026-12-09: Back to "Gift ready"). -->
+         the same place as on /new and /g/). Invite and Send open a sheet; "Add your voice" (2026-12-10) shows while the
+         organizer has no voice on the gift. -->
     <header class="top-bar bar-two">
       <a class="icon-btn" href="/#gifts" aria-label="Back to your gifts" data-icon="back"></a>
       <span class="top-pill" id="occasionPill">Your gift</span>
@@ -63,15 +64,17 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
         <div class="board-actions" id="actions">
           <button type="button" class="btn" id="inviteAct"><i data-icon="send"></i><span>Invite</span></button>
           <button type="button" class="btn" id="sendAct"><i data-icon="gift"></i><span id="sendActLabel">Send</span></button>
+          <button type="button" class="btn ghost" id="voiceAct" hidden><i data-icon="mic"></i><span>Add your voice</span></button>
         </div>
         <div class="voices-box">
-          <div class="voices-head"><h2>Voices</h2><button type="button" class="icon-btn sm" id="refresh" aria-label="Refresh" data-icon="refresh"></button></div>
-          <div class="who-list" id="list"></div>
-          <!-- for showing the app without real people: made-up voices (never training data) -->
-          <div class="row-wrap demo-row">
-            <button type="button" class="soft-btn" id="demoBtn"></button>
-            <button type="button" class="soft-btn" id="demoMoreBtn" hidden></button>
+          <div class="voices-head"><h2>Voices</h2>
+            <span class="voices-tools">
+              <!-- every voice at once, only before the gift is sent (2026-12-10) -->
+              <button type="button" class="clear-all" id="clearAll" hidden>Clear all</button>
+              <button type="button" class="icon-btn sm" id="refresh" aria-label="Refresh" data-icon="refresh"></button>
+            </span>
           </div>
+          <div class="who-list" id="list"></div>
         </div>
       </div>
 

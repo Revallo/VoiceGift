@@ -20,14 +20,13 @@ if (arrive.open || arrive.added) history.replaceState(null, '', `${location.path
 
 let current = null; // { gift, openKey }
 let scene = null; // the gift's drawing
-// Straight from "Create gift" (flow.js) the page before this one is "Gift ready": the arrow goes back there, like the
-// phone's back (2026-12-09, asked by Revallo: to record their own voice, the organizer goes back; there is no
-// "Record yours" here any more). Opened any other way, the arrow goes to the home's gifts.
-if (flow.on) $('.top-bar a.icon-btn[data-icon="back"]')?.addEventListener('click', (e) => { e.preventDefault(); history.back(); });
+// The arrow goes to the home's gifts (2026-12-10, asked by Revallo): straight from "Create gift" this page took "Gift
+// ready"'s place in the history, so the phone's back goes home too. The organizer's own voice: "Add your voice" below.
 // That "Gift ready" step was made in the same document as this page (flow.js pushState). Reloaded, this page keeps it
 // as a step of its own: Back then changes only the address, so the page at that address is loaded here.
 // (Inside the flow, create.js does it.)
 window.addEventListener('popstate', () => { if (!flow.on && !location.pathname.startsWith('/m/')) location.reload(); });
+const voiceAct = $('#voiceAct'); // out of the page while hidden (load() lays the actions out), so kept here
 let reloadOnClose = false; // the steps change once the sheet is closed
 
 async function load() {
@@ -100,27 +99,20 @@ async function load() {
       h('button', { type: 'button', class: 'del', 'aria-label': `Delete ${m.sender}'s voice`, html: icon.trashLine(18), onclick: () => remove(m) })));
   });
 
+  // every voice at once: only while the gift is still collecting (the server refuses it once it is sent)
+  $('#clearAll').hidden = messages.length < 2 || Boolean(status.sentAt);
+  $('#clearAll').onclick = () => clearAll(messages.length, name);
+
   // what to do next: invite first; once there are voices, sending is the main thing. Invite only invites and Send only
-  // sends (2026-12-09: no Send inside Invite, no Record yours here)
+  // sends. The organizer's own voice (2026-12-10): "Add your voice", while they have none on the gift and it is not opened.
   const acts = $('#actions');
   const primary = n ? $('#sendAct') : $('#inviteAct');
   for (const b of [$('#inviteAct'), $('#sendAct')]) b.classList.toggle('ghost', b !== primary);
-  acts.replaceChildren(primary, primary.id === 'sendAct' ? $('#inviteAct') : $('#sendAct'));
+  voiceAct.hidden = Boolean(data.mine || status.openedAt);
+  acts.replaceChildren(primary, primary.id === 'sendAct' ? $('#inviteAct') : $('#sendAct'), ...(voiceAct.hidden ? [] : [voiceAct]));
   // the main button says who it goes to; as a side button a single word is enough
   $('#sendActLabel').textContent = primary.id !== 'sendAct' ? 'Send' : status.sentAt ? `Send ${name} again` : `Send to ${name}`;
 
-  // Demo messages: the server says how many there are; "more" brings back ones deleted one by one.
-  const demos = messages.filter((m) => m.demo).length;
-  // 5 or 15 demo voices (2026-12-04), to see how the gift looks with a few or with many
-  const [few, many] = data.demoCounts || [5, 15];
-  const demoBtn = $('#demoBtn');
-  demoBtn.hidden = !demos && data.demoAvailable === false; // no recordings yet for this occasion
-  demoBtn.textContent = demos ? `Remove demos` : `+ ${few} demo voices`;
-  demoBtn.onclick = () => demoAction(demos ? 'remove-demo' : 'add-demo', demoBtn, few);
-  const moreDemos = $('#demoMoreBtn');
-  moreDemos.hidden = demos >= many || (!demos && data.demoAvailable === false);
-  moreDemos.textContent = demos ? `+ ${many - demos} more demos` : `+ ${many} demo voices`;
-  moreDemos.onclick = () => demoAction('add-demo', moreDemos, many);
 
   // 3. send it to the recipient: their link + the PIN
   const pin = gift.verifyPin || '1234';
@@ -260,20 +252,43 @@ $('#pinRow').addEventListener('click', () => {
   setTimeout(() => pinIn.focus(), 60);
 });
 
-async function demoAction(action, btn, count) {
-  if (action === 'remove-demo' && !confirm('Take the demo voices out of this gift?')) return;
-  btn.disabled = true;
-  btn.textContent = action === 'add-demo' ? 'Adding demo voices…' : 'Removing…';
-  try {
-    const r = await api('/api/manage', { method: 'POST', json: { slug, key, action, count } });
-    toast(action === 'add-demo' ? `${r.added} demo voices added` : 'Demo voices removed');
-  } catch (e) {
-    toast(e.message);
-  } finally {
-    btn.disabled = false;
+// Every voice at once (2026-12-10, asked by Revallo). Asked in a sheet, since it can't be undone.
+function clearAll(count, name) {
+  const yes = h('button', { type: 'button', class: 'btn danger' }, `Delete all ${count}`);
+  const no = h('button', { type: 'button', class: 'btn ghost', onclick: () => closeSheet() }, 'Keep them');
+  yes.onclick = async () => {
+    yes.disabled = no.disabled = true;
+    yes.textContent = 'Deleting…';
+    try {
+      await api('/api/manage', { method: 'POST', json: { slug, key, action: 'delete-all' } });
+      toast('All voices deleted');
+    } catch (e) {
+      toast(e.message);
+    }
+    closeSheet();
     await load();
-  }
+  };
+  openSheet({ title: 'Delete all voices?', subtitle: `${count} voices and their recordings leave the gift for ${name}. This can’t be undone.`,
+    content: h('div', { class: 'stack' }, yes, no) });
 }
+
+// The organizer's own voice: the friends' page, which comes back here (record.js leave(): Back, or after Add to the gift).
+voiceAct.addEventListener('click', () => {
+  try {
+    sessionStorage.setItem(`vg-back:${slug}`, `/m/${slug}?k=${encodeURIComponent(key)}`);
+    sessionStorage.removeItem(`vg-ready:${slug}`); // a plain "Your voice" page, not "Gift ready" again
+  } catch { /* private mode: that page's arrow goes home */ }
+  location.assign(`/g/${slug}`);
+});
+// Back here from that page: the browser may show this page as it was kept, so it is read again; "added" says a voice came.
+function voiceAdded() {
+  try {
+    if (sessionStorage.getItem(`vg-added:${slug}`) !== '1') return;
+    sessionStorage.removeItem(`vg-added:${slug}`);
+    toast('Your voice is on the gift');
+  } catch { /* private mode */ }
+}
+window.addEventListener('pageshow', (e) => { if (e.persisted) { voiceAdded(); load(); } });
 
 // Gone for good: the server deletes the message and its recording.
 async function remove(m) {
@@ -314,4 +329,5 @@ $('#deleteGift').addEventListener('click', async () => {
     toast(e.message);
   }
 });
+voiceAdded();
 load();

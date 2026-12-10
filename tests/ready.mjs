@@ -137,11 +137,10 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
   await p.waitForSelector('#cake .stage-wrap');
   await p.waitForTimeout(1500);
   still(at, "the gift's page after a reload", ready, await gift(p, '#cake .stage-wrap'));
-  // the phone's back from the gift's page: "Gift ready" again (2026-12-09), not home or the first login
+  // the phone's back from the gift's page: out of the gift (2026-12-10), never "Gift ready" or /new again
   await p.goBack();
-  await p.waitForURL(new RegExp(`/g/${slug}$`), { timeout: 15000 }).catch(() => errors.push(`${at}: back from the gift's page went to ${p.url()}`));
-  await p.waitForSelector('#skipLink', { state: 'visible', timeout: 15000 }).catch(() => errors.push(`${at}: back from the gift's page: not "Gift ready"`));
-  if ((await p.textContent('#invitedBy').catch(() => '')) !== 'Gift ready') errors.push(`${at}: back from the gift's page: the capsule says "${await p.textContent('#invitedBy').catch(() => '')}"`);
+  await p.waitForTimeout(800);
+  if (/\/(g|new|m)\b/.test(p.url())) errors.push(`${at}: back from the gift's page went to ${p.url()}`);
 
   // Skip from a second new gift: the gift's page, Invite open, no voice; still the same document and the same gift
   // its From is a group, not the organizer: the name box shows, so their voice is not named after the group
@@ -165,10 +164,10 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
   still(at, 'after Skip', before, await gift(q, '#cake .stage-wrap'));
   const twice = await q.evaluate(() => { const ids = [...document.querySelectorAll('[id]')].map((e) => e.id); return { dup: [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))], main: !document.querySelector('[data-screen="main"]').hidden, body: document.body.getAttribute('style') }; });
   if (twice.dup.length || !twice.main || twice.body) errors.push(`${at}: Skip tapped twice: ${JSON.stringify(twice)}`);
-  // the arrow on the gift's page, straight after Skip: back to "Gift ready" (2026-12-09), to record their own voice there
+  // the arrow on the gift's page, straight after Skip: home's gifts (2026-12-10), and "Add your voice" was there
+  if (!(await q.$('#actions #voiceAct'))) errors.push(`${at}: no "Add your voice" on the gift's page after Skip`);
   await q.click('[data-screen="main"] .top-bar a.icon-btn[data-icon="back"]');
-  await q.waitForURL(/\/g\/[^/?]+$/, { timeout: 15000 }).catch(() => errors.push(`${at}: the arrow after Skip went to ${q.url()}`));
-  await q.waitForSelector('#skipLink', { state: 'visible', timeout: 15000 }).catch(() => errors.push(`${at}: the arrow after Skip: not "Gift ready"`));
+  await q.waitForURL((u) => new URL(u).pathname === '/', { timeout: 15000 }).catch(() => errors.push(`${at}: the arrow after Skip went to ${q.url()}`));
   if (q.__gifts !== 1) errors.push(`${at}: ${q.__gifts} gifts were made, not 1`);
 
   // a third: a reload on Gift ready keeps Gift ready (the note lives until the gift's page opens) and the gift's box;

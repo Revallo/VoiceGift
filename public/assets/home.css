@@ -360,3 +360,8 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 .hero-sample:hover { color: var(--paper); }
 .hero-sample:hover i { background: var(--orange); color: var(--ink); box-shadow: none; }
 @media (max-width: 899px) { .hero-sample { align-self: center; } }
+/* A draft (2026-12-10): a gift still being made, kept in this browser. Same row, the word "Draft", an × to delete it. */
+.draft-item { position: relative; min-width: 0; }
+.draft-item .mine-card { height: 100%; padding-right: 52px; box-shadow: inset 0 0 0 1.5px var(--ring); }
+.mine-stage.draft b { min-width: 0; color: var(--amber); }
+.mine-text small.draft-soon { color: var(--amber); }

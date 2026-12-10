@@ -322,6 +322,9 @@ let levelIdx = 0;
 let starting = false; // between the tap and the mic being open
 async function beginRecording() {
   if (rec || starting) return;
+  // refused before in this page on Safari / an iPhone: asking again here is refused at once, whatever the settings
+  // say now (also after the back arrow on "Mic needed"), so the page is loaded again first
+  if (micRefused && micNeedsReload()) return reloadForMic();
   if (!micSupported()) return showMicHelp();
   $('#stopBtn').innerHTML = icon.stop(34);
   $('#timer').textContent = '0:00';
@@ -463,11 +466,11 @@ function showMicHelp(e) {
 }
 // Try again. After a refusal on Safari / an iPhone the page is loaded again (the only way it asks again); what was
 // filled in stays: the name and the tick come back from this note, and "Gift ready" keeps itself (vg-ready).
-$('#retryMic').addEventListener('click', () => {
-  if (!micRefused || !micNeedsReload()) return beginRecording();
+function reloadForMic() {
   try { sessionStorage.setItem(`vg-mic-retry:${slug}`, JSON.stringify({ name: $('#name').value, consent: $('#consent').checked })); } catch { /* private mode */ }
   location.reload();
-});
+}
+$('#retryMic').addEventListener('click', beginRecording);
 $('#micBack').addEventListener('click', () => { block('mic').hidden = true; resetBlocks(); });
 $('#stopBtn').addEventListener('click', finishRecording);
 

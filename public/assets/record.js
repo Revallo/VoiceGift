@@ -1,6 +1,6 @@
 import { $, $$, h, api, icon, showScreen, slugFromPath, copyText, toast, initials, colorFor, pageBefore } from './common.js';
 import { applyTheme, itemCap } from './themes.js';
-import { startRecording, micSupported, micErrorHelp, MAX_RECORDING_SEC, clock } from './recorder.js';
+import { startRecording, micSupported, micErrorHelp, micDenied, micNeedsReload, MAX_RECORDING_SEC, clock } from './recorder.js';
 import { requireLogin } from './auth.js';
 import { moodsFor, playVoice, moodShow } from './voicefx.js';
 import { CANDLES, FLAMES, FLAME_SHAPES, miniCandle, styleCandle } from './cake.js';
@@ -245,6 +245,16 @@ async function load() {
   if (!fresh) api(`/api/message?slug=${encodeURIComponent(slug)}&mine=1`).then((r) => { mine = r.mine || 0; if (mine) syncConsent(); }).catch(() => {});
   block('loading').hidden = true; // the top of the one page; the blocks under it start hidden
   block('invite').hidden = false;
+  // loaded again by "Try again" after the microphone was refused (Safari): the name and the tick as they were
+  try {
+    const back = JSON.parse(sessionStorage.getItem(`vg-mic-retry:${slug}`) || 'null');
+    sessionStorage.removeItem(`vg-mic-retry:${slug}`);
+    if (back) {
+      if (back.name) $('#name').value = back.name;
+      if (back.consent) { $('#consent').checked = true; syncConsent(); }
+      toast('Tap the mic to record');
+    }
+  } catch { /* private mode */ }
   topGift();
 }
 
@@ -440,7 +450,9 @@ function stopLive() {
   $('#liveWords').hidden = true;
 }
 
+let micRefused = false; // the last try was refused: on Safari only a reload can ask again
 function showMicHelp(e) {
+  micRefused = micDenied(e);
   $('#micHelp').textContent = micErrorHelp(e);
   $('#pageLink').textContent = location.href.replace(/^https?:\/\//, '');
   const b = $('#copyPage');
@@ -449,7 +461,13 @@ function showMicHelp(e) {
   b.onclick = () => copyText(location.href);
   showScreen('mic');
 }
-$('#retryMic').addEventListener('click', beginRecording);
+// Try again. After a refusal on Safari / an iPhone the page is loaded again (the only way it asks again); what was
+// filled in stays: the name and the tick come back from this note, and "Gift ready" keeps itself (vg-ready).
+$('#retryMic').addEventListener('click', () => {
+  if (!micRefused || !micNeedsReload()) return beginRecording();
+  try { sessionStorage.setItem(`vg-mic-retry:${slug}`, JSON.stringify({ name: $('#name').value, consent: $('#consent').checked })); } catch { /* private mode */ }
+  location.reload();
+});
 $('#micBack').addEventListener('click', () => { block('mic').hidden = true; resetBlocks(); });
 $('#stopBtn').addEventListener('click', finishRecording);
 

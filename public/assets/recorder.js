@@ -108,12 +108,35 @@ function encodeWav(samples, rate) {
   return new Blob([buf], { type: 'audio/wav' });
 }
 
+// The microphone was refused (the person tapped Don't Allow, or the site is set to deny it).
+export const micDenied = (err) => Boolean(err && (err.name === 'NotAllowedError' || err.name === 'SecurityError'));
+
+// Safari (and every browser on an iPhone, all WebKit) remembers a refused microphone for as long as the page lives:
+// asking again in the same page is refused at once, with no question, even after the person allowed it in the
+// settings (2026-12-10, found by Revallo). Only a reload asks again. So "Try again" after a refusal reloads there.
+export function micNeedsReload() {
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  return ios || (/Safari\//.test(ua) && !/Chrome|Chromium|Edg\/|OPR\/|Firefox|Android/.test(ua));
+}
+
+// Where to switch the microphone back on, said for the browser in hand.
+function allowSteps() {
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (ios && /CriOS|FxiOS|EdgiOS/.test(ua)) return 'Open your phone’s Settings, find this browser and switch Microphone on.';
+  if (ios) return 'Tap “aA” in the address bar, then Website Settings, and set Microphone to Allow.';
+  if (micNeedsReload()) return 'In the Safari menu, open Settings for this website and set Microphone to Allow.';
+  return 'Tap the icon left of the address, and set Microphone to Allow.';
+}
+
 // Explains why the mic didn't start, including in-app browsers that block it.
-export function micErrorHelp(err) {
+// `then`: what to do after allowing it (the friends' page has a Try again button that reloads when it must)
+export function micErrorHelp(err, then = 'Then tap Try again.') {
   const ua = navigator.userAgent;
   const inApp = /FBAN|FBAV|Instagram|Line\/|WhatsApp|MicroMessenger|; wv\)/i.test(ua);
   if (inApp) return 'This browser blocks the microphone. Open the link in Chrome or Safari.';
-  if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) return 'Microphone access was blocked. Allow the microphone in your browser settings, then try again.';
+  if (micDenied(err)) return `The microphone is off for this site. ${allowSteps()} ${then}`;
   if (err && err.name === 'NotFoundError') return 'No microphone was found on this device.';
   if (!window.isSecureContext) return 'The microphone only works on a secure (https) link.';
   return 'The microphone could not start. Try opening the link in Chrome or Safari.';

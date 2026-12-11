@@ -279,12 +279,12 @@ function Phone() {
 }
 
 // A lock screen at midnight (Christmas): the clock turns 00:00, a gift arrives.
-function LockScreen(ph) {
+function LockScreen(ph, { day1 = 'Kamis, 24 Desember', day2 = 'Jumat, 25 Desember', message = 'Ada kado suara untukmu 🎄<br>12 teman menitipkan suaranya.' } = {}) {
   const s = document.createElement('div'); s.className = 'lock';
   const r = rng(11);
   for (let i = 0; i < 16; i++) { const b = el('i', 'bk', s); const sz = 10 + r() * 40; css(b, { left: `${r() * 266}px`, top: `${300 + r() * 270}px`, width: `${sz}px`, height: `${sz}px`, background: `radial-gradient(circle, rgba(255,${150 + r() * 80 | 0},70,${0.25 + r() * 0.3}), transparent 70%)` }); }
-  s.insertAdjacentHTML('beforeend', `<div class="date">Kamis, 24 Desember</div><div class="time">23:59</div>
-    <div class="notif"><div class="ic"><span>V<em>G</em></span></div><div class="tx"><b>Voice Gift <span>sekarang</span></b>Ada kado suara untukmu 🎄<br>12 teman menitipkan suaranya.</div></div>
+  s.insertAdjacentHTML('beforeend', `<div class="date"></div><div class="time">23:59</div>
+    <div class="notif"><div class="ic"><span>V<em>G</em></span></div><div class="tx"><b>Voice Gift <span>sekarang</span></b>${message}</div></div>
     <i class="torch" style="left:26px"></i><i class="torch" style="right:26px"></i>`);
   ph.custom('lock', s);
   const time = s.querySelector('.time'), date = s.querySelector('.date'), note = s.querySelector('.notif');
@@ -292,7 +292,7 @@ function LockScreen(ph) {
     update(t, flip, noteAt) {
       const after = t >= flip;
       time.textContent = after ? '00:00' : '23:59';
-      date.textContent = after ? 'Jumat, 25 Desember' : 'Kamis, 24 Desember';
+      date.textContent = after ? day2 : day1;
       const p = E.back(prog(t, noteAt, 0.55));
       note.style.opacity = clamp((t - noteAt) / 0.25).toFixed(3);
       note.style.transform = `translateY(${((1 - p) * -40).toFixed(2)}px) scale(${(0.94 + 0.06 * p).toFixed(3)})`;
@@ -302,14 +302,14 @@ function LockScreen(ph) {
 }
 
 // A group chat (a plain messenger, not any brand's look). msgs: {at, me?, who?, text?, card?, typing?}
-function Chat(ph, { title, sub, avatar, field = '' }) {
+function Chat(ph, { title, sub, avatar, field = '', name = 'chat' }) {
   const s = document.createElement('div'); s.className = 'chat';
   s.innerHTML = `<div class="top"><i class="back"></i><div class="av"></div><div class="nm"><span></span><small></small></div></div><div class="list"></div>
     <div class="bar"><div class="field"><span class="tx"></span><i class="caret"></i><span class="ph">Ketik pesan</span></div><div class="send"></div></div>`;
   s.querySelector('.av').textContent = avatar;
   s.querySelector('.nm span').textContent = title;
   s.querySelector('.nm small').textContent = sub;
-  ph.custom('chat', s);
+  ph.custom(name, s);
   const list = s.querySelector('.list'), tx = s.querySelector('.field .tx'), caret = s.querySelector('.caret'), phd = s.querySelector('.ph');
   const items = [];
   return {
@@ -407,6 +407,229 @@ function EndCard({ t0, eyebrow, line, y = 560 }) {
     const pw = E.out(prog(t, t0 + 1.6, 1.0));
     css(wm, { opacity: pw.toFixed(3), letterSpacing: `${(0.3 - 0.29 * pw).toFixed(3)}em` });
   });
+}
+
+// ---------------------------------------------------------------- "In this town" pieces (2026-12-12)
+// The trend's story format (TikTok, November 2026): a deadpan narrator, one big word on screen at a time, a night town
+// with warm windows, a looping beat that stops for the quiet moment. Everything here is drawn by us (no one's characters).
+
+// One big word at a time, in the middle of the screen: white, a thick black outline. entries = [{t, end, text, emph}]
+const OUTLINE = (() => { const s = []; for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; s.push(`${(Math.cos(a) * 4.2).toFixed(2)}px ${(Math.sin(a) * 4.2).toFixed(2)}px 0 #000`); } return s.join(',') + ', 0 6px 0 #000, 0 10px 26px rgba(0,0,0,.55)'; })();
+function BigWords({ y = 600, size = 60 } = {}) {
+  const box = el('div', 'bigword'); box.style.top = `${y}px`; box.style.textShadow = OUTLINE;
+  const span = el('span', '', box);
+  const list = [];
+  let cur = null;
+  return {
+    // a spoken line: its words from the manifest, shown as they are said
+    line(key, t0, emph = []) {
+      const ws = VOICES[key].words || [];
+      ws.forEach((w, i) => {
+        const next = ws[i + 1];
+        const word = w.w.replace(/[.,!?]+$/, '');
+        list.push({ t: t0 + w.t, end: next ? t0 + next.t : t0 + w.t + Math.max(w.d, 0.25) + 0.25, text: word.toLowerCase(), emph: emph.includes(word.toLowerCase()) });
+      });
+    },
+    add(t, end, text, emph = false) { list.push({ t, end, text, emph }); },
+    update(t) {
+      const e = list.find((e) => t >= e.t && t < e.end);
+      if (!e) { box.style.visibility = 'hidden'; cur = null; return; }
+      box.style.visibility = 'visible';
+      if (cur !== e) {
+        cur = e; span.textContent = e.text; span.className = e.emph ? 'em' : '';
+        span.style.fontSize = `${size}px`;
+        const w = span.offsetWidth;
+        if (w > 470) span.style.fontSize = `${(size * 470 / w).toFixed(1)}px`;
+      }
+      const p = E.out(prog(t, e.t, 0.09));
+      span.style.transform = `scale(${(1.22 - 0.22 * p).toFixed(3)})`;
+    },
+    setY(v) { box.style.top = `${v}px`; }
+  };
+}
+
+// A night town, drawn: three rows of houses with warm windows, a moon, stars; the camera glides along it like a drone.
+function Town() {
+  const c = el('canvas', 'town'); c.width = 1080; c.height = 1920;
+  const x = c.getContext('2d');
+  const r = rng(42);
+  const ROWS = [
+    { base: 640, k: 0.55, speed: 9, wall: '#16110e', roof: '#120e0b' },
+    { base: 735, k: 0.8, speed: 20, wall: '#1d1612', roof: '#17110e' },
+    { base: 880, k: 1.18, speed: 38, wall: '#271d16', roof: '#1e1611' }
+  ];
+  const SPAN = 1400; // each row repeats every SPAN px
+  for (const row of ROWS) {
+    row.houses = [];
+    let hx = 0;
+    while (hx < SPAN) {
+      const w = (64 + r() * 52) * row.k, h = (52 + r() * 46) * row.k, rf = (22 + r() * 26) * row.k;
+      const cols = w > 90 * row.k ? 3 : 2, rows = h > 78 * row.k ? 2 : 1;
+      const win = [];
+      for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) win.push({ i, j, on: r() < 0.7, ph: r() * 6.28, hue: r() });
+      row.houses.push({ x: hx, w, h, rf, cols, rows, win, flat: r() < 0.25 });
+      hx += w + (6 + r() * 18) * row.k;
+    }
+  }
+  const STARS = Array.from({ length: 70 }, () => ({ x: r() * 540, y: r() * 560, s: 0.6 + r() * 1.4, ph: r() * 6.28 }));
+  const S = { o: 1, glide: (t) => t, party: 0, lone: 0, zoom: 1, zx: 270, zy: 700, blur: 0 };
+  // the windows of a house, in screen px (before the zoom)
+  function wins(row, hs, ox) {
+    const out = [];
+    const ww = 12 * row.k, wh = 15 * row.k;
+    const gapx = (hs.w - hs.cols * ww) / (hs.cols + 1), gapy = (hs.h - hs.rows * wh) / (hs.rows + 1);
+    for (const w of hs.win) out.push({ w, x: ox + gapx + w.i * (ww + gapx), y: row.base - hs.h + gapy + w.j * (wh + gapy), ww, wh });
+    return out;
+  }
+  // the hero window: the lit one nearest the middle of the screen in the front row, when the camera stops
+  S.pick = (time) => {
+    const row = ROWS[2], off = (S.glide(time) * row.speed) % SPAN;
+    let best = null;
+    for (let rep = -1; rep <= 1; rep++) for (const hs of row.houses) for (const p of wins(row, hs, hs.x - off + rep * SPAN)) {
+      if (!p.w.on) continue;
+      const d = Math.abs(p.x + p.ww / 2 - 270) + Math.abs(p.y - 760) * 0.3;
+      if (!best || d < best.d) best = { d, w: p.w, x: p.x + p.ww / 2, y: p.y + p.wh / 2 };
+    }
+    S.hero = best?.w; S.zx = best?.x ?? 270; S.zy = best?.y ?? 760;
+    return best;
+  };
+  S.draw = (t) => {
+    c.style.opacity = S.o.toFixed(3);
+    c.style.filter = S.blur > 0.05 ? `blur(${S.blur.toFixed(2)}px)` : 'none';
+    if (S.o < 0.002) { c.style.visibility = 'hidden'; return; }
+    c.style.visibility = 'visible';
+    x.setTransform(2, 0, 0, 2, 0, 0);
+    // the zoom: towards (zx, zy)
+    x.translate(S.zx, S.zy); x.scale(S.zoom, S.zoom); x.translate(-S.zx, -S.zy);
+    const sky = x.createLinearGradient(0, 0, 0, 900);
+    sky.addColorStop(0, '#07080f'); sky.addColorStop(0.55, '#110f14'); sky.addColorStop(1, '#2a1a10');
+    x.fillStyle = sky; x.fillRect(-300, -300, 1140, 1560);
+    for (const s of STARS) { x.globalAlpha = (0.35 + 0.65 * Math.abs(Math.sin(t * 1.1 + s.ph))) * 0.8; x.fillStyle = '#FFF4DC'; x.fillRect(s.x, s.y, s.s, s.s); }
+    x.globalAlpha = 1;
+    // the moon
+    const mg = x.createRadialGradient(410, 170, 0, 410, 170, 120); mg.addColorStop(0, 'rgba(255,236,200,0.35)'); mg.addColorStop(1, 'rgba(255,236,200,0)');
+    x.fillStyle = mg; x.fillRect(290, 50, 240, 240);
+    x.fillStyle = '#FFF1D6'; x.beginPath(); x.arc(410, 170, 26, 0, 7); x.fill();
+    // the horizon glow (the town is up late)
+    const hg = x.createRadialGradient(270, 760, 0, 270, 760, 520); hg.addColorStop(0, 'rgba(255,120,40,0.20)'); hg.addColorStop(1, 'rgba(255,120,40,0)');
+    x.fillStyle = hg; x.fillRect(-300, 200, 1140, 1000);
+    for (const row of ROWS) {
+      const off = ((S.glide(t) * row.speed) % SPAN + SPAN) % SPAN;
+      for (let rep = -1; rep <= 1; rep++) for (const hs of row.houses) {
+        const ox = hs.x - off + rep * SPAN;
+        if (ox > 560 / Math.min(1, S.zoom) + 300 || ox + hs.w < -300) continue;
+        // the house
+        x.fillStyle = row.wall; x.fillRect(ox, row.base - hs.h, hs.w, hs.h);
+        x.fillStyle = row.roof; x.beginPath();
+        if (hs.flat) x.rect(ox - 3 * row.k, row.base - hs.h - 6 * row.k, hs.w + 6 * row.k, 6 * row.k);
+        else { x.moveTo(ox - 5 * row.k, row.base - hs.h); x.lineTo(ox + hs.w / 2, row.base - hs.h - hs.rf); x.lineTo(ox + hs.w + 5 * row.k, row.base - hs.h); }
+        x.fill();
+        // the windows: warm; at the party they flash in colours; when the town goes quiet only the hero's stays on
+        for (const p of wins(row, hs, ox)) {
+          const hero = p.w === S.hero;
+          let a = p.w.on ? 0.85 + 0.15 * Math.sin(t * 2 + p.w.ph) : 0.08;
+          if (!hero) a *= 1 - 0.9 * S.lone;
+          else a = Math.max(a, S.lone);
+          let col = '255,176,72';
+          if (S.party > 0 && p.w.on && !hero) {
+            const k = Math.floor(t * 6 + p.w.hue * 7) % 4;
+            col = ['255,90,160', '90,200,255', '255,200,60', '160,110,255'][k];
+            a = lerp(a, 0.95, S.party);
+          }
+          if (hero) col = '255,190,90';
+          x.fillStyle = `rgba(${col},${a.toFixed(3)})`; x.fillRect(p.x, p.y, p.ww, p.wh);
+          if (a > 0.3) { x.fillStyle = `rgba(${col},${(a * 0.18).toFixed(3)})`; x.fillRect(p.x - p.ww * 0.5, p.y - p.wh * 0.4, p.ww * 2, p.wh * 1.8); }
+        }
+      }
+      // the ground under the front row
+      if (row === ROWS[2]) { x.fillStyle = '#0c0907'; x.fillRect(-300, row.base, 1140, 800); }
+    }
+    x.setTransform(1, 0, 0, 1, 0, 0);
+  };
+  return S;
+}
+
+// Chat bubbles all over the screen, popping in one after another. items = [{t, who, text, color}]
+function Flood(items, seed = 5) {
+  const layer = el('div', 'flood');
+  const r = rng(seed);
+  const list = items.map((m, k) => {
+    const b = el('div', 'fbub', layer);
+    if (m.who) { const n = el('b', '', b); n.textContent = m.who; n.style.color = m.color || '#FFB37A'; }
+    const s = el('span', '', b); s.textContent = m.text;
+    const col = k % 2, rowk = Math.floor(k / 2);
+    const bx = 30 + r() * (col ? 60 : 110); // left column from the left edge, right column from the right edge
+    const by = 120 + ((rowk * 97 + r() * 60) % 700);
+    css(b, col ? { right: `${bx}px`, top: `${by}px`, transformOrigin: '100% 100%', borderBottomLeftRadius: '18px', borderBottomRightRadius: '5px' } : { left: `${bx}px`, top: `${by}px` });
+    sfx(m.t, 'pop', { g: 0.8 });
+    return { b, t: m.t, rot: (r() - 0.5) * 12, sc: 0.95 + r() * 0.3 };
+  });
+  const S = { o: 1, dim: 0, blur: 0 };
+  S.update = (t) => {
+    layer.style.opacity = S.o.toFixed(3);
+    layer.style.filter = (S.blur > 0.05 ? `blur(${S.blur.toFixed(2)}px) ` : '') + (S.dim > 0 ? `brightness(${(1 - 0.7 * S.dim).toFixed(3)})` : '');
+    layer.style.visibility = S.o > 0.002 ? 'visible' : 'hidden';
+    for (const m of list) {
+      const p = E.back(prog(t, m.t, 0.28));
+      m.b.style.opacity = clamp((t - m.t) / 0.08).toFixed(3);
+      m.b.style.transform = `rotate(${m.rot.toFixed(2)}deg) scale(${(m.sc * (0.5 + 0.5 * p)).toFixed(3)})`;
+    }
+  };
+  return S;
+}
+
+// One chat bubble, big, in the middle of the screen (the town's roll call). items = [{t, end, who, text, sticker, note, color}]
+function Spotlight(items, y = 300) {
+  const list = items.map((m) => {
+    const b = el('div', 'fbub spot');
+    b.style.top = `${y}px`;
+    if (m.who) { const n = el('b', '', b); n.textContent = m.who; n.style.color = m.color || '#FFB37A'; }
+    if (m.sticker) { const s = el('span', 'sticker', b); s.textContent = m.sticker; b.classList.add('has-sticker'); }
+    if (m.text) { const s = el('span', '', b); s.textContent = m.text; }
+    if (m.note) { const s = el('small', '', b); s.textContent = m.note; }
+    sfx(m.t, 'pop');
+    return { ...m, b };
+  });
+  return {
+    update(t) {
+      for (const m of list) {
+        const vis = t >= m.t - 0.05 && t <= m.end + 0.3;
+        m.b.style.visibility = vis ? 'visible' : 'hidden';
+        if (!vis) continue;
+        const p = E.back(prog(t, m.t, 0.32)), q = E.in(prog(t, m.end, 0.25));
+        m.b.style.opacity = (clamp((t - m.t) / 0.1) * (1 - q)).toFixed(3);
+        m.b.style.transform = `translateX(-50%) rotate(${(-3 + 6 * (m.t % 1)).toFixed(2)}deg) scale(${(1.55 * (0.6 + 0.4 * p) * (1 - 0.15 * q)).toFixed(3)})`;
+      }
+    }
+  };
+}
+
+// A recorder on the phone (drawn here, in the app's look): whose voice, a live meter, the words coming in.
+function Recorder(ph, takes) {
+  const s = document.createElement('div'); s.className = 'recscr';
+  s.innerHTML = `<div class="to">Untuk Dimas</div><div class="ttl">Suara <em></em></div><div class="orb"><i></i><i></i><b></b></div>
+    <div class="time">0:00</div><div class="meter"></div><div class="live"></div>`;
+  ph.custom('rec', s);
+  const nm = s.querySelector('.ttl em'), time = s.querySelector('.time'), meter = s.querySelector('.meter'), live = s.querySelector('.live');
+  const rings = s.querySelectorAll('.orb i');
+  const bars = Array.from({ length: 24 }, () => el('i', '', meter));
+  return {
+    update(t) {
+      const k = takes.findLastIndex((x) => t >= x.t);
+      const tk = takes[Math.max(0, k)];
+      nm.textContent = tk.who;
+      const e = Math.max(0, t - tk.t);
+      time.textContent = `0:0${Math.min(9, 2 + Math.floor(e * 3))}`;
+      const words = tk.text.split(' ');
+      const n = Math.min(words.length, 1 + Math.floor(e * 7));
+      live.innerHTML = '';
+      words.slice(0, n).forEach((w, i) => { const sp = el('span', i >= n - 2 ? 'new' : '', live); sp.textContent = w + ' '; });
+      bars.forEach((b, i) => { const v = 0.25 + 0.75 * Math.abs(Math.sin(t * 13 + i * 1.7) * Math.sin(t * 5.3 + i * 0.6)); b.style.transform = `scaleY(${v.toFixed(3)})`; });
+      const lv = 0.5 + 0.5 * Math.abs(Math.sin(t * 9));
+      rings[0].style.transform = `scale(${(1.15 + 0.25 * lv).toFixed(3)})`;
+      rings[1].style.transform = `scale(${(1.4 + 0.45 * lv).toFixed(3)})`;
+    }
+  };
 }
 
 // ================================================================ the videos
@@ -622,6 +845,209 @@ BUILD.ultah = async () => {
     hold.querySelector('.dot').style.opacity = (p < 0 ? E.out(clamp((p + 0.4) / 0.4)) : p < 0.6 ? 1 : 1 - E.out(clamp((p - 0.6) / 0.4))).toFixed(3);
     hold.querySelector('.ring').style.opacity = p >= 0 && p < 0.9 ? (0.8 * (1 - ((p * 1.6) % 1))).toFixed(3) : 0;
     hold.querySelector('.ring').style.transform = `scale(${(1 + 1.6 * ((p * 1.6) % 1)).toFixed(3)})`;
+  });
+  return D;
+};
+
+// ---- "In this town", 21 s (2026-12-12). Every birthday in town gets "HBD" in the chat; but not Dimas: his friends record
+// their voices, the cake lights candle by candle, one voice plays; then the whole town wants one. A beat at 80 bpm that
+// stops for "Tapi Dimas beda."; one big word at a time; the night town at the start.
+BUILD.town = async () => {
+  const D = 21.3, BEAT = 0.75;
+  const DROP = [5.25, 6.75], END = 17.6;
+  MUSIC = { style: 'town', dur: D, bpm: 80, drops: [DROP], end: END, under: 9 };
+  film.append(makeFrame('', 'In this town · 2026', 'Kado yang bisa didengar'));
+  const frame = film.querySelector('.frame');
+  const town = Town();
+  film.querySelector('canvas.bg').after(film.querySelector('canvas.town'));
+  town.glide = (t) => (t < 5 ? t : 5 + 0.4 * (1 - Math.exp(-(t - 5) / 0.4)));
+  town.pick(5.6);
+  const names = ['Raka', 'Nadia', 'Tasya', 'Bima', 'Sekar', 'Jo', 'Lia', 'Kevin'];
+  const bodies = ['stripe', 'gold', 'dots', 'swirl', 'plain', 'stripe', 'tall', 'dots'];
+  const flames = ['classic', 'pink', 'blue', 'classic', 'purple', 'green', 'classic', 'pink'];
+  const G = await Gift({ occasion: 'birthday', recipient: 'Dimas', cake: { family: 'cake', shape: 'classic', flavor: 'chocolate', name: 'Dimas', topper: 'age', age: 25 } }, 8,
+    { names, styles: bodies.map((body, i) => ({ body, flame: flames[i], shape: 'drop' })) }, { top: 235, scale: 1.28 });
+  // the chat flood: everybody's birthday, the same three letters
+  const C = ['#FFB37A', '#9FD8C4', '#B8A6F0', '#F48AB5', '#FFD877', '#8FC7FF'];
+  const hbd = [['Rio', 'hbd'], ['Mega', 'HBD 🎂'], ['Pak RT', 'hbd'], ['Wulan', 'hbd yaa'], ['Doni', 'HBD bro'], ['Tante Sri', 'hbd 🙏'], ['Fajar', 'hbd'], ['Ayu', 'HBD!!'],
+    ['Om Budi', 'hbd'], ['Lala', 'hbd 🎉'], ['Gilang', 'HBD'], ['Rina', 'hbd wkwk'], ['Yoga', 'hbd'], ['Sasa', 'HBD 🎂🎂'], ['Bayu', 'hbd'], ['Putri', 'hbd ya']];
+  const flood = Flood(hbd.map(([who, text], k) => ({ t: 2.8 + k * 0.15, who, text, color: C[k % C.length] })), 5);
+  const want = [['Rio', 'aku juga mau dong 😭'], ['Mega', 'linknya mana??'], ['Pak RT', 'bikinin saya juga'], ['Wulan', 'ultahku bulan depan 👀'], ['Doni', 'kok ga ngajak 😤'],
+    ['Tante Sri', 'Tante mau rekam juga'], ['Fajar', 'GILA nangis aku'], ['Ayu', 'next aku ya!!'], ['Om Budi', 'caranya gimana nak'], ['Lala', 'mauuu 🥹'], ['Gilang', 'link pls'], ['Rina', 'aku duluan!!']];
+  const flood2 = Flood(want.map(([who, text], k) => ({ t: 15.45 + k * 0.15, who, text, color: C[k % C.length] })), 9);
+  // the narrator, word by word
+  const big = BigWords({ y: 600, size: 62 });
+  const N = (t, key, emph) => { say(t, key, { narrator: true }); big.line(key, t, emph); };
+  N(0.15, 'town-n1', ['town']);
+  [3.0, 3.75, 4.5].forEach((t) => { say(t, 'town-hbd', { narrator: true }); big.add(t, t + 0.62, 'HBD!', true); });
+  N(5.45, 'town-n2', ['dimas']);
+  N(6.75, 'town-n3', ['diam-diam']);
+  N(9.4, 'town-n4', ['suara']);
+  N(15.4, 'town-n5', ['juga']);
+  say(17.9, 'town-n6', { narrator: true });
+  // the phone: four friends recording, a quick cut each
+  const ph = Phone();
+  const phone = ph.el; phone.style.top = '200px';
+  const takes = [{ t: 6.75, who: 'Raka', text: 'Happy birthday, Dim! Sehat-sehat ya' }, { t: 7.35, who: 'Nadia', text: 'Selamat ultah, Dimas! Kangen banget' },
+    { t: 7.95, who: 'Tasya', text: 'Dim, panjang umur yaa, cepet pulang' }, { t: 8.55, who: 'Bima', text: 'Bro, sukses terus di sana!' }];
+  const rec = Recorder(ph, takes);
+  ph.show(6.6, 'rec', 'cut');
+  takes.forEach((k, i) => { if (i) sfx(k.t, 'tap', { g: 0.8 }); });
+  // the cake: candle by candle, then one voice
+  const cap = Caption(812);
+  const VO = [{ t: 11.3, key: 'ultah-raka', who: 'Raka' }];
+  [0, 4, 1, 5, 2, 6, 3, 7].forEach((i, k) => lightUp(G, i, 9.55 + k * 0.22, names[i], { chime: k }));
+  speak(G, 0, 'ultah-raka', VO[0].t, '#FFB37A');
+  sfx(2.72, 'whoosh', { g: 0.7 }); sfx(6.55, 'whoosh', { g: 0.7 }); sfx(8.95, 'whoosh'); sfx(15.35, 'whoosh', { g: 0.7 });
+  leakAt(8.9, 1.4, 0.4); flashAt(9.15, 0.6, 0.35);
+  EndCard({ t0: END, eyebrow: 'Ulang tahun · kapan saja', line: 'In this town,\n*ultah bisa didengar.*', y: 560 });
+  every((t) => {
+    // the town: hero of the start, a party in every window, then quiet but for Dimas's; afterwards a soft backdrop
+    town.party = win(t, 2.8, 5.3, 0.3, 0.25);
+    town.lone = win(t, 5.25, 7.0, 0.35, 0.5);
+    town.zoom = 1 + 1.35 * E.inOut(prog(t, 5.25, 1.4)) - 1.35 * E.inOut(prog(t, 6.6, 0.6));
+    town.o = t < 6.6 ? 1 : lerp(1, 0.32, E.out(prog(t, 6.6, 0.5))) * (1 - E.inOut(prog(t, END - 0.6, 0.8)));
+    town.blur = t < 6.6 ? 0 : 6 * E.out(prog(t, 6.6, 0.5));
+    town.draw(t);
+    BG.dark = t < 6.6 ? 1 : 1 - E.out(prog(t, 6.6, 0.6));
+    BG.glow = 0.55 + 0.45 * E.out(prog(t, 9.0, 1.2));
+    BG.glowY = t < 9 ? 0.5 : lerp(0.46, 0.3, E.inOut(prog(t, END - 0.4, 1.2)));
+    frame.style.opacity = (0.8 * E.out(prog(t, 0.2, 1.0))).toFixed(3);
+    flood.o = 1 - E.out(prog(t, 5.25, 0.3)); flood.dim = 0.35; flood.update(t);
+    flood2.o = 1 - E.inOut(prog(t, END - 0.2, 0.45)); flood2.update(t);
+    // the phone: in with a jolt, a small jump at every cut, then down and away for the cake
+    const inP = E.out5(prog(t, 6.6, 0.35)), out = E.in(prog(t, 8.95, 0.45));
+    const k = takes.findLastIndex((x) => t >= x.t), kick = k >= 0 ? Math.exp(-(t - takes[k].t) * 9) : 0;
+    css(phone, { transform: `perspective(1400px) translateY(${((1 - inP) * 700 + out * 700).toFixed(1)}px) rotate(${((k % 2 ? 1 : -1) * 2.2 * kick).toFixed(2)}deg) scale(${(1 + 0.05 * kick).toFixed(4)})`, visibility: t > 6.55 && t < 9.5 ? 'visible' : 'hidden' });
+    rec.update(t);
+    ph.update(t);
+    // the words: in the middle; under the cake while it is up
+    big.setY(t > 6.55 && t < 9 ? 885 : t >= 9 && t < 15.3 ? 770 : t >= 15.3 ? 470 : 600);
+    big.update(t);
+    cap.update(t, VO);
+    const rise = E.out5(prog(t, 9.0, 1.1));
+    G.o = rise * (t < 15.3 ? 1 : 1 - 0.55 * E.out(prog(t, 15.3, 0.5))); G.blur = (1 - rise) * 8 + (t < 15.3 ? 0 : 5 * E.out(prog(t, 15.3, 0.5))) * (1 - E.out(prog(t, END - 0.3, 0.6)));
+    G.o = t < END - 0.3 ? G.o : lerp(G.o, 1, E.out(prog(t, END - 0.3, 0.6)));
+    G.s = 1.28 * (0.85 + 0.15 * rise) + 0.04 * prog(t, 9, 6) - 0.62 * E.inOut(prog(t, END - 0.4, 1.3));
+    G.y = (1 - rise) * 80 - 180 * E.inOut(prog(t, END - 0.4, 1.3)) + 6 * Math.sin(t * 0.7);
+    G.place();
+  });
+  return D;
+};
+
+// ---- "In this town", the long cut, 47 s: the rule, the roll call (Pak RT, Tante Sri, Doni), "Tapi Dimas beda.", Dimas
+// alone at midnight in Japan, the plan (record, and keep it from Dimas), 00:00, the cake, one voice, the quiet, the
+// callback, the whole town wants one.
+BUILD.town45 = async () => {
+  const D = 47.3;
+  const DROP1 = [14.25, 15.75], DROP2 = [36.4, 38.6], END = 43.7;
+  MUSIC = { style: 'town', dur: D, bpm: 80, drops: [DROP1, DROP2], end: END, under: 9 };
+  film.append(makeFrame('', 'In this town · 2026', 'Kado yang bisa didengar'));
+  const frame = film.querySelector('.frame');
+  const town = Town();
+  film.querySelector('canvas.bg').after(film.querySelector('canvas.town'));
+  town.glide = (t) => (t < 14 ? t : 14 + 0.4 * (1 - Math.exp(-(t - 14) / 0.4)));
+  town.pick(14.6);
+  const names = ['Raka', 'Nadia', 'Tasya', 'Bima', 'Sekar', 'Jo', 'Lia', 'Kevin'];
+  const bodies = ['stripe', 'gold', 'dots', 'swirl', 'plain', 'stripe', 'tall', 'dots'];
+  const flames = ['classic', 'pink', 'blue', 'classic', 'purple', 'green', 'classic', 'pink'];
+  const G = await Gift({ occasion: 'birthday', recipient: 'Dimas', cake: { family: 'cake', shape: 'classic', flavor: 'chocolate', name: 'Dimas', topper: 'age', age: 25 } }, 8,
+    { names, styles: bodies.map((body, i) => ({ body, flame: flames[i], shape: 'drop' })) }, { top: 235, scale: 1.28 });
+  const C = ['#FFB37A', '#9FD8C4', '#B8A6F0', '#F48AB5', '#FFD877', '#8FC7FF'];
+  const hbd = [['Rio', 'hbd'], ['Mega', 'HBD 🎂'], ['Pak RT', 'hbd'], ['Wulan', 'hbd yaa'], ['Doni', 'HBD bro'], ['Tante Sri', 'hbd 🙏'], ['Fajar', 'hbd'], ['Ayu', 'HBD!!'],
+    ['Om Budi', 'hbd'], ['Lala', 'hbd 🎉'], ['Gilang', 'HBD'], ['Rina', 'hbd wkwk'], ['Yoga', 'hbd'], ['Sasa', 'HBD 🎂🎂'], ['Bayu', 'hbd'], ['Putri', 'hbd ya']];
+  const flood = Flood(hbd.map(([who, text], k) => ({ t: 2.8 + k * 0.15, who, text, color: C[k % C.length] })), 5);
+  const want = [['Rio', 'aku juga mau dong 😭'], ['Mega', 'linknya mana??'], ['Pak RT', 'bikinin saya juga'], ['Wulan', 'ultahku bulan depan 👀'], ['Doni', 'kok ga ngajak 😤'],
+    ['Tante Sri', 'Tante mau rekam juga'], ['Fajar', 'GILA nangis aku'], ['Ayu', 'next aku ya!!'], ['Om Budi', 'caranya gimana nak'], ['Lala', 'mauuu 🥹'], ['Gilang', 'link pls'], ['Rina', 'aku duluan!!']];
+  const flood2 = Flood(want.map(([who, text], k) => ({ t: 41.55 + k * 0.15, who, text, color: C[k % C.length] })), 9);
+  // the roll call: one bubble each
+  const spot = Spotlight([
+    { t: 5.45, end: 6.95, who: 'Pak RT', text: '🎂👍', note: 'stiker', color: '#FFD877' },
+    { t: 7.25, end: 10.05, who: 'Tante Sri', text: 'hbd', color: '#F48AB5' },
+    { t: 10.35, end: 14.0, who: 'Mantan', text: 'HBD', note: 'terkirim · telat 2 tahun', color: '#8FC7FF' }
+  ], 290);
+  const big = BigWords({ y: 600, size: 62 });
+  const N = (t, key, emph) => { say(t, key, { narrator: true }); big.line(key, t, emph); };
+  N(0.15, 'town-n1', ['town']);
+  [3.0, 3.75, 4.5].forEach((t) => { say(t, 'town-hbd', { narrator: true }); big.add(t, t + 0.62, 'HBD!', true); });
+  N(5.4, 'town-l1', ['stiker']);
+  N(7.2, 'town-l2', ['kecil']);
+  N(10.3, 'town-l3', ['mantannya', 'dua']);
+  N(14.45, 'town-n2', ['dimas']);
+  N(15.75, 'town-l4', ['jepang', 'sendirian']);
+  N(20.3, 'town-l5', ['rencana']);
+  N(21.8, 'town-l6', ['satu', 'suara']);
+  N(25.4, 'town-l7', ['dua', 'tahu']);
+  N(28.2, 'town-l8', ['tepat', 'linknya']);
+  N(30.6, 'town-n4', ['suara']);
+  N(36.5, 'town-l9', ['lama']);
+  N(38.6, 'town-l10', ['hbd', 'langsung']);
+  N(41.5, 'town-n5', ['juga']);
+  say(44.0, 'town-n6', { narrator: true });
+  // the phone: the secret group, the recorder, the chat with Dimas, the lock screen at midnight
+  const ph = Phone();
+  const phone = ph.el; phone.style.top = '200px';
+  const plan = Chat(ph, { title: 'Geng SMA (tanpa Dimas) 🤫', sub: 'Raka, Nadia, Tasya, Bima, kamu', avatar: '🤫', name: 'plan' });
+  plan.msg({ at: -1, who: 'Tasya', text: 'Dimas ultah tengah malam, dia sendirian di sana 🥲', color: '#9FD8C4', silent: true, time: '21.02' });
+  const LINK = `${DOMAIN}/g/dimas-k7pq`;
+  plan.msg({ at: 20.75, me: true, card: { pic: '🎂', title: 'Kado suara untuk Dimas', url: LINK }, text: 'Rekam ucapan buat Dimas. Rahasia! 🤫', time: '21.05' });
+  plan.msg({ at: 21.35, who: 'Raka', text: 'Gas 🎤', color: '#FFB37A', time: '21.05' });
+  const takes = [{ t: 22.0, who: 'Raka', text: 'Happy birthday, Dim! Sehat-sehat ya' }, { t: 22.75, who: 'Nadia', text: 'Selamat ultah, Dimas! Kangen banget' },
+    { t: 23.5, who: 'Tasya', text: 'Dim, panjang umur yaa, cepet pulang' }, { t: 24.25, who: 'Bima', text: 'Bro, sukses terus di sana!' }];
+  const rec = Recorder(ph, takes);
+  takes.forEach((k, i) => { if (i) sfx(k.t, 'tap', { g: 0.8 }); });
+  const chat = Chat(ph, { title: 'Geng SMA 🎂', sub: 'Dimas, Raka, Nadia, Tasya, Bima', avatar: '🎂', name: 'chat' });
+  chat.msg({ at: -1, who: 'Bima', text: 'wkwk', color: '#B8A6F0', silent: true, time: '22.40' });
+  chat.msg({ at: 25.75, who: 'Dimas', text: 'kalian lagi ngapain? kok sepi 🤨', color: '#FF8A4C', time: '23.10' });
+  chat.msg({ at: 26.5, who: 'Raka', text: 'ga ngapa-ngapain 🙂', color: '#FFB37A', time: '23.10' });
+  chat.msg({ at: 27.05, who: 'Nadia', text: 'tidur', color: '#F48AB5', time: '23.11' });
+  chat.msg({ at: 27.55, who: 'Tasya', text: '🙂', color: '#9FD8C4', time: '23.11' });
+  const lock = LockScreen(ph, { day1: 'Senin, 14 Juni', day2: 'Selasa, 15 Juni', message: 'Ada kado suara untukmu 🎂<br>8 teman menitipkan suaranya.' });
+  ph.show(20.0, 'plan', 'cut');
+  ph.show(21.95, 'rec', 'cut');
+  ph.show(25.3, 'chat', 'push');
+  ph.show(28.1, 'lock', 'cut');
+  sfx(28.6, 'tick'); sfx(29.1, 'tick'); sfx(29.6, 'tick', { g: 1.3 }); sfx(29.85, 'notif');
+  // the cake
+  const cap = Caption(812);
+  const VO = [{ t: 32.4, key: 'ultah-raka', who: 'Raka' }];
+  [0, 4, 1, 5, 2, 6, 3, 7].forEach((i, k) => lightUp(G, i, 30.75 + k * 0.22, names[i], { chime: k }));
+  speak(G, 0, 'ultah-raka', VO[0].t, '#FFB37A');
+  sfx(2.72, 'whoosh', { g: 0.7 }); sfx(20.1, 'whoosh', { g: 0.7 }); sfx(25.25, 'whoosh', { g: 0.6 }); sfx(30.15, 'whoosh'); sfx(41.45, 'whoosh', { g: 0.7 });
+  leakAt(30.0, 1.4, 0.4); flashAt(30.3, 0.6, 0.35);
+  EndCard({ t0: END, eyebrow: 'Ulang tahun · kapan saja', line: 'In this town,\n*ultah bisa didengar.*', y: 560 });
+  every((t) => {
+    town.party = win(t, 2.8, 5.3, 0.3, 0.25);
+    town.lone = win(t, 14.25, 20.4, 0.35, 0.5);
+    town.zoom = 1 + 1.35 * E.inOut(prog(t, 14.25, 1.4)) + 0.35 * prog(t, 15.7, 4.4) - 1.7 * E.inOut(prog(t, 20.1, 0.5));
+    town.o = t < 20.1 ? 1 : lerp(1, 0.32, E.out(prog(t, 20.1, 0.5))) * (1 - E.inOut(prog(t, END - 0.6, 0.8)));
+    town.blur = t < 20.1 ? 0 : 6 * E.out(prog(t, 20.1, 0.5));
+    town.draw(t);
+    BG.dark = t < 20.1 ? 1 : 1 - E.out(prog(t, 20.1, 0.6));
+    BG.glow = 0.55 + 0.45 * E.out(prog(t, 30.2, 1.2)) - 0.25 * win(t, DROP2[0], DROP2[1], 0.6, 0.6);
+    BG.glowY = t < 30.2 ? 0.5 : lerp(0.46, 0.3, E.inOut(prog(t, END - 0.4, 1.2)));
+    frame.style.opacity = (0.8 * E.out(prog(t, 0.2, 1.0))).toFixed(3);
+    // the first flood, then (dim, blurred) again for the callback
+    flood.o = t < 30 ? 1 - E.out(prog(t, 5.25, 0.3)) : 0.32 * win(t, 38.6, 41.5, 0.4, 0.35);
+    flood.dim = 0.35; flood.blur = t < 30 ? 0 : 2.5; flood.update(t);
+    flood2.o = 1 - E.inOut(prog(t, END - 0.2, 0.45)); flood2.update(t);
+    spot.update(t);
+    // the phone
+    const inP = E.out5(prog(t, 20.1, 0.4)), dive = E.in(prog(t, 29.95, 0.5));
+    const k = takes.findLastIndex((x) => t >= x.t), kick = k >= 0 && t < 25.3 ? Math.exp(-(t - takes[k].t) * 9) : 0;
+    css(phone, { transform: `perspective(1400px) translateY(${((1 - inP) * 700).toFixed(1)}px) rotate(${((k % 2 ? 1 : -1) * 2.2 * kick).toFixed(2)}deg) scale(${(1 + 0.05 * kick + 2.2 * dive).toFixed(4)})`, opacity: (1 - E.out(prog(t, 30.25, 0.3))).toFixed(3), visibility: t > 20.05 && t < 30.6 ? 'visible' : 'hidden' });
+    plan.update(t); rec.update(t); chat.update(t);
+    lock.update(t, 29.6, 29.85);
+    ph.update(t);
+    big.setY(t > 20.05 && t < 30.2 ? 885 : t >= 30.2 && t < 41.4 ? 770 : t >= 41.4 ? 470 : 600);
+    big.update(t);
+    cap.update(t, VO);
+    const rise = E.out5(prog(t, 30.2, 1.1));
+    const back = t < 41.4 ? 0 : E.out(prog(t, 41.4, 0.5)) * (1 - E.out(prog(t, END - 0.3, 0.6)));
+    G.o = rise * (1 - 0.55 * back); G.blur = (1 - rise) * 8 + 5 * back;
+    G.s = 1.28 * (0.85 + 0.15 * rise) + 0.04 * prog(t, 30.2, 6) + 0.06 * E.inOut(prog(t, DROP2[0], 2.2)) - 0.62 * E.inOut(prog(t, END - 0.4, 1.3));
+    G.y = (1 - rise) * 80 - 180 * E.inOut(prog(t, END - 0.4, 1.3)) + 6 * Math.sin(t * 0.7);
+    G.place();
   });
   return D;
 };

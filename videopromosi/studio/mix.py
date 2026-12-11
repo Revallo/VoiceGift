@@ -266,6 +266,44 @@ def music(spec, D):
         tune = [('D5', 0), ('D5', 0.75), ('E5', 1), ('D5', 2), ('G5', 3), ('F#5', 4), ('D5', 6), ('D5', 6.75), ('E5', 7), ('D5', 8), ('A5', 9), ('G5', 10)]
         for nn, b in tune: put(buf, bell(midi(n2m(nn)), 2.2, 0.34), cel + b * hb, 0.9, 0.1)
         return buf, [n2m(x + '5') for x in pent]
+    if style == 'town':
+        # "In this town" (2026-12-12): a looping half-time beat in A minor (808, kick, clap, hats, a pluck riff) that
+        # stops dead for the quiet moment(s) in `drops`, then the end card's open chord and bells
+        bpm = spec.get('bpm', 80); beat = 60 / bpm; step = beat / 4; bar = 16 * step; end = spec['end']; drops = spec.get('drops', [])
+        pent = ['A', 'C', 'D', 'E', 'G']
+        prog = [('A', 'min7'), ('F', 'maj7'), ('C', 'add9'), ('G', 'sus2')]
+        riff = [0, None, 2, 3, None, 2, 4, None, 3, None, 2, 0, None, 1, 2, None]
+        def b808(f, dur, vel=0.7):
+            t = secs(dur); fr = f * (1 + 0.5 * np.exp(-t * 30))
+            x = np.sin(2 * np.pi * np.cumsum(fr) / SR) * np.exp(-t * 2.2) * np.minimum(1, t / 0.004)
+            return np.tanh(x * 1.6) * vel * 0.55
+        def clap(vel=0.5):
+            t = secs(0.3); n = highpass(lowpass(rs.randn(len(t)), 5000, 2), 900, 2)
+            env = sum(np.exp(-np.maximum(0, t - d) * 90) * (t >= d) for d in (0, 0.011, 0.023)) + 0.6 * np.exp(-np.maximum(0, t - 0.03) * 18) * (t >= 0.03)
+            return n * env * vel * 0.3
+        t = 0.0; k = 0
+        while t < end - 0.01:
+            root, kind = prog[k % 4]
+            P = pad(chord(root, kind, 3), min(bar, end - t), 0.32, 1300, attack=0.2); put2(buf, P, t)
+            scale = sorted(chord(root, kind, 4) + [c * 2 for c in chord(root, kind, 4)])
+            for s in range(16):
+                ts = t + s * step
+                if ts >= end - 0.02: break
+                if s in (0, 6, 10): put(buf, kick(0.6), ts); put(buf, b808(midi(n2m(root + '1')) * (1.5 if s == 10 and k % 2 else 1), step * (6 if s == 0 else 4), 0.75), ts)
+                if s in (4, 12): put(buf, clap(0.55), ts, 1, 0.05)
+                if s % 2 == 0 or s in (13, 15) and k % 2: put(buf, shaker(0.3 + 0.12 * (s % 4 == 2)), ts, 1, 0.3)
+                if riff[s] is not None: put(buf, pluck(scale[riff[s] % len(scale)] * 2, 0.22, 0.42, 2600), ts, 0.8, (s % 3 - 1) * 0.3)
+            t += bar; k += 1
+        # the quiet moments: the beat just stops (a 25 ms fade), then comes back on its grid
+        tt = np.arange(buf.shape[1]) / SR; mask = np.ones(buf.shape[1])
+        for a, b in drops:
+            mask = np.minimum(mask, np.clip(np.maximum((a - tt) / 0.025, (tt - b) / 0.025), 0, 1))
+        buf *= mask
+        for (root, kind, a, b) in (('C', 'add9', end, end + 2.2), ('A', 'min7', end + 2.2, D + 1)):
+            P = pad(chord(root, kind, 3) + chord(root, kind, 4), b - a, 0.7, 2200, attack=0.1 if a == end else 0.6, release=2.2); put2(buf, P, a)
+            put(buf, sub(midi(n2m(root + '2')), b - a, 0.55), a)
+        for j, nn in enumerate(['E5', 'G5', 'C6', 'D6', 'E6']): put(buf, bell(midi(n2m(nn)), 3.0, 0.3), end + 0.05 + j * beat / 2, 0.9)
+        return buf, [n2m(x + '5') for x in pent]
     raise SystemExit('unknown style ' + style)
 
 def reverb(buf, secs_=2.6, wet=0.22):
@@ -312,8 +350,9 @@ def main(cues_path, out_path):
     on = pres > 0.6
     if on.any():
         vr = np.sqrt(np.mean(voice[:, on] ** 2)) + 1e-9; br = np.sqrt(np.mean(bed[:, on] ** 2)) + 1e-9
-        bed *= (vr * 10 ** (-13 / 20)) / br
-        print(f'  voice {20*np.log10(vr):.1f} dB, bed under voice was {20*np.log10(br):.1f} dB -> {20*np.log10(vr)-13:.1f} dB')
+        under = C['music'].get('under', 13)  # "In this town": the beat sits closer (9 dB), as in the trend's videos
+        bed *= (vr * 10 ** (-under / 20)) / br
+        print(f'  voice {20*np.log10(vr):.1f} dB, bed under voice was {20*np.log10(br):.1f} dB -> {20*np.log10(vr)-under:.1f} dB')
     mix = bed + voice
     # a gentle fade at both ends, then a soft ceiling
     t = np.arange(n) / SR

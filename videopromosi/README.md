@@ -21,6 +21,18 @@ suara lebih semangat (lebih cepat, sedikit lebih tinggi), dan satu video baru:
 
 Versi 9 Desember (`voicegift-one.vercel.app`) ada di folder `videopromosi/` itu sendiri.
 
+**Versi 12 Desember 2026** (folder `video-12-desember/`, Noir): format tren TikTok **"In this town"** (November 2026):
+narator datar dan cepat, satu kata besar di tengah layar (putih, garis hitam tebal), kota malam dengan jendela menyala, beat
+yang berhenti di momen sunyi. Semua gambar dibuat sendiri (bukan karakter Roblox atau gambar orang lain), musik juga; suara
+tren ("huss huss") tidak dipakai: pilih sound tren-nya di aplikasi TikTok saat posting.
+
+| File | Durasi | Isi |
+| --- | --- | --- |
+| `In-This-Town-Ultah-20s-Noir.mp4` | 21,3 dtk | "In this town, semua yang ulang tahun cuma dapet ini": banjir chat "HBD", "Tapi Dimas beda." (beat berhenti, satu jendela menyala), teman-teman rekam suara diam-diam, kue menyala lilin demi lilin, suara Raka, satu kota minta dibikinin juga, kartu akhir. |
+| `In-This-Town-Ultah-45s-Noir.mp4` | 47,3 dtk | Versi cerita: + Pak RT (stiker), Tante Sri (hbd huruf kecil), mantan Doni (telat 2 tahun), Dimas sendirian di Jepang, rencana satu (rekam) dan dua (jangan sampai tahu), jam 00:00, kue, "Dimas diam. Lama.", callback ke chat HBD, satu kota minta juga. |
+
+Video referensi tren (unduhan TikTok, hanya untuk dilihat) ada di `videopromosi/referensi/`, tidak masuk git.
+
 Teks di layar sengaja sedikit dan besar, mengikuti kolom "Text on screen" di skrip. Caption + hashtag untuk unggahan ada di
 dokumen skrip.
 
@@ -50,5 +62,5 @@ OUT=videopromosi/video-11-desember node videopromosi/studio/render.mjs natal noi
 node videopromosi/studio/render.mjs natal noir --stills 2,10,19   # cek cepat beberapa frame → studio/stills/
 ```
 
-Video: `natal`, `ibu`, `ultah`, `tutorial`; versi: `noir`, `ivory`. Semua waktu (teks, tap, lampu, suara) ada di `studio/compose.js`,
+Video: `natal`, `ibu`, `ultah`, `tutorial`, `town` (In this town 20 dtk), `town45` (47 dtk); versi: `noir`, `ivory`. Semua waktu (teks, tap, lampu, suara) ada di `studio/compose.js`,
 satu timeline untuk gambar dan suara.

@@ -157,3 +157,30 @@ canvas.bg { position: absolute; inset: 0; width: 540px; height: 960px; }
 .steps span { display: flex; flex-direction: column; align-items: center; gap: 7px; font: 600 8.5px/1 var(--k-wide); font-stretch: 125%; letter-spacing: 0.3em; color: var(--k-mute); text-transform: uppercase; }
 .steps span b { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--k-gold); display: grid; place-items: center; font: italic 500 19px/1 var(--k-serif); color: var(--k-gold); letter-spacing: 0; }
 .snow { position: absolute; z-index: 33; border-radius: 50%; background: #FFF; pointer-events: none; }
+
+/* ---- "In this town" (2026-12-12): one big word, the night town, the chat flood, the recorder ---- */
+canvas.town { position: absolute; inset: 0; width: 540px; height: 960px; z-index: 1; }
+.bigword { position: absolute; left: 0; right: 0; z-index: 39; text-align: center; pointer-events: none; transform: translateY(-50%); }
+.bigword span { display: inline-block; font: 900 62px/1.05 var(--k-wide); font-stretch: 112%; letter-spacing: -0.005em; color: #FFFFFF; white-space: nowrap; transform-origin: 50% 60%; }
+.bigword span.em { color: #FFB020; }
+.flood { position: absolute; inset: 0; z-index: 25; pointer-events: none; }
+.fbub { position: absolute; max-width: 230px; padding: 9px 14px 10px; border-radius: 18px; border-bottom-left-radius: 5px; background: #221E1B; color: #F2EEE9;
+  font: 500 17px/1.25 var(--k-sans); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 255, 255, 0.06); white-space: nowrap; transform-origin: 0 100%; }
+.fbub b { display: block; font: 600 12px/1.2 var(--k-sans); margin-bottom: 3px; }
+.recscr { background: #0B0A09; color: #F4EFE8; font-family: var(--k-sans); }
+.recscr .to { position: absolute; top: 70px; left: 0; right: 0; text-align: center; font: 600 8.5px/1 var(--k-wide); font-stretch: 125%; letter-spacing: 0.3em; text-transform: uppercase; color: #A39C93; }
+.recscr .ttl { position: absolute; top: 88px; left: 0; right: 0; text-align: center; font: 800 27px/1.1 var(--k-wide); font-stretch: 112%; }
+.recscr .ttl em { font-style: normal; color: #FF5A1F; }
+.recscr .orb { position: absolute; top: 175px; left: 50%; width: 92px; height: 92px; margin-left: -46px; }
+.recscr .orb i { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(255, 90, 31, 0.5); }
+.recscr .orb i + i { border-color: rgba(255, 90, 31, 0.25); }
+.recscr .orb b { position: absolute; inset: 0; border-radius: 50%; background: #FF5A1F; }
+.recscr .orb b::after { content: ''; position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 5px; background: #0B0A09; }
+.recscr .time { position: absolute; top: 312px; left: 0; right: 0; text-align: center; font: 700 22px/1 var(--k-wide); font-stretch: 112%; }
+.recscr .meter { position: absolute; top: 348px; left: 50%; width: 170px; margin-left: -85px; height: 34px; display: flex; gap: 3px; align-items: center; }
+.recscr .meter i { flex: 1; height: 100%; border-radius: 3px; background: #FF5A1F; }
+.recscr .live { position: absolute; top: 405px; left: 22px; right: 22px; text-align: center; font: 500 17px/1.35 var(--k-sans); color: #F4EFE8; }
+.recscr .live .new { color: #A39C93; }
+.fbub.spot { left: 50%; z-index: 26; transform-origin: 50% 50%; font-size: 18px; }
+.fbub.spot .sticker { display: block; font-size: 46px; line-height: 1.15; margin-top: 2px; }
+.fbub.spot small { display: block; margin-top: 4px; font: 400 10px/1.2 var(--k-sans); color: #9b938b; }

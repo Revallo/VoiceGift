@@ -14,7 +14,7 @@ const [vid = 'natal', look = 'noir', ...rest] = process.argv.slice(2);
 const stillsArg = rest.indexOf('--stills') >= 0 ? rest[rest.indexOf('--stills') + 1] : null;
 const stills = stillsArg ? stillsArg.split(',').map(Number) : null;
 const PORT = 4600, BASE = `http://localhost:${PORT}`;
-const NAMES = { tutorial: 'Tutorial-3-Langkah', natal: 'Natal-Satu-Lampu-Satu-Suara', ibu: 'Hari-Ibu-Diam-Diam', ultah: 'Ulang-Tahun-Tiap-Lilin-Satu-Suara' };
+const NAMES = { tutorial: 'Tutorial-3-Langkah', natal: 'Natal-Satu-Lampu-Satu-Suara', ibu: 'Hari-Ibu-Diam-Diam', ultah: 'Ulang-Tahun-Tiap-Lilin-Satu-Suara', town: 'In-This-Town-Ultah-20s', town45: 'In-This-Town-Ultah-45s' };
 const PY = process.env.PY || 'C:/Users/User/AppData/Local/Programs/Python/Python313/python.exe';
 
 // the studio server

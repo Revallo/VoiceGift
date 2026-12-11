@@ -454,7 +454,7 @@ BUILD.natal = async () => {
   leakAt(TAP - 0.1, 1.8, 0.6);
   leakAt(2.35, 1.2, 0.3);
   Snow(TAP + 0.2, 80);
-  EndCard({ t0: 17.0, eyebrow: 'Natal · 25 Desember', line: 'Mulai sebelum\n*20 Desember.*', y: 560 });
+  EndCard({ t0: 17.0, eyebrow: 'Natal · 25 Desember', line: 'Kado Natal\n*yang bisa didengar.*', y: 560 });
   every((t) => {
     // background: black until midnight, then the warm room
     BG.dark = 1 - E.inOut(prog(t, 2.3, 1.2)) * 1;
@@ -524,7 +524,7 @@ BUILD.ibu = async () => {
   speak(G, 0, 'ibu-sinta', VO[0].t, '#F48AB5');
   leakAt(7.6, 1.4, 0.4);
   flashAt(8.0, 0.6, 0.35);
-  EndCard({ t0: 16.2, eyebrow: 'Hari Ibu · 22 Desember', line: 'Mulai sebelum\n*18 Desember.*', y: 560 });
+  EndCard({ t0: 16.2, eyebrow: 'Hari Ibu · 22 Desember', line: 'Kado Hari Ibu\n*yang bisa didengar.*', y: 560 });
   every((t) => {
     BG.glow = 0.55 + 0.45 * E.out(prog(t, 7.8, 1.5));
     BG.glowY = t < 8 ? 0.55 : lerp(0.46, 0.3, E.inOut(prog(t, 15.8, 1.2)));

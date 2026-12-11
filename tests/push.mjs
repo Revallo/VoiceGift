@@ -207,7 +207,7 @@ await test('notify sends an encrypted, VAPID-signed message the browser can read
   assert.deepEqual(JSON.parse(b64(h)), { typ: 'JWT', alg: 'ES256' });
   const claims = JSON.parse(b64(c));
   assert.equal(claims.aud, 'https://fcm.googleapis.com');
-  assert.equal(claims.sub, 'https://voicegift.site');
+  assert.equal(claims.sub, 'https://myvoicegift.com');
   assert.ok(claims.exp > before && claims.exp <= before + 24 * 3600 + 5, `exp within 24 h (${claims.exp - before} s)`);
   const pub = b64(keys.VAPID_PUBLIC_KEY);
   const publicKey = createPublicKey({ format: 'jwk', key: { kty: 'EC', crv: 'P-256', x: pub.subarray(1, 33).toString('base64url'), y: pub.subarray(33).toString('base64url') } });

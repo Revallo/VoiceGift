@@ -4,9 +4,10 @@ import { h, icon, copyText, waShare } from './common.js';
 const bare = (url) => url.replace(/^https?:\/\//, '');
 const MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 // Links we hand out always use the public address, even when this page was opened from a
-// per-deployment or preview address (those ask for a Vercel login). Locally they stay on localhost.
-const PUBLIC_ORIGIN = 'https://voicegift.site'; // our own domain since 2026-12-09 (voicegift-one.vercel.app still works)
-const shareOrigin = location.hostname.endsWith('.vercel.app') ? PUBLIC_ORIGIN : location.origin;
+// per-deployment or preview address (those ask for a Vercel login) or the older domain. Locally they stay on this computer.
+const PUBLIC_ORIGIN = 'https://myvoicegift.com'; // since 2026-12-11 (before: voicegift.site, voicegift-one.vercel.app; both still open the site)
+const LOCAL = /^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname);
+const shareOrigin = LOCAL ? location.origin : PUBLIC_ORIGIN;
 export const friendUrl = (gift) => `${shareOrigin}/g/${gift.slug}`;
 export const recipientUrl = (gift, openKey) => `${shareOrigin}/r/${gift.slug}?k=${openKey}`;
 

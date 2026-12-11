@@ -93,7 +93,8 @@ Work on a feature branch and open a PR for the finished work, as described under
 
 ## Deployment (done)
 - GitHub: `Revallo/VoiceGift`, branch `main`. Every push to `main` auto-deploys on Vercel (~1 min).
-- Live: **https://voicegift.site** (our own domain since 2026-12-09, bought at Namecheap; DNS there: `A @` + `CNAME www` to Vercel,
+- Live: **https://myvoicegift.com** (since 2026-12-11, Namecheap, same DNS setup as below; links and email use it, `PUBLIC_URL` set on Vercel).
+  Before it: **https://voicegift.site** (our own domain since 2026-12-09, bought at Namecheap; DNS there: `A @` + `CNAME www` to Vercel,
   and Resend's DKIM/SPF + a DMARC `p=none` record for email). `https://voicegift-one.vercel.app` still works; share the domain, not the
   per-deployment URLs, which require a Vercel login.
 - Storage (2026-11-19): **Upstash Redis** via Vercel Marketplace (free tier). The Vercel Blob store `voicegift` hit the account's

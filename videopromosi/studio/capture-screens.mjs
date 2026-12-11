@@ -93,7 +93,7 @@ await p.click('#inviteAct');
 await p.waitForSelector('.bottom-sheet #invitePanel:not([hidden])');
 await wait(p, 1200);
 // the real address the live site shows, not the laptop's
-await p.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) w.currentNode.nodeValue = w.currentNode.nodeValue.replace(/localhost:3000/g, 'voicegift.site'); document.querySelectorAll('input').forEach((i) => { i.value = i.value.replace(/https?:\/\/localhost:3000/g, 'voicegift.site'); }); });
+await p.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) w.currentNode.nodeValue = w.currentNode.nodeValue.replace(/localhost:3000/g, 'myvoicegift.com'); document.querySelectorAll('input').forEach((i) => { i.value = i.value.replace(/https?:\/\/localhost:3000/g, 'myvoicegift.com'); }); });
 await shot(p, 'invite', { wa: '.bottom-sheet .whatsapp' });
 meta.friendUrl = await p.evaluate(() => document.querySelector('.bottom-sheet input, .bottom-sheet .linkbox')?.value || document.querySelector('.bottom-sheet .linkbox, .bottom-sheet [class*="link"]')?.textContent || '');
 writeFileSync(OUT + 'meta.json', JSON.stringify(meta, null, 1));

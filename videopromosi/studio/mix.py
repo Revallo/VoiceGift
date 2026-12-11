@@ -233,6 +233,39 @@ def music(spec, D):
         for j, nn in enumerate(['A5', 'C6', 'F6', 'G6', 'A6']): put(buf, bell(midi(n2m(nn)), 3.0, 0.3), end + j * beat / 2, 0.9)
         put(buf, sub(midi(n2m('F2')), 3.0, 0.6), end)
         return buf, [n2m(x + '5') for x in pent]
+    if style == 'ultah':
+        # a light pop groove in G (plucks; drums once the cake is up), a hush on the blow, then the bells play
+        # the first two lines of "Happy Birthday to You" (public domain) over a full chord
+        bpm = 100; beat = 60 / bpm; bar = 4 * beat; rise = spec['rise']; blow = spec['blow']; end = spec['end']
+        pent = ['G', 'A', 'B', 'D', 'E']
+        prog = [('G', 'add9'), ('E', 'min7'), ('C', 'maj7'), ('D', 'sus2')]
+        t = 0.0; k = 0
+        while t < blow - 0.05:
+            root, kind = prog[k % 4]; b = min(t + bar, blow)
+            P = pad(chord(root, kind, 3), b - t, 0.4 if t < rise else 0.5, 1400 if t < rise else 2100, attack=0.3); put2(buf, P, t)
+            ch = sorted(chord(root, kind, 4) + [c * 2 for c in chord(root, kind, 4)])
+            for s in range(8):
+                ts = t + s * beat / 2
+                if ts >= blow - 0.05: break
+                put(buf, pluck(ch[[0, 3, 2, 4, 1, 3, 2, 5][s] % len(ch)], 0.3, 0.45 if ts < rise else 0.55, 2000 + 1200 * (k % 2)), ts, 0.85, (s % 2) * 0.5 - 0.25)
+                if ts >= rise: put(buf, shaker(0.35 + 0.15 * (s % 2)), ts, 1, 0.35)
+            for q in range(4):
+                tb = t + q * beat
+                if tb >= blow - 0.05: break
+                if tb >= rise and q in (0, 2): put(buf, kick(0.55), tb)
+                if tb >= rise and q in (1, 3): put(buf, snap(0.35), tb, 1, -0.2)
+                put(buf, sub(midi(n2m(root + '2')), beat * 0.85, 0.4), tb)
+            t += bar; k += 1
+        cel = blow + 0.55; hb = 0.62
+        for (root, kind, a, b) in (('G', 'add9', cel, cel + 3.6 * hb), ('D', 'sus2', cel + 3.6 * hb, end), ('G', 'add9', end, D + 1)):
+            P = pad(chord(root, kind, 3) + chord(root, kind, 4), b - a, 0.7, 2400, attack=0.12 if a == cel else 0.5, release=2.0); put2(buf, P, a)
+            put(buf, sub(midi(n2m(root + '2')), b - a, 0.55), a)
+            for s in range(int((b - a) / (beat / 2))):
+                ts = a + s * beat / 2; arp = sorted(chord(root, kind, 5))
+                put(buf, celesta(arp[s % len(arp)], 1.0, 0.25), ts, 0.7, (s % 2) * 0.6 - 0.3)
+        tune = [('D5', 0), ('D5', 0.75), ('E5', 1), ('D5', 2), ('G5', 3), ('F#5', 4), ('D5', 6), ('D5', 6.75), ('E5', 7), ('D5', 8), ('A5', 9), ('G5', 10)]
+        for nn, b in tune: put(buf, bell(midi(n2m(nn)), 2.2, 0.34), cel + b * hb, 0.9, 0.1)
+        return buf, [n2m(x + '5') for x in pent]
     raise SystemExit('unknown style ' + style)
 
 def reverb(buf, secs_=2.6, wet=0.22):

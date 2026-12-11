@@ -12,9 +12,14 @@ Video vertikal 9:16 (1080×1920, 30 fps, H.264 + AAC) untuk TikTok, Reels dan Sh
 | `Natal-Satu-Lampu-Satu-Suara-Noir.mp4` / `-Ivory.mp4` | 20,5 dtk | Skrip 2. POV jam 23:59 → 00:00 tanggal 25, notifikasi kado, pohon menyala lampu demi lampu dengan nama teman, dua suara (Dinda, Bayu), tap bintang, salju, kartu akhir "Mulai sebelum 20 Desember". |
 | `Hari-Ibu-Diam-Diam-Noir.mp4` / `-Ivory.mp4` | 20,5 dtk | Skrip 3. Grup chat "Anak-anak Ibu", link dikirim, tiga balasan, buket bunga mekar satu per satu dengan nama anak, satu suara (Sinta), kartu akhir "Mulai sebelum 18 Desember". |
 
-**Versi 11 Desember 2026** (folder `video-11-desember/`): alamat `voicegift.site` (kartu akhir, link di chat), suara
-lebih semangat (lebih cepat, sedikit lebih tinggi), dan layar aplikasi terbaru. Versi 9 Desember (`voicegift-one.vercel.app`)
-ada di folder `videopromosi/` itu sendiri.
+**Versi 11 Desember 2026** (folder `video-11-desember/`, Noir saja): alamat `myvoicegift.com` (`DOMAIN` di `studio/compose.js`),
+suara lebih semangat (lebih cepat, sedikit lebih tinggi), dan satu video baru:
+
+| File | Durasi | Isi |
+| --- | --- | --- |
+| `Ulang-Tahun-Tiap-Lilin-Satu-Suara-Noir.mp4` | 23,6 dtk | Ulang tahun. Grup chat "Geng SMA": Dimas ultah tapi jauh, link dikirim, tiga balasan, kue cokelat dengan lilin menyala satu per satu (nama teman), dua suara (Raka, Nadia), tekan-tahan, lilin padam, lonceng memainkan "Happy Birthday" (domain publik), kartu akhir. |
+
+Versi 9 Desember (`voicegift-one.vercel.app`) ada di folder `videopromosi/` itu sendiri.
 
 Teks di layar sengaja sedikit dan besar, mengikuti kolom "Text on screen" di skrip. Caption + hashtag untuk unggahan ada di
 dokumen skrip.
@@ -45,5 +50,5 @@ OUT=videopromosi/video-11-desember node videopromosi/studio/render.mjs natal noi
 node videopromosi/studio/render.mjs natal noir --stills 2,10,19   # cek cepat beberapa frame → studio/stills/
 ```
 
-Video: `natal`, `ibu`, `tutorial`; versi: `noir`, `ivory`. Semua waktu (teks, tap, lampu, suara) ada di `studio/compose.js`,
+Video: `natal`, `ibu`, `ultah`, `tutorial`; versi: `noir`, `ivory`. Semua waktu (teks, tap, lampu, suara) ada di `studio/compose.js`,
 satu timeline untuk gambar dan suara.

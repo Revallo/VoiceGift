@@ -21,6 +21,9 @@ LINES = {
     # Christmas: two friends' voices on the tree
     'natal-dinda': (F, '+14%', '+10Hz', 'Selamat Natal, Kak Rina! Makasih udah jadi kakak terbaik!'),
     'natal-bayu': (M, '+14%', '+5Hz', 'Merry Christmas, Rin! Semoga tahun depan makin bahagia!'),
+    # Birthday: two friends far from Dimas
+    'ultah-raka': (M, '+14%', '+4Hz', 'Happy birthday, Dim! Sehat-sehat, makin sukses ya!'),
+    'ultah-nadia': (F, '+22%', '+10Hz', 'Selamat ultah, Dimas! Kangen banget, cepet pulang ya!'),
     # Mother's Day: one child's voice (still warm, a little brighter)
     'ibu-sinta': (F, '+4%', '+7Hz', 'Bu, makasih ya, buat semuanya! Sinta sayang Ibu!'),
 }

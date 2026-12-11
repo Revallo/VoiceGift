@@ -3,7 +3,7 @@
 // same. The gifts are the app's own scenes (createScene from /assets/themes.js, the real 3D models); the app's own
 // CSS animations are held to the film's clock (syncAnims). Every sound is written to CUES, and mix.py builds the
 // soundtrack from them, so picture and sound share one timeline.
-//   /compose.html?v=natal|ibu|tutorial&look=noir|ivory
+//   /compose.html?v=natal|ibu|ultah|tutorial&look=noir|ivory
 import { createScene } from '/assets/themes.js';
 
 const Q = new URLSearchParams(location.search);
@@ -12,6 +12,7 @@ const LOOK = Q.get('look') || 'noir';
 document.documentElement.dataset.look = LOOK;
 const NOIR = LOOK === 'noir';
 const FPS = 30;
+const DOMAIN = 'myvoicegift.com'; // the address the films show (2026-12-11; was voicegift.site, before that voicegift-one.vercel.app)
 const film = document.getElementById('film');
 
 // ---------------------------------------------------------------- time helpers
@@ -393,7 +394,7 @@ function EndCard({ t0, eyebrow, line, y = 560 }) {
   const words = Words(line, { y, size: 44, lh: 1.04, stagger: 0.08 });
   const small = Words('Bikin kadomu di', { y: y + 120, size: 13, cls: '', stagger: 0.02 });
   small.box.style.fontFamily = 'var(--k-wide)'; small.box.style.fontStretch = '125%'; small.box.style.letterSpacing = '0.32em'; small.box.style.textTransform = 'uppercase'; small.box.style.color = 'var(--k-mute)'; small.box.style.fontWeight = 600;
-  const url = el('div', 'url'); url.innerHTML = 'voicegift.site'; url.style.top = `${y + 148}px`; url.style.zIndex = 36;
+  const url = el('div', 'url'); url.textContent = DOMAIN; url.style.top = `${y + 148}px`; url.style.zIndex = 36;
   const wm = el('div', 'wordmark'); wm.innerHTML = 'Voice <em>Gift</em>'; wm.style.top = `${y + 236}px`; wm.style.zIndex = 36;
   sfx(t0, 'impact');
   sfx(t0 + 1.2, 'shimmer');
@@ -504,7 +505,7 @@ BUILD.ibu = async () => {
   ph.show(0, 'chat', 'cut');
   chat.msg({ at: -1, who: 'Andi', text: 'Hari Ibu mau kasih apa ya? 🤔', color: '#FFB37A', silent: true, time: '20.02' });
   chat.msg({ at: -1, who: 'Nadia', text: 'Bingung… tahun lalu cuma kue 😅', color: '#9FD8C4', silent: true, time: '20.03' });
-  const LINK = 'voicegift.site/g/ibu-m4wr';
+  const LINK = `${DOMAIN}/g/ibu-m4wr`;
   chat.typeInto(LINK, 2.35, 2.95);
   sfx(2.35, 'paste');
   chat.msg({ at: 2.95, me: true, card: { pic: '💐', title: 'Kado suara untuk Ibu', url: LINK }, text: 'Rekam suara buat Ibu ya. Rahasia! 🤫', time: '20.14' });
@@ -542,6 +543,85 @@ BUILD.ibu = async () => {
     G.s = 1.1 * (0.85 + 0.15 * rise) + 0.04 * prog(t, 8, 8) - 0.42 * E.inOut(prog(t, 15.8, 1.3));
     G.y = (1 - rise) * 80 - 165 * E.inOut(prog(t, 15.8, 1.3)) + 6 * Math.sin(t * 0.7);
     G.place();
+  });
+  return D;
+};
+
+// ---- Birthday, 23.6 s. A friend far away: the chat → the link → replies → the cake, candle by candle → blow → end card.
+BUILD.ultah = async () => {
+  const D = 23.6;
+  const BLOW = 18.0;
+  MUSIC = { style: 'ultah', dur: D, rise: 7.85, blow: BLOW, end: 19.8 };
+  film.append(makeFrame('', 'Ulang tahun · 2026', 'Kado yang bisa didengar'));
+  const frame = film.querySelector('.frame');
+  const names = ['Raka', 'Nadia', 'Tasya', 'Bima', 'Sekar', 'Jo', 'Lia', 'Kevin'];
+  const bodies = ['stripe', 'gold', 'dots', 'swirl', 'plain', 'stripe', 'tall', 'dots'];
+  const flames = ['classic', 'pink', 'blue', 'classic', 'purple', 'green', 'classic', 'pink'];
+  const G = await Gift({ occasion: 'birthday', recipient: 'Dimas', cake: { family: 'cake', shape: 'classic', flavor: 'chocolate', name: 'Dimas', topper: 'age', age: 25 } }, 8,
+    { names, styles: bodies.map((body, i) => ({ body, flame: flames[i], shape: 'drop' })) }, { top: 235, scale: 1.28 });
+  const ph = Phone();
+  const phone = ph.el; phone.style.top = '232px';
+  const chat = Chat(ph, { title: 'Geng SMA 🎂', sub: 'Raka, Nadia, Tasya, Bima, kamu', avatar: '🎂' });
+  ph.show(0, 'chat', 'cut');
+  chat.msg({ at: -1, who: 'Tasya', text: 'Besok Dimas ultah lho 🎂', color: '#9FD8C4', silent: true, time: '21.02' });
+  chat.msg({ at: -1, who: 'Bima', text: 'Dia masih di Jepang kan? 🥲', color: '#B8A6F0', silent: true, time: '21.03' });
+  const LINK = `${DOMAIN}/g/dimas-k7pq`;
+  chat.typeInto(LINK, 2.35, 2.95);
+  sfx(2.35, 'paste');
+  chat.msg({ at: 2.95, me: true, card: { pic: '🎂', title: 'Kado suara untuk Dimas', url: LINK }, text: 'Rekam ucapan buat Dimas ya. Rahasia! 🤫', time: '21.05' });
+  chat.msg({ at: 3.7, typing: true, until: 4.25 });
+  chat.msg({ at: 4.25, who: 'Raka', text: 'Siap! Udah rekam 🎤', color: '#FFB37A', time: '21.06' });
+  chat.msg({ at: 4.95, typing: true, until: 5.45 });
+  chat.msg({ at: 5.45, who: 'Nadia', text: 'Aku sambil nyanyi dikit 😂', color: '#F48AB5', time: '21.06' });
+  chat.msg({ at: 6.15, typing: true, until: 6.6 });
+  chat.msg({ at: 6.6, who: 'Tasya', text: 'Pasti dia nangis 😭', color: '#9FD8C4', time: '21.07' });
+  const q1 = Words('POV: sahabatmu ultah,\ntapi dia *jauh.*', { y: 84, size: 36, lineDelay: 0.25 });
+  const q2 = Words('Semua teman rekam suara.\n*Diam-diam.*', { y: 84, size: 36, lineDelay: 1.6 });
+  const q3 = Words('Tiap lilin,\n*satu suara.*', { y: 84, size: 42, lineDelay: 0.35 });
+  const q4 = Words('Tiup\n*lilinnya.*', { y: 84, size: 46, lineDelay: 0.3 });
+  const cap = Caption(812);
+  const VO = [{ t: 9.2, key: 'ultah-raka', who: 'Raka' }, { t: 13.25, key: 'ultah-nadia', who: 'Nadia' }];
+  [0, 4, 1, 5, 2, 6, 3, 7].forEach((i, k) => lightUp(G, i, 8.45 + k * 0.3, names[i], { chime: k }));
+  speak(G, 0, 'ultah-raka', VO[0].t, '#FFB37A');
+  speak(G, 1, 'ultah-nadia', VO[1].t, '#F48AB5');
+  leakAt(7.6, 1.4, 0.4);
+  flashAt(8.0, 0.6, 0.35);
+  // the finale: a finger holds on the cake, the flames bend, the candles go out left to right
+  const hold = el('div', 'tap'); hold.innerHTML = '<i class="ring"></i><i class="dot"></i>'; hold.style.zIndex = 34; film.append(hold);
+  sfx(BLOW, 'tap');
+  sfx(BLOW + 0.25, 'whoosh');
+  const order = G.sc.finaleOrder ? G.sc.finaleOrder(8) : [0, 1, 2, 3, 4, 5, 6, 7];
+  order.forEach((i, k) => at(BLOW + 0.35 + k * 0.07, () => G.sc.finaleOut(i)));
+  every((t) => { const p = t < BLOW ? 0 : t < BLOW + 0.4 ? (t - BLOW) / 0.4 : Math.max(0, 1 - (t - BLOW - 0.4) / 0.6); G.sc.setBend?.(p > 0.01 ? p : 0); });
+  flashAt(BLOW + 0.65, 0.9, 0.55);
+  leakAt(BLOW + 0.5, 1.6, 0.6);
+  EndCard({ t0: 19.8, eyebrow: 'Ulang tahun · kapan saja', line: 'Kado ultah\n*yang bisa didengar.*', y: 560 });
+  every((t) => {
+    BG.glow = 0.55 + 0.45 * E.out(prog(t, 7.8, 1.5)) - 0.3 * E.out(prog(t, BLOW + 0.3, 0.5)) * (1 - E.out(prog(t, BLOW + 1.2, 1.2)));
+    BG.glowY = t < 8 ? 0.55 : lerp(0.46, 0.3, E.inOut(prog(t, 19.4, 1.2)));
+    frame.style.opacity = E.out(prog(t, 0.1, 1.2)).toFixed(3);
+    chat.update(t);
+    ph.update(t);
+    const inP = E.out5(prog(t, 0, 0.9)), out = E.in(prog(t, 7.55, 0.6));
+    css(phone, { transform: `perspective(1400px) translateY(${((1 - inP) * 60 + out * 520).toFixed(1)}px) rotateX(${(4 - 3 * prog(t, 0, 7.5) + out * 12).toFixed(2)}deg) rotateY(${(-7 + 9 * prog(t, 0, 7.5)).toFixed(2)}deg) scale(${(0.96 + 0.04 * prog(t, 0, 7.5)).toFixed(4)})`, opacity: (inP * (1 - out)).toFixed(3), visibility: t > 8.2 ? 'hidden' : 'visible' });
+    q1.update(t, 0.25, 2.25);
+    q2.update(t, 2.55, 7.45);
+    q3.update(t, 8.6, 17.1);
+    q4.update(t, 17.45, 19.35);
+    cap.update(t, VO);
+    const rise = E.out5(prog(t, 7.85, 1.3));
+    G.o = rise; G.blur = (1 - rise) * 8;
+    G.s = 1.28 * (0.85 + 0.15 * rise) + 0.04 * prog(t, 8, 8) + 0.05 * E.inOut(prog(t, BLOW - 0.8, 1.0)) - 0.62 * E.inOut(prog(t, 19.4, 1.3));
+    G.y = (1 - rise) * 80 - 180 * E.inOut(prog(t, 19.4, 1.3)) + 6 * Math.sin(t * 0.7);
+    G.place();
+    // the press and hold on the cake
+    const host = G.box.querySelector('.host').getBoundingClientRect(), f = film.getBoundingClientRect();
+    const p = t - BLOW;
+    hold.style.display = p > -0.4 && p < 1.3 ? 'block' : 'none';
+    css(hold, { left: `${host.left + host.width * 0.62 - f.left}px`, top: `${host.top + host.height * 0.55 - f.top}px` });
+    hold.querySelector('.dot').style.opacity = (p < 0 ? E.out(clamp((p + 0.4) / 0.4)) : p < 0.6 ? 1 : 1 - E.out(clamp((p - 0.6) / 0.4))).toFixed(3);
+    hold.querySelector('.ring').style.opacity = p >= 0 && p < 0.9 ? (0.8 * (1 - ((p * 1.6) % 1))).toFixed(3) : 0;
+    hold.querySelector('.ring').style.transform = `scale(${(1 + 1.6 * ((p * 1.6) % 1)).toFixed(3)})`;
   });
   return D;
 };
@@ -602,7 +682,7 @@ BUILD.tutorial = async () => {
   ph.show(28.25, 'chat', 'push');
   sfx(28.25, 'whoosh');
   chat.msg({ at: -1, who: 'Tasya', text: 'Natalan di rumah Rina lagi kan?', color: '#9FD8C4', silent: true, time: '19.40' });
-  const LINK = 'voicegift.site/g/rina-bie3';
+  const LINK = `${DOMAIN}/g/rina-bie3`;
   chat.typeInto(LINK, 28.4, 28.85);
   chat.msg({ at: 28.85, me: true, card: { pic: '🎄', title: 'Kado suara untuk Rina', url: LINK }, text: 'Rekam ucapan buat Rina ya, rahasia 🤫', time: '19.41' });
   chat.msg({ at: 29.35, typing: true, until: 29.75 });

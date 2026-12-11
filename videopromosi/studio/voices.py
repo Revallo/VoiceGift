@@ -8,20 +8,21 @@ OUT = os.path.join(HERE, 'voices')
 F, M = 'id-ID-GadisNeural', 'id-ID-ArdiNeural'
 
 LINES = {
+    # 2026-12-11: livelier (asked by Revallo): faster, a little higher, exclamation marks for a brighter read
     # Tutorial: a narrator, and the voice "Sari" records on the gift
-    'tut-n1': (F, '+8%', '+0Hz', 'Kado dari suara teman-temanmu. Cuma tiga langkah.'),
-    'tut-n2': (F, '+6%', '+0Hz', 'Satu. Login pakai Google. Sekali tap.'),
-    'tut-n3': (F, '+6%', '+0Hz', 'Pilih momen, pilih kado, tulis namanya.'),
-    'tut-n4': (F, '+4%', '+0Hz', 'Dua. Rekam suaramu.'),
-    'tut-sari': (M, '+0%', '-2Hz', 'Selamat Natal, Rina! Semoga damai selalu.'),
-    'tut-n5': (F, '+6%', '+0Hz', 'Tulisannya muncul sendiri. Tinggal cek.'),
-    'tut-n6': (F, '+6%', '+0Hz', 'Tiga. Kirim link ke grup. Teman-temanmu rekam diam-diam.'),
-    'tut-n7': (F, '+2%', '+0Hz', 'Bikin kadomu sekarang. Link di bio.'),
+    'tut-n1': (F, '+20%', '+8Hz', 'Kado dari suara teman-temanmu! Cuma tiga langkah!'),
+    'tut-n2': (F, '+18%', '+8Hz', 'Satu! Login pakai Google. Sekali tap!'),
+    'tut-n3': (F, '+18%', '+8Hz', 'Pilih momen, pilih kado, tulis namanya!'),
+    'tut-n4': (F, '+16%', '+8Hz', 'Dua! Rekam suaramu!'),
+    'tut-sari': (M, '+10%', '+3Hz', 'Selamat Natal, Rina! Semoga damai selalu!'),
+    'tut-n5': (F, '+18%', '+8Hz', 'Tulisannya muncul sendiri. Tinggal cek!'),
+    'tut-n6': (F, '+18%', '+8Hz', 'Tiga! Kirim link ke grup. Teman-temanmu rekam diam-diam!'),
+    'tut-n7': (F, '+14%', '+8Hz', 'Yuk, bikin kadomu sekarang! Link di bio!'),
     # Christmas: two friends' voices on the tree
-    'natal-dinda': (F, '+4%', '+6Hz', 'Selamat Natal, Kak Rina! Makasih udah jadi kakak terbaik.'),
-    'natal-bayu': (M, '+6%', '+3Hz', 'Merry Christmas, Rin! Semoga tahun depan makin bahagia.'),
-    # Mother's Day: one child's voice
-    'ibu-sinta': (F, '-6%', '+4Hz', 'Bu, makasih ya, buat semuanya. Sinta sayang Ibu.'),
+    'natal-dinda': (F, '+14%', '+10Hz', 'Selamat Natal, Kak Rina! Makasih udah jadi kakak terbaik!'),
+    'natal-bayu': (M, '+14%', '+5Hz', 'Merry Christmas, Rin! Semoga tahun depan makin bahagia!'),
+    # Mother's Day: one child's voice (still warm, a little brighter)
+    'ibu-sinta': (F, '+4%', '+7Hz', 'Bu, makasih ya, buat semuanya! Sinta sayang Ibu!'),
 }
 
 async def make(key, voice, rate, pitch, text):

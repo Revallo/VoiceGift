@@ -393,7 +393,7 @@ function EndCard({ t0, eyebrow, line, y = 560 }) {
   const words = Words(line, { y, size: 44, lh: 1.04, stagger: 0.08 });
   const small = Words('Bikin kadomu di', { y: y + 120, size: 13, cls: '', stagger: 0.02 });
   small.box.style.fontFamily = 'var(--k-wide)'; small.box.style.fontStretch = '125%'; small.box.style.letterSpacing = '0.32em'; small.box.style.textTransform = 'uppercase'; small.box.style.color = 'var(--k-mute)'; small.box.style.fontWeight = 600;
-  const url = el('div', 'url'); url.innerHTML = 'voicegift-one.vercel.app'; url.style.top = `${y + 148}px`; url.style.zIndex = 36;
+  const url = el('div', 'url'); url.innerHTML = 'voicegift.site'; url.style.top = `${y + 148}px`; url.style.zIndex = 36;
   const wm = el('div', 'wordmark'); wm.innerHTML = 'Voice <em>Gift</em>'; wm.style.top = `${y + 236}px`; wm.style.zIndex = 36;
   sfx(t0, 'impact');
   sfx(t0 + 1.2, 'shimmer');
@@ -504,7 +504,7 @@ BUILD.ibu = async () => {
   ph.show(0, 'chat', 'cut');
   chat.msg({ at: -1, who: 'Andi', text: 'Hari Ibu mau kasih apa ya? 🤔', color: '#FFB37A', silent: true, time: '20.02' });
   chat.msg({ at: -1, who: 'Nadia', text: 'Bingung… tahun lalu cuma kue 😅', color: '#9FD8C4', silent: true, time: '20.03' });
-  const LINK = 'voicegift-one.vercel.app/g/ibu-m4wr';
+  const LINK = 'voicegift.site/g/ibu-m4wr';
   chat.typeInto(LINK, 2.35, 2.95);
   sfx(2.35, 'paste');
   chat.msg({ at: 2.95, me: true, card: { pic: '💐', title: 'Kado suara untuk Ibu', url: LINK }, text: 'Rekam suara buat Ibu ya. Rahasia! 🤫', time: '20.14' });
@@ -602,7 +602,7 @@ BUILD.tutorial = async () => {
   ph.show(28.25, 'chat', 'push');
   sfx(28.25, 'whoosh');
   chat.msg({ at: -1, who: 'Tasya', text: 'Natalan di rumah Rina lagi kan?', color: '#9FD8C4', silent: true, time: '19.40' });
-  const LINK = 'voicegift-one.vercel.app/g/rina-vsym';
+  const LINK = 'voicegift.site/g/rina-bie3';
   chat.typeInto(LINK, 28.4, 28.85);
   chat.msg({ at: 28.85, me: true, card: { pic: '🎄', title: 'Kado suara untuk Rina', url: LINK }, text: 'Rekam ucapan buat Rina ya, rahasia 🤫', time: '19.41' });
   chat.msg({ at: 29.35, typing: true, until: 29.75 });

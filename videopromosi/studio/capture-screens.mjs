@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const OUT = fileURLToPath(new URL('./shots/', import.meta.url));
 mkdirSync(OUT, { recursive: true });
-const LIVE = process.env.LIVE || 'https://voicegift-one.vercel.app';
+const LIVE = process.env.LIVE || 'https://voicegift.site';
 const BASE = process.env.BASE || 'http://localhost:3000';
 const meta = {};
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
@@ -93,7 +93,7 @@ await p.click('#inviteAct');
 await p.waitForSelector('.bottom-sheet #invitePanel:not([hidden])');
 await wait(p, 1200);
 // the real address the live site shows, not the laptop's
-await p.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) w.currentNode.nodeValue = w.currentNode.nodeValue.replace(/localhost:3000/g, 'voicegift-one.vercel.app'); document.querySelectorAll('input').forEach((i) => { i.value = i.value.replace(/https?:\/\/localhost:3000/g, 'voicegift-one.vercel.app'); }); });
+await p.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) w.currentNode.nodeValue = w.currentNode.nodeValue.replace(/localhost:3000/g, 'voicegift.site'); document.querySelectorAll('input').forEach((i) => { i.value = i.value.replace(/https?:\/\/localhost:3000/g, 'voicegift.site'); }); });
 await shot(p, 'invite', { wa: '.bottom-sheet .whatsapp' });
 meta.friendUrl = await p.evaluate(() => document.querySelector('.bottom-sheet input, .bottom-sheet .linkbox')?.value || document.querySelector('.bottom-sheet .linkbox, .bottom-sheet [class*="link"]')?.textContent || '');
 writeFileSync(OUT + 'meta.json', JSON.stringify(meta, null, 1));

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
-const OUTDIR = join(HERE, '..');
+const OUTDIR = process.env.OUT || join(HERE, '..'); // OUT=<folder> puts the film there (e.g. a dated folder)
 const [vid = 'natal', look = 'noir', ...rest] = process.argv.slice(2);
 const stillsArg = rest.indexOf('--stills') >= 0 ? rest[rest.indexOf('--stills') + 1] : null;
 const stills = stillsArg ? stillsArg.split(',').map(Number) : null;
@@ -82,6 +82,7 @@ console.log(`\n  picture done in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
 const wav = join(HERE, 'build', `${name}.wav`);
 const mix = spawnSync(PY, [join(HERE, 'mix.py'), cuesPath, wav], { stdio: 'inherit', env: { ...process.env, PYTHONIOENCODING: 'utf-8' } });
 if (mix.status) process.exit(1);
+mkdirSync(OUTDIR, { recursive: true });
 const out = join(OUTDIR, `${name}.mp4`);
 spawnSync('ffmpeg', ['-y', '-v', 'error', '-i', silent, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy',
   '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-shortest', '-movflags', '+faststart', out], { stdio: 'inherit' });

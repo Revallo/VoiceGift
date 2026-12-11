@@ -12,6 +12,10 @@ Video vertikal 9:16 (1080×1920, 30 fps, H.264 + AAC) untuk TikTok, Reels dan Sh
 | `Natal-Satu-Lampu-Satu-Suara-Noir.mp4` / `-Ivory.mp4` | 20,5 dtk | Skrip 2. POV jam 23:59 → 00:00 tanggal 25, notifikasi kado, pohon menyala lampu demi lampu dengan nama teman, dua suara (Dinda, Bayu), tap bintang, salju, kartu akhir "Mulai sebelum 20 Desember". |
 | `Hari-Ibu-Diam-Diam-Noir.mp4` / `-Ivory.mp4` | 20,5 dtk | Skrip 3. Grup chat "Anak-anak Ibu", link dikirim, tiga balasan, buket bunga mekar satu per satu dengan nama anak, satu suara (Sinta), kartu akhir "Mulai sebelum 18 Desember". |
 
+**Versi 11 Desember 2026** (folder `video-11-desember/`): alamat `voicegift.site` (kartu akhir, link di chat), suara
+lebih semangat (lebih cepat, sedikit lebih tinggi), dan layar aplikasi terbaru. Versi 9 Desember (`voicegift-one.vercel.app`)
+ada di folder `videopromosi/` itu sendiri.
+
 Teks di layar sengaja sedikit dan besar, mengikuti kolom "Text on screen" di skrip. Caption + hashtag untuk unggahan ada di
 dokumen skrip.
 
@@ -37,6 +41,7 @@ dokumen skrip.
 python videopromosi/studio/voices.py                      # suara (TTS) → studio/voices/
 DEV_LOGIN=1 node dev.mjs   lalu   node videopromosi/studio/capture-screens.mjs   # screenshot aplikasi (tutorial)
 node videopromosi/studio/render.mjs natal noir            # satu video → videopromosi/*.mp4
+OUT=videopromosi/video-11-desember node videopromosi/studio/render.mjs natal noir   # ke folder lain
 node videopromosi/studio/render.mjs natal noir --stills 2,10,19   # cek cepat beberapa frame → studio/stills/
 ```
 

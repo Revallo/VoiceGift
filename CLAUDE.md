@@ -27,6 +27,7 @@ the data is the side effect. This is a **prototype**: keep it simple and readabl
   The account's face is its Google picture (`user.picture`, kept at login only when it is on `lh3.googleusercontent.com`; `avatar()` in `common.js`),
   else its initials on solid orange. The logo is words only: "Voice" in paper, "Gift" in orange, no icon; the home's profile chip has no box.
   The loader (`.spinner`) is **three orange dots** lighting in turn (2026-12-08, asked by Revallo; the cycling 3D gifts picture is removed).
+  **Light mode (2026-12-11, asked by Revallo):** `html[data-mode="light"]` (set before paint by `vt.js` from localStorage `vg-mode`; nothing = dark) turns the same tokens round at the end of `look.css` (cream page #FBF7F1, dark text; `--fg` is the text colour as r, g, b for `rgba(var(--fg), a)`: never hard-code the paper rgba). The recipient's page (`body.reveal-page`) stays dark. The button is in the home header (`[data-theme-btn]`, `.bar-mode`, drawn by `vt.js`): a cloud with the moon behind it; a tap swaps who is in front, and in front it is the sun.
   Primary button = orange with ink text. The per-occasion pastel washes are dropped: an occasion changes words, stickers and the gift, not the page colour.
   The gifts stay **cute, like stickers** (2026-11-27): flat colours,
   a warm brown outline (`--ol`; pieces cut with clip-path go in an `.ol-wrap`), a face on most cakes (each shape's `face` spot, `faceSvg` in `cake.js`) and on the tumpeng (`coneFace`), thin outlines (`--olt`) on dishes, envelopes and river lights, and

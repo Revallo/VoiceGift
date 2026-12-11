@@ -6,6 +6,44 @@
   update();
 })();
 
+// Light / dark (2026-12-11, asked by Revallo): the choice is kept in localStorage `vg-mode` ('light', nothing = dark) and set on
+// <html data-mode> before the page paints (tokens: end of look.css; the recipient's page stays dark). The header's button
+// `[data-theme-btn]` is a cloud with the moon behind it; a tap brings the one at the back to the front, and it is the sun then.
+(() => {
+  const KEY = 'vg-mode';
+  const root = document.documentElement;
+  let mode = 'dark';
+  try { if (localStorage.getItem(KEY) === 'light') mode = 'light'; } catch {}
+  const apply = () => {
+    root.dataset.mode = mode;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', mode === 'light' ? '#FBF7F1' : '#0B0A09');
+  };
+  apply();
+  const rays = [0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<path d="M20 2.6v2.2" transform="rotate(${a} 20 12)"/>`).join('');
+  const ART = `<span class="tm" aria-hidden="true">
+<svg class="tm-orb" viewBox="0 0 32 32"><defs><mask id="tmM"><rect width="32" height="32" fill="#fff"/><circle cx="16.2" cy="8.4" r="7.2" fill="#000"/></mask></defs>
+<g class="tm-moon"><circle cx="20" cy="12" r="8.6" mask="url(#tmM)"/></g>
+<g class="tm-sun"><circle cx="20" cy="12" r="5.2"/><g fill="none" stroke-width="2" stroke-linecap="round">${rays}</g></g></svg>
+<svg class="tm-cloud" viewBox="0 0 32 32"><defs><radialGradient id="tmG" cx="0.72" cy="0.12" r="0.9"><stop class="tm-c1" offset="0"/><stop class="tm-c2" offset="1"/></radialGradient></defs>
+<path d="M8.5 28a6.5 6.5 0 0 1-.9-12.94A7.5 7.5 0 0 1 22 16.6 5.7 5.7 0 0 1 20.8 28Z" fill="url(#tmG)"/></svg></span>`;
+  const ready = () => {
+    apply(); // the meta tag is there now
+    const b = document.querySelector('[data-theme-btn]');
+    if (!b) return;
+    const name = () => { const l = mode === 'light' ? 'Dark mode' : 'Light mode'; b.setAttribute('aria-label', l); b.title = l; };
+    b.innerHTML = ART;
+    name();
+    b.addEventListener('click', () => {
+      mode = mode === 'light' ? 'dark' : 'light';
+      try { if (mode === 'light') localStorage.setItem(KEY, 'light'); else localStorage.removeItem(KEY); } catch {}
+      b.classList.remove('tm-go'); void b.offsetWidth; b.classList.add('tm-go');
+      apply(); name();
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
+})();
+
 // Desktop / mobile view (2026-12-08, asked by Revallo): a button in the header shows the site the other way round, to check
 // both layouts from one screen. The choice is kept in localStorage `vg-view` ('mobile' | 'desktop', nothing = as the screen is).
 // Mobile on a wide screen: this document is replaced by a shell with the same address in a 390 px frame (the page inside

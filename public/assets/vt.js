@@ -121,3 +121,18 @@
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
 })();
+
+// Vercel Web Analytics (2026-12-14, asked by Revallo: how many people visit). Cookieless page views, counted by Vercel at
+// /_vercel/insights. Not on this computer (no such path in dev.mjs), not in the Mobile view shell (the page inside counts),
+// and a page prerendered by the speculation rules counts only once it is really shown.
+(() => {
+  if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || document.getElementById('viewFrame')) return;
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  const load = () => {
+    const s = document.createElement('script');
+    s.defer = true;
+    s.src = '/_vercel/insights/script.js';
+    document.head.append(s);
+  };
+  if (document.prerendering) document.addEventListener('prerenderingchange', load, { once: true }); else load();
+})();

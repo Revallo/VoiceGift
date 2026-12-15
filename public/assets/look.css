@@ -1540,6 +1540,7 @@ html[data-mode="light"] .tm-sun { opacity: 1; transform: none; fill: #FF8A1F; st
 .save-state.saved i { background: var(--ink-3); color: var(--paper); }
 .save-state.saved i svg { stroke: currentColor; }
 .save-state[hidden] { display: none; }
+.top-bar:has(.save-state:not([hidden])) .top-pill { display: none; }
 
 /* The version (2026-12-16, asked by Revallo): small, under Privacy on Profile; also in the home footer. Keep in step with package.json. */
 .me-version { align-self: center; margin-top: -4px; color: var(--mute); opacity: 0.7; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; font-feature-settings: "tnum"; }

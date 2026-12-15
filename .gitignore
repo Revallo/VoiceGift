@@ -17,6 +17,7 @@ scripts/out/
 # promo videos (videopromosi/README.md): the films and everything the studio makes again
 # (voices: studio/voices.py, app screenshots: studio/capture-screens.mjs, the rest: studio/render.mjs)
 videopromosi/*.mp4
+videopromosi/Cover-*
 videopromosi/studio/build/
 videopromosi/studio/stills/
 videopromosi/studio/shots/

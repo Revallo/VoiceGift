@@ -3,7 +3,7 @@
 // same. The gifts are the app's own scenes (createScene from /assets/themes.js, the real 3D models); the app's own
 // CSS animations are held to the film's clock (syncAnims). Every sound is written to CUES, and mix.py builds the
 // soundtrack from them, so picture and sound share one timeline.
-//   /compose.html?v=natal|ibu|ultah|tutorial&look=noir|ivory
+//   /compose.html?v=natal|ibu|ultah|tutorial|lucu|rating|cover|town|town45&look=noir|ivory
 import { createScene } from '/assets/themes.js';
 
 const Q = new URLSearchParams(location.search);
@@ -254,15 +254,25 @@ function Phone() {
       if (k >= 0) {
         const cur = plan[k], p = E.out(prog(t, cur.at, cur.how === 'cut' ? 0.01 : 0.32));
         const prev = plan[k - 1];
-        if (prev && prev.name !== cur.name && p < 1) { layers[prev.name].style.opacity = 1; layers[prev.name].style.transform = cur.how === 'push' ? `translateX(${-30 * p}%)` : 'none'; }
         const L = layers[cur.name];
-        L.style.opacity = cur.how === 'push' ? 1 : p.toFixed(3);
-        L.style.transform = cur.how === 'push' ? `translateX(${(1 - p) * 100}%)` : `scale(${(1.015 - 0.015 * p).toFixed(4)})`;
+        if (cur.how === 'push') {
+          if (prev && prev.name !== cur.name && p < 1) { layers[prev.name].style.opacity = 1; layers[prev.name].style.transform = `translateX(${-30 * p}%)`; }
+          L.style.opacity = 1; L.style.transform = `translateX(${(1 - p) * 100}%)`;
+        } else if (cur.how === 'cut' || !prev || prev.name === cur.name) {
+          L.style.opacity = 1; L.style.transform = 'none';
+        } else {
+          // two screens are never seen through each other: the old one goes out (0.12 s), then the new one comes in (0.2 s)
+          const lin = (t - cur.at) / 0.32, out = clamp(lin / 0.375), inn = E.out(clamp((lin - 0.375) / 0.625));
+          if (out < 1) { layers[prev.name].style.opacity = (1 - out).toFixed(3); layers[prev.name].style.transform = 'none'; }
+          L.style.opacity = inn.toFixed(3); L.style.transform = `scale(${(1.012 - 0.012 * inn).toFixed(4)})`;
+        }
         L.style.zIndex = 1;
         if (prev) layers[prev.name].style.zIndex = 0;
       }
       for (const tp of taps) {
         const p = (t - tp.at);
+        const next = plan.find((s) => s.at > tp.at - 0.05);
+        if (next && t >= next.at) { tp.el.style.display = 'none'; continue; }
         const dot = tp.el.querySelector('.dot'), ring = tp.el.querySelector('.ring');
         const vis = p > -0.32 && p < 0.38;
         tp.el.style.display = vis || (p >= 0 && p < 0.7) ? 'block' : 'none';
@@ -389,12 +399,12 @@ function Snow(from, count = 70) {
 }
 
 // An end card: a few words, the address, the wordmark.
-function EndCard({ t0, eyebrow, line, y = 560 }) {
+function EndCard({ t0, eyebrow, line, y = 560, site = 'myvoicegift.com' }) {
   const eb = Eyebrow(eyebrow, y - 46);
   const words = Words(line, { y, size: 44, lh: 1.04, stagger: 0.08 });
   const small = Words('Bikin kadomu di', { y: y + 120, size: 13, cls: '', stagger: 0.02 });
   small.box.style.fontFamily = 'var(--k-wide)'; small.box.style.fontStretch = '125%'; small.box.style.letterSpacing = '0.32em'; small.box.style.textTransform = 'uppercase'; small.box.style.color = 'var(--k-mute)'; small.box.style.fontWeight = 600;
-  const url = el('div', 'url'); url.textContent = DOMAIN; url.style.top = `${y + 148}px`; url.style.zIndex = 36;
+  const url = el('div', 'url'); url.textContent = site; url.style.top = `${y + 148}px`; url.style.zIndex = 36;
   const wm = el('div', 'wordmark'); wm.innerHTML = 'Voice <em>Gift</em>'; wm.style.top = `${y + 236}px`; wm.style.zIndex = 36;
   sfx(t0, 'impact');
   sfx(t0 + 1.2, 'shimmer');
@@ -628,6 +638,24 @@ function Recorder(ph, takes) {
       const lv = 0.5 + 0.5 * Math.abs(Math.sin(t * 9));
       rings[0].style.transform = `scale(${(1.15 + 0.25 * lv).toFixed(3)})`;
       rings[1].style.transform = `scale(${(1.4 + 0.45 * lv).toFixed(3)})`;
+    }
+  };
+}
+
+// Sticker captions for the funny cuts: every line is its own box and pops in ("!" first = the orange punchline).
+function Pop(lines, { y = 70, size = 25 } = {}) {
+  const box = el('div', 'pop'); css(box, { top: `${y}px`, fontSize: `${size}px` });
+  const rows = lines.map((txt, i) => { const hot = txt.startsWith('!'); const s = el('span', hot ? 'hot' : '', box); s.textContent = hot ? txt.slice(1) : txt; return { s, tilt: (i % 2 ? 1 : -1) * 1.4 }; });
+  let cued = false;
+  return {
+    update(t, tin, tout) {
+      if (!cued) { cued = true; rows.forEach((_, i) => sfx(tin + i * 0.16, 'pop', { g: 0.8 })); }
+      box.style.visibility = t < tin - 0.05 || t > tout + 0.3 ? 'hidden' : 'visible';
+      rows.forEach(({ s, tilt }, i) => {
+        const p = prog(t, tin + i * 0.16, 0.34), q = E.in(prog(t, tout, 0.22));
+        s.style.opacity = (clamp(p * 4) * (1 - q)).toFixed(3);
+        s.style.transform = `rotate(${tilt}deg) scale(${(0.55 + 0.45 * E.back(p) - 0.2 * q).toFixed(3)})`;
+      });
     }
   };
 }
@@ -1157,8 +1185,240 @@ BUILD.tutorial = async () => {
   return D;
 };
 
+// ---- Script 1, the funny cut ("lucu", 11 Dec 2026), ~35 s: the same three steps on the real app, told as jokes in
+// sticker captions with a narrator. Every time below is counted from the narrator's lines (VOICES[key].dur), so a new
+// take of a line moves the picture with it.
+BUILD.lucu = async () => {
+  const dur = (k) => VOICES[k].dur;
+  const N = (t, key) => say(t, key, { narrator: true });
+  film.append(makeFrame('', 'Cara bikin · 3 langkah', 'Kado yang bisa didenger'));
+  const frame = film.querySelector('.frame');
+  const names = ['Sari', 'Dinda', 'Bayu', 'Tasya', 'Kevin', 'Oma', 'Jo', 'Lia', 'Nico', 'Sekar'];
+  const colors = ['gold', 'pink', 'mint', 'coral', 'blue', 'lilac', 'white', 'gold', 'coral', 'mint'];
+  const shapes = ['round', 'star', 'heart', 'drop', 'round', 'star', 'drop', 'heart', 'round', 'star'];
+  const G = await Gift({ occasion: 'christmas', recipient: 'Rina', cake: { family: 'tree', shape: 'classic', name: 'Rina', topper: 'star' } }, 10,
+    { names, items: shapes.map((type, i) => ({ type, color: colors[i] })) }, { top: 220, scale: 1.05 });
+  const ph = Phone(); const phone = ph.el; phone.style.top = '176px';
+  const M = SHOTS;
+  // A: the hook, on the tree
+  const A1 = 0.25, A2 = A1 + dur('luc-n1') + 0.2;
+  N(A1, 'luc-n1'); N(A2, 'luc-n2');
+  [0, 1, 2, 3, 4].forEach((i, k) => lightUp(G, i, A2 - 0.45 + k * 0.28, names[i], { chime: k }));
+  // B: step 1, log in
+  const B = A2 + dur('luc-n2') + 0.3;
+  N(B + 0.15, 'luc-n3');
+  ph.show(B - 0.6, 'home', 'cut');
+  ph.tap(B + 1.1, M.home?.make);
+  ph.show(B + 1.4, 'login');
+  ph.tap(B + 2.45, M.login?.google);
+  sfx(B + 2.7, 'check');
+  // C: the gift and the name
+  const C = B + 0.15 + dur('luc-n3') + 0.3;
+  N(C + 0.15, 'luc-n4');
+  ph.show(C, 'new-top', 'push');
+  ph.tap(C + 0.6, M['new-top']?.tile);
+  ph.tap(C + 1.2, M['new-top']?.gift);
+  ph.show(C + 1.7, 'new-name-0');
+  ['new-name-1', 'new-name-2', 'new-name-3', 'new-name-4'].forEach((n, i) => { ph.show(C + 2.1 + i * 0.25, n, 'cut'); sfx(C + 2.1 + i * 0.25, 'key'); });
+  const CREATE = C + 0.15 + dur('luc-n4') + 0.05;
+  ph.tap(CREATE, M['new-name-0']?.create);
+  // D: step 2, record; the words write themselves; Helium
+  const Dt = CREATE + 0.45;
+  N(Dt + 0.15, 'luc-n5');
+  ph.show(Dt, 'ready');
+  ph.tap(Dt + 0.95, M.ready?.consent);
+  ph.show(Dt + 1.02, 'ready-tick', 'cut');
+  ph.tap(Dt + 1.75, M['ready-tick']?.mic);
+  ph.show(Dt + 1.97, 'rec-0', 'cut');
+  const SARI = Dt + 0.15 + dur('luc-n5') + 0.15;
+  say(SARI, 'tut-sari');
+  [1, 2, 3, 4, 5, 6].forEach((w, i) => ph.show(SARI + 0.3 + i * (dur('tut-sari') - 0.5) / 6, `rec-${w}`, 'cut'));
+  const STOP = SARI + dur('tut-sari') + 0.1;
+  ph.tap(STOP, M['rec-6']?.stop);
+  ph.show(STOP + 0.2, 'words');
+  ph.tap(STOP + 1.6, M.words?.next);
+  const TW = STOP + 1.85;
+  ph.show(TW, 'twist');
+  N(TW + 0.2, 'luc-n6');
+  ph.tap(TW + 1.2, M.twist?.helium);
+  ph.show(TW + 1.4, 'twist-helium');
+  sfx(TW + 1.45, 'shimmer', { g: 0.6 });
+  // E: step 3, the link in the group chat
+  const Et = TW + 0.2 + dur('luc-n6') + 0.35;
+  ph.show(Et, 'board');
+  sfx(Et + 0.05, 'check');
+  N(Et + 0.25, 'luc-n7');
+  ph.tap(Et + 0.9, M.board?.invite);
+  ph.show(Et + 1.15, 'invite');
+  ph.tap(Et + 1.95, M.invite?.wa);
+  const chat = Chat(ph, { title: 'Geng Natal 🎄', sub: 'Dinda, Bayu, Tasya, Kevin, kamu', avatar: '🎄' });
+  const CH = Et + 2.25;
+  ph.show(CH, 'chat', 'push');
+  sfx(CH, 'whoosh');
+  chat.msg({ at: -1, who: 'Tasya', text: 'Natalan di rumah Rina lagi kan?', color: '#9FD8C4', silent: true, time: '19.40' });
+  const LINK = 'myvoicegift.com/g/rina-1zf0';
+  chat.typeInto(LINK, CH + 0.15, CH + 0.6);
+  chat.msg({ at: CH + 0.6, me: true, card: { pic: '🎄', title: 'Kado suara untuk Rina', url: LINK }, text: 'Rekam ucapan buat Rina ya, rahasia 🤫', time: '19.41' });
+  chat.msg({ at: CH + 1.1, typing: true, until: CH + 1.5 });
+  chat.msg({ at: CH + 1.5, who: 'Dinda', text: 'Siap, rekam sekarang!', color: '#FFB37A', time: '19.41' });
+  chat.msg({ at: CH + 2.0, typing: true, until: CH + 2.4 });
+  chat.msg({ at: CH + 2.4, who: 'Bayu', text: 'tumben gua bales 😭 udah rekam ya', color: '#B8A6F0', time: '19.42' });
+  // F: the friends' lights pop onto the tree, then the end card
+  const OUT = Et + 0.25 + dur('luc-n7') + 0.2;
+  [5, 6, 7, 8, 9].forEach((i, k) => lightUp(G, i, OUT + 0.45 + k * 0.25, names[i], { chime: k + 3, rise: false })); // no names here: the tree is shrinking and they ran into each other
+  const END = OUT + 1.2;
+  N(END + 0.45, 'luc-n8');
+  const D = +(END + 0.45 + dur('luc-n8') + 1.1).toFixed(2);
+  MUSIC = { style: 'tutorial', dur: D, end: END };
+  leakAt(B - 0.3, 1.0, 0.7); leakAt(Dt - 0.2, 1.0, 0.3); leakAt(Et, 1.0, 0.6); leakAt(END - 0.4, 1.4, 0.4);
+  sfx(B - 0.15, 'whoosh'); sfx(C - 0.1, 'whoosh'); sfx(Dt, 'whoosh'); sfx(END - 0.2, 'whoosh');
+  // the end: plain words and the address, big (11 Dec 2026: no serif line, no pill, no wordmark)
+  const endSmall = el('div', 'end-small'); endSmall.textContent = 'Cari sekarang di website';
+  const endBig = el('div', 'end-big'); endBig.innerHTML = 'myvoice<em>gift</em>.com';
+  const endSub = el('div', 'end-sub'); endSub.textContent = 'Gratis · Link di bio';
+  sfx(END + 0.5, 'impact'); sfx(END + 0.5, 'pop');
+  every((t) => {
+    const a = E.out(prog(t, END + 0.15, 0.45)), b = prog(t, END + 0.5, 0.45), c = E.out(prog(t, END + 1.2, 0.5));
+    css(endSmall, { opacity: a.toFixed(3), transform: `translateY(${((1 - a) * 10).toFixed(1)}px)` });
+    css(endBig, { opacity: clamp(b * 4).toFixed(3), transform: `scale(${(0.7 + 0.3 * E.back(b)).toFixed(3)})` });
+    endSub.style.opacity = c.toFixed(3);
+  });
+  const P = [
+    [Pop(['Kado buat dia:', '!kaos kaki LAGI? 🧦'], { y: 84, size: 29 }), A1 - 0.15, A2 - 0.1],
+    [Pop(['Tahun ini kasih yang', '!bisa dia DENGER 🎧'], { y: 84, size: 29 }), A2, B - 0.2],
+    [Pop(['1. Login. Sekali tap.', '!lebih cepet dari mikir kado 🤔']), B + 0.1, C - 0.15],
+    [Pop(['Ketik namanya.', '!jangan typo nama gebetan 🙏']), C + 0.1, Dt - 0.2],
+    [Pop(['2. Rekam suaramu 🎤']), Dt + 0.1, STOP + 0.1],
+    [Pop(['Tulisannya muncul sendiri.', '!tinggal cek ✅']), STOP + 0.3, TW + 0.05],
+    [Pop(['Suara cempreng?', '!ada efeknya 🎈😭']), TW + 0.2, Et - 0.15],
+    [Pop(['3. Lempar link ke grup 📲']), Et + 0.2, CH + 0.9],
+    [Pop(["Yang biasanya cuma 'read'", '!sekarang ikut rekam 😭']), CH + 1.1, OUT + 0.1]
+  ];
+  every((t) => {
+    frame.style.opacity = E.out(prog(t, 0.2, 1.2)).toFixed(3);
+    for (const [p, a, b] of P) p.update(t, a, b);
+    const pin = E.out5(prog(t, B - 0.3, 0.7)), pout = E.in(prog(t, OUT - 0.1, 0.5));
+    const drift = Math.sin(t * 0.45) * 2.2;
+    css(phone, { transform: `perspective(1600px) translateY(${((1 - pin) * 720 + pout * 660).toFixed(1)}px) rotateY(${drift.toFixed(2)}deg) rotateX(${(1.5 - drift * 0.4).toFixed(2)}deg)`, visibility: t > B - 0.35 && t < OUT + 0.5 ? 'visible' : 'hidden' });
+    chat.update(t);
+    ph.update(t);
+    const away = E.inOut(prog(t, B - 0.4, 0.6)) * (1 - E.out(prog(t, OUT, 0.8)));
+    G.o = 1 - away; G.blur = away * 12;
+    G.s = 1.05 + 0.04 * prog(t, 0, B) - 0.42 * E.inOut(prog(t, END - 0.3, 1.2));
+    G.y = 40 * away - 150 * E.inOut(prog(t, END - 0.3, 1.2)) + 8 * Math.sin(t * 0.6);
+    G.place();
+    BG.glow = 0.9 - 0.35 * away;
+    BG.glowY = lerp(0.48, 0.3, E.inOut(prog(t, END - 0.3, 1.2)));
+  });
+  return D;
+};
+
+// ---- the cover (thumbnail) of the funny cut, one still: render.mjs cover noir --stills 1
+// The words and the tree sit inside the middle 4:5 (y 142..817), which is what Instagram's grid shows.
+BUILD.cover = async () => {
+  const names = ['Sari', 'Dinda', 'Bayu', 'Tasya', 'Kevin', 'Oma', 'Jo', 'Lia', 'Nico', 'Sekar'];
+  const colors = ['gold', 'pink', 'mint', 'coral', 'blue', 'lilac', 'white', 'gold', 'coral', 'mint'];
+  const shapes = ['round', 'star', 'heart', 'drop', 'round', 'star', 'drop', 'heart', 'round', 'star'];
+  const G = await Gift({ occasion: 'christmas', recipient: 'Rina', cake: { family: 'tree', shape: 'classic', name: 'Rina', topper: 'star' } }, 10,
+    { names, items: shapes.map((type, i) => ({ type, color: colors[i] })) }, { top: 282, scale: 0.94 });
+  at(0, () => names.forEach((_, i) => G.sc.light(i)));
+  at(0.1, () => G.sc.lightAll?.());
+  MUSIC = null;
+  const head = Pop(['Kado buat dia:', '!kaos kaki LAGI? 🧦'], { y: 160, size: 40 });
+  const sub = el('div', 'cover-sub'); sub.innerHTML = 'Tahun ini kasih yang <em>bisa dia denger.</em>';
+  const steps = el('div', 'cover-steps'); steps.innerHTML = '<span>1 Login</span><span>2 Rekam</span><span>3 Kirim ke grup</span>';
+  const url = el('div', 'cover-url'); url.innerHTML = 'myvoice<em>gift</em>.com';
+  every((t) => {
+    head.update(t, -2, 99);
+    G.s = 0.94; G.y = 0; G.o = 1; G.blur = 0; G.place();
+    BG.glow = 1.15; BG.glowY = 0.42;
+  });
+  return 2;
+};
+
 // ================================================================ start
+// ---- "Rating kado Natal" (16 Dec 2026): the split-screen meme rating. The studio draws the top half (the gifts being
+// rated, the bar with the name and score, then the real Christmas tree) and the end card; rating.sh puts the reaction
+// memes in the bottom half (below the bar) and lays the bar over them again. Cuts on the beat: 138.5 BPM, 4 beats a gift.
+const RT_BEAT = 60 / 138.5, RT_SEG = 4 * RT_BEAT;
+const RT_ITEMS = [
+  { pic: '🧦', name: 'Kaos kaki (lagi)', score: '1/10', bg: '#F4EFE8' },
+  { pic: '☕', name: 'Mug kantor', score: '4/10', bg: '#FFE7C7' },
+  { pic: '🍪', name: 'Hampers kue', score: '8/10', bg: '#F4EFE8' },
+  { pic: '🕯️', name: 'Lilin aromaterapi', score: '5/10', bg: '#FFE7C7' },
+  { pic: '🎟️', name: 'Voucher diskon 10%', score: '2/10', bg: '#F4EFE8' },
+  { pic: '🧥', name: 'Sweater Natal', score: '0/10', bg: '#FFE7C7' },
+];
+const RT_VG = RT_ITEMS.length * RT_SEG, RT_END = RT_VG + 8 * RT_BEAT;
+BUILD.rating = async () => {
+  const D = RT_END + 3.0;
+  const link = document.createElement('link'); link.rel = 'stylesheet';
+  link.href = 'https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=block'; document.head.append(link);
+  await new Promise((r) => { link.onload = r; link.onerror = r; });
+  await document.fonts.load('200px "Noto Color Emoji"', RT_ITEMS.map((i) => i.pic).join('')).catch(() => {});
+  // the gift being rated: a picture on a plain light panel, punching in on the cut
+  const panel = el('div', 'rt-panel');
+  const pic = el('div', 'rt-pic', panel);
+  const pics = RT_ITEMS.map((it) => { const p = el('img', '', pic); if (it.img) p.src = it.img; else p.remove(); return p; });
+  const emoji = el('span', 'rt-emoji', pic);
+  // the header and the bar on the split line
+  const head = el('div', 'rt-head'); head.innerHTML = '<b>Rating kado <em>Natal</em></b><span>versi jujur</span>';
+  const bar = el('div', 'rt-bar'); const bname = el('span', 'rt-name', bar); const bscore = el('span', 'rt-score', bar);
+  const note = el('div', 'rt-note'); note.innerHTML = 'Tiap lampu = <em>suara 1 temen</em>';
+  // the real tree, lit bulb by bulb with each friend's name
+  const names = ['Dinda', 'Bayu', 'Tasya', 'Kevin', 'Sekar', 'Jo', 'Lia', 'Nico', 'Putri', 'Raka', 'Oma', 'Ucok'];
+  const colors = ['gold', 'pink', 'mint', 'coral', 'blue', 'lilac', 'white', 'gold', 'coral', 'mint', 'pink', 'blue'];
+  const shapes = ['round', 'star', 'heart', 'drop', 'round', 'star', 'drop', 'heart', 'round', 'star', 'heart', 'drop'];
+  const G = await Gift({ occasion: 'christmas', recipient: 'Rina', cake: { family: 'tree', shape: 'classic', name: 'Rina', topper: 'star' } }, 12,
+    { names, items: shapes.map((type, i) => ({ type, color: colors[i] })) }, { top: 34, scale: 1 });
+  const order = [0, 3, 1, 5, 2, 7, 4, 9, 6, 11, 8, 10];
+  order.forEach((i, k) => lightUp(G, i, RT_VG + 0.08 + k * 0.11, names[i], { chime: k }));
+  const STAR = RT_VG + 4 * RT_BEAT;
+  at(STAR, () => G.sc.finaleStart?.());
+  sfx(STAR, 'star'); flashAt(STAR, 0.8, 0.8); leakAt(STAR - 0.1, 1.6, 0.6);
+  Snow(STAR + 0.1, 60);
+  RT_ITEMS.forEach((_, i) => sfx(i * RT_SEG + 0.22, 'pop'));
+  sfx(RT_VG + 0.22, 'pop');
+  EndCard({ t0: RT_END + 0.05, eyebrow: 'Natal · 25 Desember', line: 'Kado yang bisa\n*didengar.*', y: 560 });
+  let shown = -1;
+  every((t) => {
+    const i = Math.floor(t / RT_SEG), u = t - i * RT_SEG;
+    const vg = t >= RT_VG, end = t >= RT_END;
+    BG.dark = 0; BG.glow = vg ? 0.9 + 0.5 * Math.exp(-Math.max(0, t - STAR) * 1.4) * (t > STAR ? 1 : 0) : 0.6;
+    BG.glowY = end ? 0.3 : 0.16;
+    // the gifts
+    panel.style.visibility = vg ? 'hidden' : 'visible';
+    if (!vg) {
+      const it = RT_ITEMS[i];
+      if (shown !== i) { shown = i; panel.style.background = it.bg; emoji.textContent = it.pic; pics.forEach((p, k) => { p.style.display = k === i ? 'block' : 'none'; }); emoji.style.display = it.img ? 'none' : 'block'; }
+      const punch = 1 + 0.22 * (1 - E.out(clamp(u / 0.2)));
+      pic.style.transform = `translate(-50%, -50%) scale(${(punch * (1 + 0.05 * u / RT_SEG)).toFixed(4)}) rotate(${(Math.sin(i * 2.1) * 4 + u * (i % 2 ? 1.5 : -1.5)).toFixed(2)}deg)`;
+    }
+    // the bar: the name, then the score pops in
+    bar.style.visibility = end ? 'hidden' : 'visible';
+    const nm = vg ? 'Voice Gift' : RT_ITEMS[i]?.name || '';
+    if (bname.textContent !== nm) bname.textContent = nm;
+    const sc = vg ? '100/10' : RT_ITEMS[i]?.score || '';
+    if (bscore.textContent !== sc) bscore.textContent = sc;
+    const su = vg ? t - RT_VG : u, sp = clamp((su - 0.18) / 0.28);
+    bscore.style.opacity = (sp > 0 ? 1 : 0).toString();
+    bscore.style.transform = `rotate(${vg ? -4 : -2}deg) scale(${(0.4 + 0.6 * E.back(sp) + (vg ? 0.08 * Math.sin(t * 9) * clamp(su - 0.5) : 0)).toFixed(3)})`;
+    bar.classList.toggle('best', vg);
+    head.style.visibility = vg ? 'hidden' : 'visible';
+    const nu = t - RT_VG;
+    note.style.visibility = vg && !end ? 'visible' : 'hidden';
+    note.style.opacity = E.out(clamp((nu - 0.9) / 0.4)).toFixed(3);
+    // the tree: cut in on the beat, breathes, then moves up for the end card
+    G.o = vg ? 1 : 0; G.blur = 0;
+    const pe = E.inOut(prog(t, RT_END, 0.9));
+    G.s = 1.0 + 0.04 * E.out(prog(t, RT_VG, 3)) - 0.28 * pe + 0.04 * Math.exp(-Math.max(0, t - STAR) * 3) * (t > STAR ? 1 : 0);
+    G.y = 6 * Math.sin(t * 1.2) + 10 * pe; G.place();
+  });
+  return D;
+};
+
 const DURATION = await BUILD[VID]();
+if (VID === 'cover') CUES.length = 0; // a still: no sound
 await Promise.all([...new Set(CUES.filter((c) => c.kind === 'voice').map((c) => c.key))].map(loadEnv));
 await document.fonts.ready;
 await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));

@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 const OUT = fileURLToPath(new URL('./shots/', import.meta.url));
 mkdirSync(OUT, { recursive: true });
 const LIVE = process.env.LIVE || 'https://voicegift.site';
+const SITE = process.env.SITE || 'myvoicegift.com'; // the address the invite sheet shows in the video
 const BASE = process.env.BASE || 'http://localhost:3000';
 const meta = {};
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
@@ -83,7 +84,11 @@ await p.waitForSelector('#twist:not([hidden])', { timeout: 10000 }).catch(() => 
 await wait(p, 3500);
 await p.evaluate(() => document.querySelector('#sendBtn').scrollIntoView({ block: 'end' }));
 await wait(p, 600);
-await shot(p, 'twist', { add: '#sendBtn' });
+await shot(p, 'twist', { add: '#sendBtn', helium: '#moodRow button:nth-child(4)' });
+// the funny cut taps Helium before adding (PICK_MOODS: normal, sad, videoke, helium, dangdut)
+await p.locator('#moodRow button').nth(3).click().catch((e) => console.log('no Helium button', e.message));
+await wait(p, 1600);
+await shot(p, 'twist-helium', { add: '#sendBtn' });
 await p.click('#sendBtn');
 await p.waitForSelector('[data-screen="main"]:not([hidden]) #stats .stat', { timeout: 20000 });
 await wait(p, 4000);
@@ -93,7 +98,7 @@ await p.click('#inviteAct');
 await p.waitForSelector('.bottom-sheet #invitePanel:not([hidden])');
 await wait(p, 1200);
 // the real address the live site shows, not the laptop's
-await p.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) w.currentNode.nodeValue = w.currentNode.nodeValue.replace(/localhost:3000/g, 'myvoicegift.com'); document.querySelectorAll('input').forEach((i) => { i.value = i.value.replace(/https?:\/\/localhost:3000/g, 'myvoicegift.com'); }); });
+await p.evaluate((site) => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) w.currentNode.nodeValue = w.currentNode.nodeValue.replace(/(https?:\/\/)?localhost:3000/g, site); document.querySelectorAll('input').forEach((i) => { i.value = i.value.replace(/https?:\/\/localhost:3000/g, site); }); }, SITE);
 await shot(p, 'invite', { wa: '.bottom-sheet .whatsapp' });
 meta.friendUrl = await p.evaluate(() => document.querySelector('.bottom-sheet input, .bottom-sheet .linkbox')?.value || document.querySelector('.bottom-sheet .linkbox, .bottom-sheet [class*="link"]')?.textContent || '');
 writeFileSync(OUT + 'meta.json', JSON.stringify(meta, null, 1));

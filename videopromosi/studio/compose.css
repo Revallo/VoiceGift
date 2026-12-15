@@ -184,3 +184,42 @@ canvas.town { position: absolute; inset: 0; width: 540px; height: 960px; z-index
 .fbub.spot { left: 50%; z-index: 26; transform-origin: 50% 50%; font-size: 18px; }
 .fbub.spot .sticker { display: block; font-size: 46px; line-height: 1.15; margin-top: 2px; }
 .fbub.spot small { display: block; margin-top: 4px; font: 400 10px/1.2 var(--k-sans); color: #9b938b; }
+/* ---- sticker captions (the funny cuts): one box per line, the punchline in orange ---- */
+.pop { position: absolute; left: 0; right: 0; z-index: 32; display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.pop span { display: inline-block; padding: 0.28em 0.56em 0.32em; border-radius: 10px; background: #F4EFE8; color: #0B0A09; font: 800 1em/1.12 'Archivo', sans-serif; font-stretch: 100%; white-space: nowrap; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); will-change: transform, opacity; }
+.pop span.hot { background: #FF5A1F; }
+
+/* ---- the funny cut's end: the address, big ---- */
+.end-small, .end-big, .end-sub { position: absolute; left: 0; right: 0; z-index: 36; text-align: center; opacity: 0; font-family: 'Archivo', sans-serif; color: #F4EFE8; }
+.end-small { top: 452px; font-weight: 700; font-size: 23px; line-height: 1; }
+.end-big { top: 492px; font-weight: 900; font-size: 54px; line-height: 1; font-stretch: 100%; letter-spacing: -0.01em; }
+.end-big em { font-style: normal; color: #FF5A1F; }
+.end-sub { top: 578px; font-weight: 800; font-size: 24px; line-height: 1; letter-spacing: 0.08em; text-transform: uppercase; color: #F4EFE8; }
+
+/* ---- the cover of the funny cut ---- */
+.cover-sub, .cover-steps, .cover-url { position: absolute; left: 0; right: 0; z-index: 36; text-align: center; font-family: 'Archivo', sans-serif; color: #F4EFE8; }
+.cover-sub { top: 662px; font-weight: 800; font-size: 25px; line-height: 1.15; padding: 0 40px; }
+.cover-sub em { font-style: normal; color: #FF5A1F; }
+.cover-steps { top: 718px; display: flex; justify-content: center; gap: 8px; }
+.cover-steps span { padding: 7px 11px; border-radius: 10px; border: 1px solid #3A342E; background: #161412; font-weight: 700; font-size: 14px; line-height: 1; }
+.cover-url { top: 768px; font-weight: 900; font-size: 30px; line-height: 1; letter-spacing: -0.01em; }
+.cover-url em { font-style: normal; color: #FF5A1F; }
+
+/* ---- "Rating kado Natal": the split-screen meme rating (top half here, memes below the bar in rating.sh) ---- */
+.rt-panel { position: absolute; left: 0; top: 0; width: 540px; height: 467px; z-index: 14; overflow: hidden; }
+.rt-pic { position: absolute; left: 50%; top: 58%; will-change: transform; }
+.rt-pic img { display: block; width: 540px; height: 467px; object-fit: cover; }
+.rt-emoji { display: block; font: 210px/1 'Noto Color Emoji', sans-serif; filter: drop-shadow(0 18px 22px rgba(60, 30, 10, 0.28)); }
+.rt-head { position: absolute; z-index: 39; top: 92px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 10px 16px 11px; border-radius: 10px; background: #0B0A09; color: #F4EFE8; white-space: nowrap; }
+.rt-head b { font: 900 22px/1 var(--k-wide); font-stretch: 125%; text-transform: uppercase; letter-spacing: 0.01em; }
+.rt-head b em { font-style: normal; color: #FF5A1F; }
+.rt-head span { font: 600 11px/1 var(--k-sans); color: #A39C93; letter-spacing: 0.04em; }
+.rt-bar { position: absolute; z-index: 38; left: 0; top: 467px; width: 540px; height: 60px; background: #0B0A09; display: flex; align-items: center;
+  justify-content: space-between; padding: 0 16px 0 20px; gap: 12px; }
+.rt-name { font: 900 19px/1 var(--k-wide); font-stretch: 112%; text-transform: uppercase; color: #F4EFE8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rt-score { flex: none; padding: 7px 11px 8px; border-radius: 10px; background: #F4EFE8; color: #0B0A09; font: 900 24px/1 var(--k-wide); font-stretch: 112%; will-change: transform; }
+.rt-bar.best .rt-name { color: #FFB020; }
+.rt-bar.best .rt-score { background: #FF5A1F; }
+.rt-note { position: absolute; z-index: 39; top: 426px; left: 0; right: 0; text-align: center; font: 600 15px/1 var(--k-sans); color: #F4EFE8; }
+.rt-note em { font-style: normal; color: #FFB020; }

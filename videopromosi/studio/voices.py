@@ -6,6 +6,7 @@ import edge_tts
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'voices')
 F, M = 'id-ID-GadisNeural', 'id-ID-ArdiNeural'
+A = 'en-US-AvaMultilingualNeural'  # smoother, conversational; reads Indonesian (tried for the funny cut on 11 Dec 2026; Gadis was kept)
 
 LINES = {
     # 2026-12-11: livelier (asked by Revallo): faster, a little higher, exclamation marks for a brighter read
@@ -18,6 +19,15 @@ LINES = {
     'tut-n5': (F, '+18%', '+8Hz', 'Tulisannya muncul sendiri. Tinggal cek!'),
     'tut-n6': (F, '+18%', '+8Hz', 'Tiga! Kirim link ke grup. Teman-temanmu rekam diam-diam!'),
     'tut-n7': (F, '+14%', '+8Hz', 'Yuk, bikin kadomu sekarang! Link di bio!'),
+    # The funny cut of the tutorial ("lucu", 11 Dec 2026): the same three steps, said the way a friend would
+    'luc-n1': (F, '+20%', '+2Hz', 'Kado buat dia, kaos kaki lagi?'),
+    'luc-n2': (F, '+18%', '+2Hz', 'Tahun ini, kasih yang bisa dia denger.'),
+    'luc-n3': (F, '+20%', '+2Hz', 'Satu. Login, sekali tap.'),
+    'luc-n4': (F, '+20%', '+2Hz', 'Ketik namanya. Jangan typo nama gebetan.'),
+    'luc-n5': (F, '+18%', '+2Hz', 'Dua. Rekam suaramu.'),
+    'luc-n6': (F, '+20%', '+2Hz', 'Suara cempreng? Ada efeknya.'),
+    'luc-n7': (F, '+20%', '+2Hz', 'Tiga. Lempar link ke grup. Yang biasanya cuma read doang, ikut rekam.'),
+    'luc-n8': (F, '+12%', '+2Hz', 'Cari sekarang di website, mai vois gift, dot kom.'),
     # Christmas: two friends' voices on the tree
     'natal-dinda': (F, '+14%', '+10Hz', 'Selamat Natal, Kak Rina! Makasih udah jadi kakak terbaik!'),
     'natal-bayu': (M, '+14%', '+5Hz', 'Merry Christmas, Rin! Semoga tahun depan makin bahagia!'),

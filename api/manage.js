@@ -219,7 +219,7 @@ export default route({
       openKey: gift.openKey,
       messages,
       mine: Boolean(user && all.some((m) => !m.demo && m.finalText && m.userId === user.id)),
-      status: { sentAt: gift.sentAt || null, openedAt: gift.openedAt || null, thankedAt: gift.thanks?.at || null,
+      status: { unsaved: Boolean(gift.unsaved), sentAt: gift.sentAt || null, openedAt: gift.openedAt || null, thankedAt: gift.thanks?.at || null,
         sentTo: gift.sentTo?.pending ? { pending: true, email: typed(gift.sentTo.email) } : gift.sentTo || null },
       invited: await invitedPeople(gift, all, user),
       invitedPending: (gift.invitedPending || []).map(typed) // the Gmails typed here, waiting for a first login
@@ -244,6 +244,8 @@ export default route({
       return send(res, 200, await sendTo(gift, await requireUser(req), b.to, siteOrigin(req)));
     } else if (b.action === 'remind') {
       return send(res, 200, await remind(gift, await requireUser(req), b.to));
+    } else if (b.action === 'keep') { // "Save" on /new and "Gift ready": the gift is listed under Your gifts from now on
+      if (gift.unsaved) { delete gift.unsaved; await saveGift(gift); }
     } else if (b.action === 'mark-sent') {
       if (!gift.sentAt) { gift.sentAt = new Date().toISOString(); await saveGift(gift); }
     } else if (b.action === 'delete') {

@@ -48,9 +48,13 @@ export default route({
   async POST(req, res) {
     // Only with an account: we know who made it, and the account page lists it on any phone.
     const { id: userId } = await requireUser(req, 'Please log in to create a gift.');
-    const input = readGift(await jsonBody(req));
+    const raw = await jsonBody(req);
+    const input = readGift(raw);
     await countGift(userId);
     const gift = await createGift({ ...input, ownerId: userId });
+    // Not saved yet (2026-12-11, asked by Revallo): a gift made on /new is not listed under Your gifts until its maker
+    // saves it (POST /api/manage `keep`), opens its page, or it has a voice.
+    if (raw.unsaved === true) { gift.unsaved = true; await saveGift(gift); }
     await addGift(userId, gift.slug);
     send(res, 201, { slug: gift.slug, manageKey: gift.manageKey, openKey: gift.openKey });
   },

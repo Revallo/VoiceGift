@@ -61,10 +61,11 @@ function render(d) {
         h('div', { class: 'muted' }, `${when(x.at)} · ${x.kind} · ${x.error ? x.error : `${x.words} words`}${x.note ? ` · ${x.note}` : ''}`)))))
     : h('p', { class: 'small muted' }, 'No recordings yet.')));
 
+  if (d.transcripts?.length) parts.push(transcriptEditor(d.transcripts));
   const s = d.stats;
   parts.push(box('Captions (training data)', h('div', { class: 'grid' },
     stat('voices', s.voices), stat('captions checked', s.captioned), stat('fixed by the speaker', s.edited),
-    stat('recognised by TWM', s.twm), stat('correction saved on TWM', s.synced), stat('not saved yet', s.failed + s.waiting), stat('words shown live', s.live))));
+    stat('recognised by TWM', s.twm), stat('correction saved on TWM', s.synced), stat('not saved yet', s.failed + s.waiting), stat('words shown live', s.live), stat('team overrides', s.overrides || 0))));
 
   // Live words while recording (2026-12-04): how the latest streams went, and a test from this browser
   parts.push(box('Live words while recording',
@@ -178,3 +179,85 @@ form.addEventListener('submit', (e) => {
 });
 
 if (store.get()) load(); else form.hidden = false;
+
+function transcriptEditor(records) {
+  const picker = h('select', { class: 'input', 'aria-label': 'Recording' }, records.map((r, index) =>
+    h('option', { value: String(index) }, `#${r.taskId} · ${r.kind} · ${when(r.at)}${r.override ? ' · team override' : ''}`)));
+  const text = h('textarea', { class: 'input', rows: 5, maxlength: 2000, disabled: true,
+    'aria-label': 'TWM transcript', placeholder: 'Load a transcript to edit it.', style: { height: 'auto' } });
+  const feedback = h('div', { class: 'small', role: 'status' });
+  const metadata = h('div', { class: 'small muted' });
+  const download = h('div', {});
+  const labels = {
+    read: 'Load published', editor: 'Load draft', status: 'Check version', dia: 'Get DIA link',
+    draft: 'Save draft', publish: 'Publish correction', discard: 'Delete draft', reset: 'Restore original'
+  };
+  const warnings = {
+    publish: 'Replace the published TWM correction with this text?',
+    discard: 'Delete the saved TWM draft? The published version will stay.',
+    reset: 'Delete the published TWM correction and restore the original recognition? This cannot be undone.'
+  };
+  let current = 0, dirty = false;
+  const buttons = Object.entries(labels).map(([op, label]) =>
+    h('button', { class: 'btn sm' + (op === 'draft' ? '' : ' ghost'), type: 'button', onclick: () => run(op) }, label));
+  function busy(value) {
+    picker.disabled = value;
+    text.readOnly = value;
+    buttons.forEach((button, i) => {
+      button.disabled = value || (i === 4 || i === 5) && (text.disabled || !text.value.trim());
+    });
+  }
+  function clear() {
+    text.value = '';
+    text.disabled = true;
+    dirty = false;
+    metadata.textContent = feedback.textContent = '';
+    download.replaceChildren();
+  }
+  picker.onchange = () => {
+    if (dirty && !confirm('Discard unsaved text?')) { picker.value = String(current); return; }
+    current = Number(picker.value);
+    clear();
+    busy(false);
+  };
+  text.oninput = () => { dirty = true; feedback.textContent = 'Unsaved changes'; busy(false); };
+  async function run(operation) {
+    const record = records[current];
+    if (dirty && ['read', 'editor', 'discard', 'reset'].includes(operation) && !confirm('Discard unsaved text?')) return;
+    if (warnings[operation] && !confirm(`Task #${record.taskId} · ${warnings[operation]}`)) return;
+    busy(true);
+    feedback.textContent = 'Contacting TWM…';
+    try {
+      const result = await call('POST', {
+        action: 'subtitle', ...record, operation, confirm: Boolean(warnings[operation]),
+        text: ['draft', 'publish'].includes(operation) ? text.value : undefined
+      });
+      if (operation === 'read' || operation === 'editor') {
+        text.value = result.text;
+        text.disabled = dirty = false;
+        feedback.textContent = operation === 'read' ? 'Published transcript loaded.' : 'Draft loaded, or published text if no draft exists.';
+      } else if (operation === 'status') {
+        metadata.textContent = `Version · ${result.subtitleStatus || 'unknown'} · Last edit · ${result.lastEditTime || 'unavailable'}`;
+        feedback.textContent = '';
+      } else if (operation === 'dia') {
+        download.replaceChildren(h('a', { href: result.url, rel: 'noopener noreferrer', target: '_blank' }, 'Open published DIA transcript ↗'));
+        feedback.textContent = '';
+      } else {
+        dirty = false;
+        metadata.textContent = '';
+        download.replaceChildren();
+        if (operation === 'discard' || operation === 'reset') clear();
+        feedback.textContent = {
+          draft: 'Draft saved on TWM.', discard: 'Draft deleted.',
+          publish: 'Published on TWM. Refresh to update counts.', reset: 'Original restored on TWM. Refresh to update counts.'
+        }[operation];
+      }
+    } catch (error) { feedback.textContent = error.message; }
+    finally { busy(false); }
+  }
+  busy(false);
+  return box('TWM transcripts', h('div', { class: 'stack', style: { gap: '12px' } },
+    h('div', { class: 'small muted' }, 'For training only. These changes leave the caption on the gift untouched.'),
+    picker, metadata, h('div', { class: 'grid' }, buttons.slice(0, 4)), download, text,
+    h('div', { class: 'grid' }, buttons.slice(4)), feedback));
+}

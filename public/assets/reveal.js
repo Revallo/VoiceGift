@@ -5,7 +5,7 @@ import { createScene, applyTheme } from './themes.js';
 import { requireLogin } from './auth.js';
 import { playTune } from './music.js';
 import { ITEM_COLORS, DISH_TYPES, ENVELOPE_TYPES, KRATHONG_TYPES } from './item-options.js';
-import { startRecording, micSupported, micErrorHelp, micNeedsReload, MAX_RECORDING_SEC, clock } from './recorder.js';
+import { startRecording, micSupported, micErrorHelp, micNeedsReload, micState, MAX_RECORDING_SEC, clock } from './recorder.js';
 import { MOODS, moodOf, playVoice, moodShow } from './voicefx.js';
 import { liveAsr } from './live-asr.js';
 import { langField, currentLang } from './lang-pick.js';
@@ -988,7 +988,7 @@ function openThanks(thankBtn) {
       lv.p?.then((l) => { if (!l && st.rec === mine) hintStart(); }); // no live words: the browser's own recognition gives the ASR a hint
     } catch (e) {
       // Safari asks again only after a reload (recorder.js micNeedsReload); the thank-you so far is kept (saveDraft)
-      return fail(new Error(micErrorHelp(e, micNeedsReload() ? 'Then reload this page and record again.' : 'Then tap the mic again.')));
+      return fail(new Error(micErrorHelp(e, micNeedsReload() ? 'Then reload this page and record again.' : 'Then tap the mic again.', await micState())));
     } finally {
       st.starting = false;
     }

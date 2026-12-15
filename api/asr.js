@@ -6,9 +6,9 @@
 // POST /api/asr { action: "live-ticket" } → { url }: a TWM stream for the page's "Test live words" (2026-12-04)
 // POST /api/asr { action: "timing" } → { timing }: how long one round trip to storage, to TWM's health and for a stream
 //                                                ticket takes from here, measured now (2026-12-08; the page's "Measure")
-import { route, send, jsonBody, requireAdmin, HttpError } from '../lib/http.js';
+import { route, cleanText, send, jsonBody, requireAdmin, HttpError } from '../lib/http.js';
 import { asrProvider, syncCorrection } from '../lib/asr.js';
-import { twmConfigured, twmBase, twmHealth, twmRecentTasks, twmLiveUrl } from '../lib/twm-asr.js';
+import { twmConfigured, twmBase, twmHealth, twmRecentTasks, twmLiveUrl, twmSubtitle, twmSaveCorrection } from '../lib/twm-asr.js';
 import { listAllGiftSlugs, loadMessages, loadThanksVoices, findMessage, findThanksVoice, updateMessage, isSlug } from '../lib/gifts.js';
 import { putJSON, getJSON } from '../lib/store.js';
 
@@ -48,7 +48,7 @@ export default route({
     ]);
 
     // our side: every real (non-demo) caption, and whether its correction reached TWM
-    const stats = { voices: 0, captioned: 0, edited: 0, twm: 0, synced: 0, failed: 0, waiting: 0, live: 0 };
+    const stats = { voices: 0, captioned: 0, edited: 0, twm: 0, synced: 0, overrides: 0, failed: 0, waiting: 0, live: 0 };
     const liveNotes = []; // how the live words went on the latest recordings
     const recent = []; // every real recording, newest first: which ASR read it, its TWM task, live or not (2026-12-04)
     const failed = [];
@@ -59,7 +59,7 @@ export default route({
         if (m.demo) continue;
         stats.voices++;
         if (m.asrLive) stats.live++;
-        recent.push({ at: m.createdAt, kind: m.kind || 'message', provider: m.asrProvider || '', taskId: m.asrTaskId || null, live: Boolean(m.asrLive),
+        recent.push({ override: Boolean(m.asrSync?.override), slug, id: m.id, captioned: Boolean(m.finalText), at: m.createdAt, kind: m.kind || 'message', provider: m.asrProvider || '', taskId: m.asrTaskId || null, live: Boolean(m.asrLive),
           words: (m.asrText || '').split(/\s+/).filter(Boolean).length, error: m.asrText ? '' : String(m.asrError || '').slice(0, 160), note: String(m.asrLiveNote || '').slice(0, 160) });
         if (m.asrLiveNote) liveNotes.push({ at: m.createdAt, live: Boolean(m.asrLive), note: m.asrLiveNote });
         if (!m.asrText && m.asrError) empty.push({ slug, id: m.id, kind: m.kind || 'message', at: m.createdAt, provider: m.asrProvider, error: m.asrError });
@@ -69,6 +69,7 @@ export default route({
         if (m.asrProvider !== 'twm' || !m.asrTaskId) continue;
         stats.twm++;
         if (m.asrSync?.ok) stats.synced++;
+        else if (m.asrSync?.override) stats.overrides++;
         else if (m.asrSync) {
           stats.failed++;
           if (failed.length < 50) failed.push({ slug, id: m.id, kind: m.kind || 'message', taskId: m.asrTaskId, at: m.asrSync.at, error: m.asrSync.error || '' });
@@ -76,36 +77,87 @@ export default route({
       }
     }
 
+    recent.sort((a, b) => String(b.at).localeCompare(String(a.at)));
     send(res, 200, {
+      transcripts: twm ? recent.filter(x => x.captioned && x.provider === 'twm' && x.taskId)
+        .map(({slug,id,kind,taskId,at,override}) => ({slug,id,kind,taskId,at,override})) : [],
       provider: asrProvider,
       twm: twm ? { host: new URL(twmBase()).host, model: process.env.TWM_ASR_MODEL || '', health, tasks } : null,
       region: region(),
       stats,
       failed,
-      recent: recent.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 10),
+      recent: recent.slice(0, 10),
       liveNotes: liveNotes.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 10),
       empty: empty.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 10)
     });
   },
 
   async POST(req, res) {
-    requireAdmin(req, 'The ASR page');
+    requireAdmin(req, 'The ASR page', { editor: true });
     const body = await jsonBody(req);
     if (body.action === 'live-ticket') {
       if (!twmConfigured()) throw new HttpError(400, 'TWM is not set up (TWM_ASR_USER + TWM_ASR_PASSWORD).');
       return send(res, 200, { url: await twmLiveUrl('vg-admin-livetest') });
     }
     if (body.action === 'timing') return send(res, 200, { timing: await timing(twmConfigured()) });
-    if (body.action !== 'retry') throw new HttpError(400, 'Unknown action');
+    if (!['retry', 'subtitle'].includes(body.action)) throw new HttpError(400, 'Unknown action');
     if (!isSlug(body.slug)) throw new HttpError(404, 'Gift not found');
     const id = String(body.id || '');
     const thanks = body.kind === 'thanks';
     const found = thanks ? await findThanksVoice(body.slug, id) : await findMessage(body.slug, id);
     const item = thanks ? found.voice : found.msg;
     if (!item.finalText) throw new HttpError(400, 'This voice has no caption yet.');
+    if (body.action === 'subtitle') {
+      if (!req.headers['x-admin-key']) throw new HttpError(403, 'Admin header required.');
+      return send(res, 200, await editSubtitle(body, item, found.path));
+    }
     item.asrSync = await syncCorrection({ ...item, asrSync: null }, item.finalText);
     if (thanks) await putJSON(found.path, item, { overwrite: true });
     else await updateMessage(found.path, item);
     send(res, 200, { asrSync: item.asrSync });
   }
 });
+
+// Only use the task attached to a saved Voice Gift recording. Admin edits affect
+// the ASR training transcript, never the speaker's caption or playback timing.
+async function editSubtitle(body, item, path) {
+  const { operation } = body;
+  if (!twmConfigured() || item.demo || item.asrProvider !== 'twm' || !/^\d{1,20}$/.test(String(item.asrTaskId)))
+    throw new HttpError(400, 'No TWM transcript for this recording.');
+  const task = String(item.asrTaskId);
+  if (String(body.taskId) !== task) throw new HttpError(409, 'Task changed. Refresh the page.');
+  if (!['read', 'editor', 'status', 'dia', 'draft', 'publish', 'discard', 'reset'].includes(operation))
+    throw new HttpError(400, 'Unknown subtitle operation.');
+  if (['publish', 'discard', 'reset'].includes(operation) && body.confirm !== true)
+    throw new HttpError(400, 'Confirmation required.');
+  const text = typeof body.text === 'string' ? cleanText(body.text, 2001) : '';
+  if (['draft', 'publish'].includes(operation) && (!text || text.length > 2000))
+    throw new HttpError(400, 'Enter 1–2,000 characters.');
+  try {
+    if (operation === 'publish' && text === item.finalText) {
+      item.asrSync = await syncCorrection({ ...item, asrSync: null }, text);
+      if (!item.asrSync?.ok) throw new Error('Save failed');
+    } else if (operation === 'draft' || operation === 'publish') {
+      await twmSaveCorrection(task, text, {
+        type: operation === 'draft' ? 'cached' : 'edited',
+        startSec: item.speechStartSec, endSec: item.speechEndSec ?? item.durationSec
+      });
+    } else {
+      const result = await twmSubtitle(task, operation);
+      if (operation !== 'reset') return result;
+    }
+  } catch {
+    throw new HttpError(502, 'TWM could not confirm this request. Check the current version before retrying.');
+  }
+  if (operation === 'draft') return { ok: true };
+  // Re-read after network I/O so a concurrent caption change isn't overwritten.
+  const latest = await getJSON(path);
+  if (!latest || latest.finalText !== item.finalText || latest.asrTaskId !== item.asrTaskId)
+    throw new HttpError(409, 'TWM updated, but the recording changed. Refresh before continuing.');
+  latest.asrSync = operation === 'publish' && text === item.finalText ? item.asrSync : {
+    ok: false, at: new Date().toISOString(), override: true,
+    error: operation === 'reset' ? 'Team restored original on TWM' : 'Team edited transcript on TWM'
+  };
+  await putJSON(path, latest, { overwrite: true });
+  return { ok: true };
+}

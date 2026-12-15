@@ -44,6 +44,10 @@
       "destination": "/account.html"
     },
     {
+      "source": "/admin/analytics",
+      "destination": "/analytics.html"
+    },
+    {
       "source": "/admin/asr",
       "destination": "/asr.html"
     },

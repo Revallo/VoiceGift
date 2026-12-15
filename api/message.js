@@ -126,6 +126,7 @@ export default route({
     const text = cleanText(body.text, 2000);
     if (!text) throw new HttpError(400, 'The caption is empty.');
     const first = !msg.finalText; // the voice joins the gift now (later saves only fix the words)
+    if (!msg.finalText) msg.firstSavedAt = new Date().toISOString();
     msg.finalText = text;
     msg.edited = text !== (msg.asrText || '').trim();
     msg.corrections = computeCorrections(msg.asrText, text, msg.asrTypos);

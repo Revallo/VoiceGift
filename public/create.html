@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="/assets/gifts.css">
 <link rel="stylesheet" href="/assets/look.css">
 <script src="/assets/vt.js"></script>
+<script defer src="/assets/visit.js"></script>
 <script>
 // A visitor not known to be logged in sees nothing of the page until the server has answered: a guest goes to the login
 // without first seeing a Make a gift they can't use (create.js checks again).
@@ -46,7 +47,8 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
     <header class="top-bar">
       <a class="icon-btn" id="whoBack" href="/" aria-label="Back" data-icon="back"></a>
       <span class="top-pill" id="whoPill">New gift</span>
-      <span class="icon-btn ghost" aria-hidden="true"></span>
+      <!-- not saved unless they tap this (2026-12-11): a draft in this browser, or the created gift kept -->
+      <button type="button" class="save-state" id="saveState" hidden></button>
     </header>
 
     <!-- The steps in two groups (2026-12-03): on a phone they read 1, 2, 3 down the page; from 900 px the gift (2) sits
@@ -82,9 +84,6 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
       <p class="small err" id="whoError" hidden></p>
       <p class="small err" id="createError" hidden></p>
       <button class="btn" type="submit" id="createBtn"><span>Create gift</span></button>
-      <!-- not ready to collect voices yet (2026-12-10, drafts.js): kept in this browser, listed under Your gifts -->
-      <button class="btn ghost" type="button" id="draftBtn" hidden>Save draft</button>
-      <p class="small muted center draft-note" id="draftNote" hidden></p>
     </form>
     </div>
     </div>

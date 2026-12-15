@@ -174,13 +174,23 @@ export function pageBefore() {
 }
 document.addEventListener('click', (e) => {
   const a = e.target.closest?.('.top-bar a.icon-btn[data-icon="back"]');
-  if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  if (!a || a.dataset.own || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   const prev = pageBefore();
   if (prev && prev.pathname !== location.pathname && !/^\/(login|signup)$/.test(prev.pathname)) {
     e.preventDefault();
     history.back();
   }
 });
+
+// "Not saved yet" + a save button at the right of the bar (2026-12-11, asked by Revallo; /new and "Gift ready").
+// `el` is the bar's button; paintSave(el, saved) says where it stands. Saved: a tick, and the button rests.
+export function paintSave(el, saved) {
+  if (!el) return;
+  el.classList.toggle('saved', saved);
+  el.disabled = saved;
+  el.setAttribute('aria-label', saved ? 'Saved' : 'Not saved yet. Save');
+  el.replaceChildren(h('span', {}, saved ? 'Saved' : 'Not saved yet'), h('i', { html: saved ? icon.check(14, 3) : icon.save(18) }));
+}
 
 export function openSheet({ title = '', subtitle = '', content = null, onClose = null } = {}) {
   if (activeSheet) { // a sheet over a sheet: the first one is closed properly, so what it borrowed goes back

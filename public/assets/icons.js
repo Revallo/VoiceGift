@@ -28,6 +28,7 @@ export const icon = {
   arrow: (s = 18) => ic(s, '<path d="M5 12h13M12.5 6l6 6-6 6"/>', '', 2.4),
   chevronRight: (s = 16) => ic(s, '<path d="m9.5 6 6 6-6 6"/>', '', 2.4),
   chevrons: (s = 16) => ic(s, '<path d="m5 17 5-5-5-5M12 17l5-5-5-5"/>', '', 2.4),
+  save: (s = 18) => ic(s, '<path d="M5 4h10.5L19 7.5V20H5zM8.5 4v5h6V4M8.5 20v-6h7v6"/>', '', 2.2),
   plus: (s = 20) => ic(s, '<path d="M12 5.5v13M5.5 12h13"/>', '', 2.6),
   check: (s = 10, sw = 4) => `<svg class="ico" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`,
   menu: (s = 20) => ic(s, '<path d="M5 9h14M5 15h9"/>', '', 2.4),

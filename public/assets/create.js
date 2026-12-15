@@ -1,4 +1,4 @@
-import { $, $$, h, api, icon, showScreen, addStars, toast, openSheet, closeSheet } from './common.js';
+import { $, $$, h, api, icon, showScreen, addStars, toast, openSheet, closeSheet, paintSave } from './common.js';
 import { NAME_FONTS, DEFAULT_FONT, BACKDROPS } from './stage.js';
 import { TUNES, playTune } from './music.js';
 import { OCCASIONS, GIFT_INFO, GIFT_KEYS, TEMPLATES, theme as themeOf, normalize, createScene, applyTheme as applyThemeOf } from './themes.js';
@@ -664,10 +664,16 @@ async function saveGift() {
       await api('/api/gifts', { method: 'PATCH', json: { ...body, slug: state.created.slug, key: state.created.manageKey } });
     } else {
       preload(); // the next two pages, fetched while the gift is saved (flow.js)
-      state.created = await api('/api/gifts', { method: 'POST', json: body }); // listed on the account page
+      // made from a saved draft: saved. Otherwise it is not listed until they save it or it has a voice (api/gifts.js)
+      state.created = await api('/api/gifts', { method: 'POST', json: { ...body, unsaved: !draftId } });
+      try { if (!draftId) sessionStorage.setItem(`vg-unsaved:${state.created.slug}`, '1'); } catch { /* private mode */ }
     }
     // editing: back to the gift's page. New: the friends' page as "Gift ready" (showReady), then the gift's page.
     leaving = true; // a second tap now would save again and send them to another page (2026-12-05)
+    if (editing && fromReady) { // back from "Gift ready" (2026-12-11): the changed gift, then "Gift ready" again
+      try { sessionStorage.setItem(`vg-new:${state.created.slug}`, JSON.stringify({ recipient: body.recipient, organizer: body.organizer, occasion: body.occasion, customTitle: body.customTitle, cake: body.cake })); } catch { /* read from the server */ }
+      return location.replace(`/g/${state.created.slug}`);
+    }
     if (editing) return location.replace(`/m/${state.created.slug}?k=${state.created.manageKey}`);
     return showReady(body);
   } catch (e) {
@@ -759,6 +765,8 @@ setOccasion(state.occasion);
 // /new?edit=slug&k=key: "Edit design" on the gift's page
 const editSlug = params.get('edit');
 const editKey = params.get('k');
+// came back from "Gift ready" (record.js): the whole Make a gift screen, not only Customize, and Save returns there
+const fromReady = params.get('from') === 'ready';
 
 // A reload (or the phone loading the tab again) keeps what was chosen so far: the draft is noted for the tab when the page
 // goes, and put back here. Not for an edit, not once the gift is made, and a template link (?gift= / ?occasion=) wins.
@@ -768,9 +776,7 @@ const snapshot = () => ({ occasion: state.occasion, customTitle, family: state.f
   cake: { ...decor($('#cakeName').value), stickers: scene.stickers.get() } });
 window.addEventListener('pagehide', () => {
   if (editSlug || state.created || flow.on || !scene) return;
-  keepDraft();
-  // "Save draft" put it away: the next Make a gift in this tab starts a new one
-  try { if (parked) sessionStorage.removeItem(DRAFT); else sessionStorage.setItem(DRAFT, JSON.stringify({ ...snapshot(), draftId })); } catch { /* private mode */ }
+  try { sessionStorage.setItem(DRAFT, JSON.stringify({ ...snapshot(), draftId })); } catch { /* private mode */ }
 });
 
 // Drafts (2026-12-10, drafts.js): the same choices, kept in this browser for 30 days, so "Create gift" is not the only
@@ -778,47 +784,51 @@ window.addEventListener('pagehide', () => {
 // and by "Save draft", which goes home; home's "Your gifts" lists them and opens one as /new?draft=<id>.
 let draftId = params.get('draft') || '';
 let owner = ''; // the account's username: a draft belongs to one account
-let lastKept = ''; // the choices as last saved (or as they were before the first tap)
-let fullTold = false;
-let parked = false;
+let savedSnap = null; // the choices as last saved (null: not looked at yet)
 const draftsOn = () => !editSlug && !state.created && !flow.on && Boolean(scene) && Boolean(owner);
-function draftNote() {
-  const note = $('#draftNote');
-  note.hidden = !draftId || !draftsOn();
-  note.textContent = `Draft saved on this device. Kept for ${DRAFT_DAYS} days.`;
-}
-function keepDraft(force = false) {
-  if (!draftsOn() || !lastKept) return false;
-  const snap = snapshot(), now = JSON.stringify(snap);
-  if (now === lastKept && !(force && !draftId)) return Boolean(draftId);
-  lastKept = now;
-  const id = draftId || newDraftId();
+// Nothing saves by itself (2026-12-11, asked by Revallo: no "Save draft" button, no autosave). The bar's right end says
+// "Not saved yet" with a save button: a tap keeps the choices as a draft in this browser (Your gifts lists it), and
+// it reads "Saved" until something changes. Leaving without it keeps nothing. In the editor opened by Back from
+// "Gift ready" the same button keeps the created gift (POST /api/manage `keep`).
+const saveEl = $('#saveState');
+const isSaved = () => Boolean(draftId) && savedSnap === JSON.stringify(snapshot());
+function saveNow() {
+  if (!draftsOn()) return;
+  const snap = snapshot(), id = draftId || newDraftId();
   const r = saveDraft(id, owner, snap);
-  if (r !== 'ok') {
-    if (r === 'full' && (force || !fullTold)) { fullTold = true; toast(`You have ${DRAFT_MAX} drafts. Finish or delete one to keep this.`); }
-    return false;
-  }
+  if (r !== 'ok') return toast(r === 'full' ? `You have ${DRAFT_MAX} drafts. Finish or delete one to keep this.` : 'Could not save on this device.');
   if (!draftId) {
     draftId = id;
     if (location.pathname === '/new') history.replaceState(history.state, '', `/new?draft=${id}`); // a reload opens this draft
   }
-  draftNote();
-  return true;
+  savedSnap = JSON.stringify(snap);
+  paintSave(saveEl, true);
+  toast(`Saved as a draft on this device for ${DRAFT_DAYS} days.`);
 }
-// nothing is a draft until they did something: the choices are noted at the first tap or key, saved once they differ
-for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => { if (!lastKept && scene) lastKept = JSON.stringify(snapshot()); }, { capture: true });
-setInterval(() => keepDraft(), 2500);
-document.addEventListener('visibilitychange', () => { if (document.hidden) keepDraft(); });
+let shown = null;
+setInterval(() => {
+  if (editSlug || !draftsOn()) return;
+  if (draftId && savedSnap === null) savedSnap = JSON.stringify(snapshot()); // a draft opened from home is as it was saved
+  const now = isSaved();
+  saveEl.hidden = false;
+  if (now !== shown) { shown = now; paintSave(saveEl, now); }
+}, 400);
+saveEl.addEventListener('click', async () => {
+  if (!editSlug) return saveNow();
+  await api('/api/manage', { method: 'POST', json: { slug: editSlug, key: editKey, action: 'keep' } }).catch(() => {});
+  try { sessionStorage.removeItem(`vg-unsaved:${editSlug}`); } catch { /* private mode */ }
+  paintSave(saveEl, true);
+});
 me().then((u) => {
   owner = u?.username || '';
   if (draftId && getDraft(draftId) && !getDraft(draftId, owner)) draftId = ''; // another account's draft: this one keeps its own
-  $('#draftBtn').hidden = !draftsOn();
-  draftNote();
 });
-$('#draftBtn').addEventListener('click', () => {
-  if (!lastKept) lastKept = 'new'; // straight to Save draft: keep it as it is
-  if (keepDraft(true)) { parked = true; location.assign('/#gifts'); }
-});
+if (editSlug && fromReady) { // the gift made a moment ago: saved or not, as "Gift ready" left it
+  let unsaved = false;
+  try { unsaved = sessionStorage.getItem(`vg-unsaved:${editSlug}`) === '1'; } catch { /* private mode */ }
+  saveEl.hidden = false;
+  paintSave(saveEl, !unsaved);
+}
 
 if (!editSlug && !params.get('gift') && !params.get('occasion')) try {
   // a draft from home's list (its owner is checked when it is saved again; only this browser's own drafts are here),
@@ -848,7 +858,9 @@ if (!editSlug && !params.get('gift') && !params.get('occasion')) try {
 if (editSlug && editKey) {
   api(`/api/manage?slug=${encodeURIComponent(editSlug)}&key=${encodeURIComponent(editKey)}`).then(({ gift, messages }) => {
     state.created = { slug: gift.slug, manageKey: editKey };
-    $('#whoBack').href = `/m/${gift.slug}?k=${editKey}`;
+    // from "Gift ready": the second Back goes home (the gift is there, under Draft), never round to "Gift ready" again
+    $('#whoBack').href = fromReady ? '/#gifts' : `/m/${gift.slug}?k=${editKey}`;
+    if (fromReady) $('#whoBack').dataset.own = '1'; // its own link, not history.back() (common.js)
     // the gift as it is now (older gifts: their kind read as gift + style); friends' voices lock the gift
     const n = normalize(gift.occasion, gift.cake?.shape, gift.cake?.family);
     Object.assign(state, { family: n.family, shape: n.shape, giftPicked: true, locked: (messages || []).some((m) => !m.demo) });
@@ -872,6 +884,6 @@ if (editSlug && editKey) {
     $('#createBtn span').textContent = 'Save changes';
     $('#whoPill').textContent = 'Edit gift';
     renderCarousel();
-    go('decorate');
+    if (!fromReady) go('decorate');
   }).catch(() => {});
 }

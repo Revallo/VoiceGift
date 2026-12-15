@@ -39,6 +39,12 @@ async function load() {
     return showScreen('error');
   }
   const { gift, openKey, messages, status = {} } = data;
+  // reaching the gift's page saves it (2026-12-11): from here friends are invited, so it must be under Your gifts
+  if (status.unsaved) {
+    status.unsaved = false;
+    api('/api/manage', { method: 'POST', json: { slug, key, action: 'keep' } }).catch(() => {});
+    try { sessionStorage.removeItem(`vg-unsaved:${slug}`); } catch { /* private mode */ }
+  }
   current = { gift, openKey };
   const t = applyTheme(gift.occasion, gift.cake?.shape, gift.cake?.family, gift.customTitle);
   const name = t.callName(gift.recipient);
@@ -50,13 +56,12 @@ async function load() {
   $('#occasionPill').textContent = typed ? gift.customTitle : t.label;
   $('#occasionPill').style.textTransform = typed ? 'none' : ''; // what the organizer typed keeps its case
 
-  // where the gift stands: collecting → sent → opened → thanked
-  const steps = [['Collecting', true], ['Sent', Boolean(status.sentAt)], ['Opened', Boolean(status.openedAt)], ['Thanked', Boolean(status.thankedAt)]];
-  const at = steps.findIndex(([, done], i) => i > 0 && !done);
-  const now = at === -1 ? steps.length - 1 : at - 1; // the last step reached
-  $('#steps').replaceChildren(...steps.map(([label], i) => h('li', { class: i < now ? 'done' : i === now ? 'now' : '' },
-    h('i', { html: i < now ? icon.check(10, 3.4) : '' }), h('span', {}, label))));
-  $('#boardEyebrow').textContent = ['Collecting voices', `Sent to ${name}`, `${name} opened it`, `${name} said thank you`][now];
+  // where the gift stands (2026-12-11: no four-step line). One line over the title: Draft until it is sent, then the
+  // latest news (sent, opened, thanked).
+  $('#steps').hidden = true;
+  $('#boardEyebrow').textContent = status.thankedAt ? `${name} thanked everyone`
+    : status.openedAt ? `${name} opened it · ${fmtAgo(status.openedAt)}`
+    : status.sentAt ? `Sent · waiting for ${name} to open` : 'Draft';
   $('#editDesignLink').href = `/new?edit=${encodeURIComponent(slug)}&k=${encodeURIComponent(key)}`;
 
   // the gift: one item per voice so far. One scene for as long as the page lives (2026-12-05): a refresh, a deleted
@@ -83,6 +88,7 @@ async function load() {
   const n = sentMsgs.length;
   const total = sentMsgs.reduce((s, m) => s + (Number(m.durationSec) || 0), 0);
   const stat = (value, label) => h('div', { class: 'stat' }, h('b', { class: 't-num' }, value), h('span', {}, label));
+  $('#stats').hidden = !n; // nothing to count yet
   $('#stats').replaceChildren(stat(String(n), n === 1 ? 'Voice' : 'Voices'), stat(clock(total), 'Total length'));
 
   // who recorded (names only: what they said is for the recipient), newest first
@@ -109,6 +115,8 @@ async function load() {
   const primary = n ? $('#sendAct') : $('#inviteAct');
   for (const b of [$('#inviteAct'), $('#sendAct')]) b.classList.toggle('ghost', b !== primary);
   voiceAct.hidden = Boolean(data.mine || status.openedAt);
+  // no voices, nothing to send: Send shows from the first voice
+  $('#sendAct').hidden = !n;
   acts.replaceChildren(primary, primary.id === 'sendAct' ? $('#inviteAct') : $('#sendAct'), ...(voiceAct.hidden ? [] : [voiceAct]));
   // the main button says who it goes to; as a side button a single word is enough
   $('#sendActLabel').textContent = primary.id !== 'sendAct' ? 'Send' : status.sentAt ? `Send ${name} again` : `Send to ${name}`;

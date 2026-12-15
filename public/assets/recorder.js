@@ -120,6 +120,23 @@ export function micNeedsReload() {
   return ios || (/Safari\//.test(ua) && !/Chrome|Chromium|Edg\/|OPR\/|Firefox|Android/.test(ua));
 }
 
+// What the browser says of this site's microphone: 'granted', 'denied', 'prompt', or '' when it can't tell.
+// 'granted' while the microphone was still refused means the site is allowed but the device blocks the browser itself
+// (2026-12-10, found by Revallo on a Mac: Safari set to Allow for the site, the mic still off).
+export async function micState() {
+  try { return (await navigator.permissions.query({ name: 'microphone' })).state || ''; } catch { return ''; }
+}
+
+// The device, not the site: the browser app has no microphone (macOS Privacy & Security, the iPhone's Settings).
+function deviceSteps() {
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const app = /Edg\//.test(ua) ? 'Microsoft Edge' : /Firefox/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Google Chrome' : 'Safari';
+  if (ios) return `This site is allowed, but your phone blocks the microphone for ${app}. Open the Settings app, find ${app} and switch Microphone on (also check Screen Time, Content & Privacy). Then reload this page.`;
+  if (/Macintosh/.test(ua)) return `This site is allowed, but this Mac blocks the microphone for ${app}. Open System Settings, Privacy & Security, Microphone, and switch ${app} on. Then quit ${app}, open it again and come back to this link.`;
+  return `This site is allowed, but the device blocks the microphone for ${app}. Allow it in the device’s privacy settings, then reload this page.`;
+}
+
 // Where to switch the microphone back on, said for the browser in hand.
 function allowSteps() {
   const ua = navigator.userAgent;
@@ -132,10 +149,12 @@ function allowSteps() {
 
 // Explains why the mic didn't start, including in-app browsers that block it.
 // `then`: what to do after allowing it (the friends' page has a Try again button that reloads when it must)
-export function micErrorHelp(err, then = 'Then tap Try again.') {
+// `state`: micState() when known; 'granted' points at the device's settings instead of the site's.
+export function micErrorHelp(err, then = 'Then tap Try again.', state = '') {
   const ua = navigator.userAgent;
   const inApp = /FBAN|FBAV|Instagram|Line\/|WhatsApp|MicroMessenger|; wv\)/i.test(ua);
   if (inApp) return 'This browser blocks the microphone. Open the link in Chrome or Safari.';
+  if (micDenied(err) && state === 'granted') return deviceSteps();
   if (micDenied(err)) return `The microphone is off for this site. ${allowSteps()} ${then}`;
   if (err && err.name === 'NotFoundError') return 'No microphone was found on this device.';
   if (!window.isSecureContext) return 'The microphone only works on a secure (https) link.';

@@ -1,6 +1,6 @@
-import { $, $$, h, api, icon, showScreen, slugFromPath, copyText, toast, initials, colorFor, pageBefore } from './common.js';
+import { $, $$, h, api, icon, showScreen, slugFromPath, copyText, toast, initials, colorFor, pageBefore, paintSave } from './common.js';
 import { applyTheme, itemCap } from './themes.js';
-import { startRecording, micSupported, micErrorHelp, micDenied, micNeedsReload, MAX_RECORDING_SEC, clock } from './recorder.js';
+import { startRecording, micSupported, micErrorHelp, micDenied, micNeedsReload, micState, MAX_RECORDING_SEC, clock } from './recorder.js';
 import { requireLogin } from './auth.js';
 import { moodsFor, playVoice, moodShow } from './voicefx.js';
 import { CANDLES, FLAMES, FLAME_SHAPES, miniCandle, styleCandle } from './cake.js';
@@ -238,7 +238,29 @@ async function load() {
     // The arrow goes home (2026-12-10, asked by Revallo: it went to the gift's page, whose arrow came back here, round
     // in a loop). Skip goes on to the gift's page, which takes this page's place (leave()); the organizer's voice can
     // still be added from there ("Add your voice").
-    $$('.top-bar a.icon-btn').forEach((a) => { a.href = '/#gifts'; a.setAttribute('aria-label', 'Back to your gifts'); });
+    // 2026-12-11 (asked by Revallo): a gift just created is still a draft, so the arrow goes back to making it
+    // (/new?edit=…&from=ready: the choices as they are, still changeable; Save changes comes back here).
+    const backKey = new URLSearchParams(organizerBack.split('?')[1] || '').get('k');
+    const editUrl = backKey ? `/new?edit=${encodeURIComponent(slug)}&k=${encodeURIComponent(backKey)}&from=ready` : '/#gifts';
+    $$('.top-bar a.icon-btn').forEach((a) => { a.href = editUrl; if (backKey) a.dataset.own = '1'; /* always its own link, never history.back() (common.js) */ a.setAttribute('aria-label', backKey ? 'Back to change the gift' : 'Back to your gifts'); });
+    // Not saved yet (2026-12-11, asked by Revallo): the gift is under Your gifts only once they save it here, open
+    // its page (Skip) or put a voice on it.
+    let unsaved = false;
+    try { unsaved = sessionStorage.getItem(`vg-unsaved:${slug}`) === '1'; } catch { /* private mode */ }
+    const saveEl = $('#saveState');
+    if (saveEl && backKey) {
+      saveEl.hidden = false;
+      if ($('#barSpare')) $('#barSpare').hidden = true;
+      paintSave(saveEl, !unsaved);
+      saveEl.addEventListener('click', async () => {
+        await api('/api/manage', { method: 'POST', json: { slug, key: backKey, action: 'keep' } }).catch(() => {});
+        try { sessionStorage.removeItem(`vg-unsaved:${slug}`); } catch { /* private mode */ }
+        paintSave(saveEl, true);
+        toast('Saved. It is under Your gifts.');
+      });
+    }
+    // the editor takes this page's place in the history, so the phone's Back from there goes on home too
+    if (backKey) $$('.top-bar a.icon-btn').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); location.replace(editUrl); }));
     $('#skipLink').addEventListener('click', (e) => { e.preventDefault(); leave($('#skipLink').getAttribute('href')); });
   }
   // a reload or a later visit: say their voice is there already (asked in the background, the page does not wait)
@@ -250,6 +272,7 @@ async function load() {
     const back = JSON.parse(sessionStorage.getItem(`vg-mic-retry:${slug}`) || 'null');
     sessionStorage.removeItem(`vg-mic-retry:${slug}`);
     if (back) {
+      micReloaded = true;
       if (back.name) $('#name').value = back.name;
       if (back.consent) { $('#consent').checked = true; syncConsent(); }
       toast('Tap the mic to record');
@@ -453,10 +476,22 @@ function stopLive() {
   $('#liveWords').hidden = true;
 }
 
-let micRefused = false; // the last try was refused: on Safari only a reload can ask again
+let micRefused = false; // the last try was refused by the site's setting: on Safari only a reload can ask again
+let micReloaded = false; // this page was loaded again for the mic (vg-mic-retry)
 function showMicHelp(e) {
   micRefused = micDenied(e);
   $('#micHelp').textContent = micErrorHelp(e);
+  if (micRefused && micReloaded) {
+    // refused again right after that reload: not this page's memory but a setting, most likely the device's (macOS
+    // Privacy & Security, the phone's Settings). No more reloads; the device's steps.
+    micRefused = false;
+    $('#micHelp').textContent = `${micErrorHelp(e, '', 'granted')} If the site itself is not set to Allow yet, set that first.`;
+  } else if (micRefused) micState().then((st) => {
+    // the browser says the site is allowed, yet the mic was refused: the device blocks the browser; a reload can't help
+    if (st !== 'granted') return;
+    micRefused = false;
+    $('#micHelp').textContent = micErrorHelp(e, '', st);
+  });
   $('#pageLink').textContent = location.href.replace(/^https?:\/\//, '');
   const b = $('#copyPage');
   b.innerHTML = icon.copy(14);

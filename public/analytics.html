@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Activity · Voice Gift</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#11100f;color:#fff8ed;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1080px;margin:auto;padding:36px 5%}
+header,nav,form{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;padding-bottom:20px;border-bottom:1px solid #39342e}
+strong{font-size:19px;letter-spacing:-.6px}
+img{vertical-align:middle;margin-right:8px}
+button,input{font:inherit;padding:10px 16px;border-radius:24px;border:1px solid #574f46;color:inherit;background:transparent;max-width:100%}
+button{cursor:pointer;font-weight:600}
+button:first-of-type{background:#ffbd77;color:#231608;border-color:transparent}
+button:hover{filter:brightness(1.15)}
+button:disabled{opacity:.6}
+h1{font-size:clamp(34px,5vw,54px);letter-spacing:-.055em;margin:28px 0 0}
+p,small,th{color:#c1b8ad;font-weight:400}
+p{margin:4px 0 20px}
+h2{font-size:21px;margin:32px 0 12px;letter-spacing:-.5px}
+#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+article,.panel{background:#1d1b19;border:1px solid #39342e;border-radius:18px;padding:18px}
+article:first-child{background:#432d20;border-color:#6b482e}
+b{display:block;font-size:38px;letter-spacing:-1px;color:#ffbd77}
+.panel{overflow:auto;padding:0}
+table{border-collapse:collapse;width:100%;white-space:nowrap}
+th,td{text-align:right;padding:11px 15px}
+td{border-top:1px solid #39342e}
+tr>*:first-child{text-align:left;position:sticky;left:0;background:#1d1b19}
+tbody tr:first-child td{color:#ffc68a}
+#status{color:#ffad96;margin:12px 0}
+small{display:block;margin-top:6px;font-size:13px}
+[hidden]{display:none}
+@media(max-width:680px){#cards{grid-template-columns:repeat(2,1fr);gap:8px}article{padding:12px}main{padding:20px 4%}button{padding:8px 12px}td,th{padding:10px}body{font-size:14px}}
+</style>
+<script defer src="/assets/analytics.js"></script>
+</head>
+<body>
+<main>
+<header><strong><img src="/favicon.svg" alt="" width="30">Voice Gift</strong>
+<nav hidden><button id="refresh">Refresh</button><button id="lock">Lock</button></nav></header>
+<h1>Daily activity</h1>
+<p id="date">Private dashboard · Taipei time</p>
+<form><input type="password" aria-label="Admin key" placeholder="Admin key" required autocomplete="off"><button>View report</button></form>
+<div id="status" role="status"></div>
+<section hidden>
+<div id="cards"></div>
+<h2>Daily breakdown</h2>
+<div class="panel" tabindex="0"><table id="daily"></table></div>
+<small>Accounts and gifts use their creation date. Voices and thank-you replies count separately after caption confirmation. Older recordings use the upload date. Deleted items, drafts and demo voices are excluded.</small>
+<h2>Where visitors came from</h2>
+<div class="panel"><table id="channels"></table></div>
+<small id="since"></small>
+<small>Each browser counts once per Taipei day, under its first source. Repeat visits on different days count again. Sources use campaign tags or the referring site. Direct includes unknown sources. Page views count loads, including refreshes.</small>
+</section>
+</main>
+</body>
+</html>

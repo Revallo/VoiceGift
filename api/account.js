@@ -50,6 +50,7 @@ async function giftsAndStatsOf(user) {
     if (g.ownerId !== user.id) return null;
     const msgs = await loadMessages(slug, g).catch(() => []);
     const sent = msgs.filter((m) => m.finalText);
+    if (g.unsaved && !sent.length) return null; // made, never saved and no voice on it: not listed (api/gifts.js)
     const real = sent.filter((m) => !m.demo);
     const edited = real.filter((m) => m.edited);
     for (const m of real) {
@@ -72,7 +73,11 @@ async function giftsAndStatsOf(user) {
       customTitle: g.customTitle || '',
       sent: Boolean(g.sentAt),
       opened: Boolean(g.openedAt),
-      thanked: Boolean(g.thanks)
+      thanked: Boolean(g.thanks),
+      // when each happened, for the row's one line of news on home ("Opened 2 h ago")
+      sentAt: g.sentAt || null,
+      openedAt: g.openedAt || null,
+      thankedAt: g.thanks?.at || null
     };
   }));
   const sorted = gifts.filter(Boolean).sort((a, b) => b.createdAt.localeCompare(a.createdAt));

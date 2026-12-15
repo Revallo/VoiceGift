@@ -109,6 +109,7 @@ export default route({
     const { voice, path } = await ownVoice(req, body);
     const text = cleanText(body.text, 2000);
     if (!text) throw new HttpError(400, 'The caption is empty.');
+    if (!voice.finalText) voice.firstSavedAt = new Date().toISOString();
     voice.finalText = text;
     voice.edited = text !== (voice.asrText || '').trim();
     voice.corrections = computeCorrections(voice.asrText, text, voice.asrTypos);

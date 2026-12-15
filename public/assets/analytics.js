@@ -18,7 +18,16 @@ function table(selector, labels, rows) {
   }
 }
 
-function render({ days, totals, channels, since }) {
+// What of the totals is test data (scripts/seed.mjs), so nobody reads it as people.
+function testNote(test = {}) {
+  const names = { accounts: 'accounts', gifts: 'gifts', voices: 'voices', replies: 'replies', visitors: 'visitors' };
+  const parts = Object.entries(names).filter(([k]) => test[k]).map(([k, label]) => number(test[k]) + ' ' + label);
+  $('#test').hidden = !parts.length;
+  $('#test').textContent = parts.length ? 'Includes test data: ' + parts.join(' · ') + '. Remove it with scripts/seed.mjs --clean.' : '';
+}
+
+function render({ days, totals, channels, since, test }) {
+  testNote(test);
   const today = days[0];
   const time = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Taipei' });
   $('#date').textContent = 'Today · ' + today.date + ' · Updated ' + time + ' Taipei';

@@ -11,7 +11,7 @@ export default route({
       // friends' messages + the recipient's thank-you voices (kind "thanks"), both corrected by the speaker
       const thanks = await loadThanksVoices(slug).catch(() => []);
       for (const m of [...await loadMessages(slug), ...thanks]) {
-        if (!m.finalText || m.demo) continue; // demo voices are TTS, not training data
+        if (!m.finalText || m.demo || m.test) continue; // demo and test voices (scripts/seed.mjs) are TTS, not training data
         lines.push(JSON.stringify({
           gift: slug,
           kind: m.kind || 'message',

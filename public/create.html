@@ -47,7 +47,7 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
     <header class="top-bar">
       <a class="icon-btn" id="whoBack" href="/" aria-label="Back" data-icon="back"></a>
       <span class="top-pill" id="whoPill">New gift</span>
-      <!-- not saved unless they tap this (2026-12-11): a draft in this browser, or the created gift kept -->
+      <!-- where the gift stands (2026-12-16): Saving… / Saved / Not saved; it is kept by itself from the first change -->
       <button type="button" class="save-state" id="saveState" hidden></button>
     </header>
 
@@ -83,7 +83,7 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
       <label class="pill-field"><span>From</span><input class="input" id="organizer" maxlength="40" autocomplete="name" placeholder="e.g. Sari" required></label>
       <p class="small err" id="whoError" hidden></p>
       <p class="small err" id="createError" hidden></p>
-      <button class="btn" type="submit" id="createBtn"><span>Create gift</span></button>
+      <button class="btn" type="submit" id="createBtn"><span>Continue</span></button>
     </form>
     </div>
     </div>
@@ -94,7 +94,7 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
     <header class="top-bar wide-right">
       <button type="button" class="icon-btn" data-back aria-label="Back" data-icon="back"></button>
       <b class="top-title">Customize</b>
-      <button type="button" class="btn sm save-btn" id="saveDecorBtn">Save</button>
+      <button type="button" class="btn sm save-btn" id="saveDecorBtn">Done</button>
     </header>
 
     <div class="stage-showcase decor-kinds">

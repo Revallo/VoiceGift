@@ -1339,17 +1339,18 @@ BUILD.cover = async () => {
 // ================================================================ start
 // ---- "Rating kado Natal" (16 Dec 2026): the split-screen meme rating. The studio draws the top half (the gifts being
 // rated, the bar with the name and score, then the real Christmas tree) and the end card; rating.sh puts the reaction
-// memes in the bottom half (below the bar) and lays the bar over them again. Cuts on the beat: 138.5 BPM, 4 beats a gift.
-const RT_BEAT = 60 / 138.5, RT_SEG = 4 * RT_BEAT;
-const RT_ITEMS = [
-  { pic: '🧦', name: 'Kaos kaki (lagi)', score: '1/10', bg: '#F4EFE8' },
-  { pic: '☕', name: 'Mug kantor', score: '4/10', bg: '#FFE7C7' },
-  { pic: '🍪', name: 'Hampers kue', score: '8/10', bg: '#F4EFE8' },
-  { pic: '🕯️', name: 'Lilin aromaterapi', score: '5/10', bg: '#FFE7C7' },
-  { pic: '🎟️', name: 'Voucher diskon 10%', score: '2/10', bg: '#F4EFE8' },
-  { pic: '☂️', name: 'Payung', score: '0/10', bg: '#FFE7C7' },
+// memes, with their own sound, under the bar. Each gift lasts as long as its meme (f = frames at 30 fps; rating.sh cuts
+// the same lengths). Homelander comes once, last, for Voice Gift: the perfect one.
+const RT_ITEMS = [   // photos: CC0 from Openverse (rawpixel, stocksnap), sources in rating/SOURCES.md
+  { pic: '🧦', img: 'rating/kaos-kaki.jpg', name: 'Kaos kaki (lagi)', score: '1/10', bg: '#F4EFE8', f: 49 },
+  { pic: '💌', img: 'rating/kartu.jpg', name: 'Kartu ucapan doang', score: '2/10', bg: '#F4EFE8', f: 117 },
+  { pic: '🕯️', img: 'rating/lilin.jpg', name: 'Lilin aromaterapi', score: '5/10', bg: '#FFE7C7', f: 47 },
+  { pic: '☂️', img: 'rating/payung.jpg', name: 'Payung', score: '0/10', bg: '#FFE7C7', f: 110 },
+  { pic: '☕', img: 'rating/mug.jpg', name: 'Mug kantor', score: '4/10', bg: '#FFE7C7', f: 47 },
+  { pic: '🍪', img: 'rating/kue.jpg', name: 'Hampers kue', score: '8/10', bg: '#F4EFE8', f: 146 },
 ];
-const RT_VG = RT_ITEMS.length * RT_SEG, RT_END = RT_VG + 8 * RT_BEAT;
+const RT_START = []; let rtF = 0; for (const it of RT_ITEMS) { RT_START.push(rtF / 30); rtF += it.f; }
+const RT_VG = rtF / 30, RT_END = RT_VG + 190 / 30;   // Voice Gift: 190 frames of Homelander
 BUILD.rating = async () => {
   const D = RT_END + 3.0;
   const link = document.createElement('link'); link.rel = 'stylesheet';
@@ -1370,19 +1371,20 @@ BUILD.rating = async () => {
   const colors = ['gold', 'pink', 'mint', 'coral', 'blue', 'lilac', 'white', 'gold', 'coral', 'mint', 'pink', 'blue'];
   const shapes = ['round', 'star', 'heart', 'drop', 'round', 'star', 'drop', 'heart', 'round', 'star', 'heart', 'drop'];
   const G = await Gift({ occasion: 'christmas', recipient: 'Rina', cake: { family: 'tree', shape: 'classic', name: 'Rina', topper: 'star' } }, 12,
-    { names, items: shapes.map((type, i) => ({ type, color: colors[i] })) }, { top: 34, scale: 1 });
+    { names, items: shapes.map((type, i) => ({ type, color: colors[i] })) }, { top: 96, scale: 1.12 });
   const order = [0, 3, 1, 5, 2, 7, 4, 9, 6, 11, 8, 10];
   order.forEach((i, k) => lightUp(G, i, RT_VG + 0.08 + k * 0.11, names[i], { chime: k }));
-  const STAR = RT_VG + 4 * RT_BEAT;
+  const STAR = RT_VG + 2.2;
   at(STAR, () => G.sc.finaleStart?.());
   sfx(STAR, 'star'); flashAt(STAR, 0.8, 0.8); leakAt(STAR - 0.1, 1.6, 0.6);
   Snow(STAR + 0.1, 60);
-  RT_ITEMS.forEach((_, i) => sfx(i * RT_SEG + 0.22, 'pop'));
+  RT_START.forEach((t0) => sfx(t0 + 0.22, 'pop'));
   sfx(RT_VG + 0.22, 'pop');
   EndCard({ t0: RT_END + 0.05, eyebrow: 'Natal · 25 Desember', line: 'Kado yang bisa\n*didengar.*', y: 560 });
   let shown = -1;
   every((t) => {
-    const i = Math.floor(t / RT_SEG), u = t - i * RT_SEG;
+    let i = 0; while (i + 1 < RT_ITEMS.length && t >= RT_START[i + 1]) i++;
+    const u = t - RT_START[i], dur = RT_ITEMS[i].f / 30;
     const vg = t >= RT_VG, end = t >= RT_END;
     BG.dark = 0; BG.glow = vg ? 0.9 + 0.5 * Math.exp(-Math.max(0, t - STAR) * 1.4) * (t > STAR ? 1 : 0) : 0.6;
     BG.glowY = end ? 0.3 : 0.16;
@@ -1392,7 +1394,10 @@ BUILD.rating = async () => {
       const it = RT_ITEMS[i];
       if (shown !== i) { shown = i; panel.style.background = it.bg; emoji.textContent = it.pic; pics.forEach((p, k) => { p.style.display = k === i ? 'block' : 'none'; }); emoji.style.display = it.img ? 'none' : 'block'; }
       const punch = 1 + 0.22 * (1 - E.out(clamp(u / 0.2)));
-      pic.style.transform = `translate(-50%, -50%) scale(${(punch * (1 + 0.05 * u / RT_SEG)).toFixed(4)}) rotate(${(Math.sin(i * 2.1) * 4 + u * (i % 2 ? 1.5 : -1.5)).toFixed(2)}deg)`;
+      // a photo fills the panel (a little over-scaled so a slight tilt never shows its corners); an emoji floats a bit lower
+      const photo = !!it.img, tilt = (Math.sin(i * 2.1) * 4 + u * (i % 2 ? 1.5 : -1.5)) * (photo ? 0.3 : 1);
+      pic.style.top = photo ? '50%' : '58%';
+      pic.style.transform = `translate(-50%, -50%) scale(${(punch * (photo ? 1.1 : 1) * (1 + 0.05 * u / dur)).toFixed(4)}) rotate(${tilt.toFixed(2)}deg)`;
     }
     // the bar: the name, then the score pops in
     bar.style.visibility = end ? 'hidden' : 'visible';

@@ -50,7 +50,6 @@ async function giftsAndStatsOf(user) {
     if (g.ownerId !== user.id) return null;
     const msgs = await loadMessages(slug, g).catch(() => []);
     const sent = msgs.filter((m) => m.finalText);
-    if (g.unsaved && !sent.length) return null; // made, never saved and no voice on it: not listed (api/gifts.js)
     const real = sent.filter((m) => !m.demo);
     const edited = real.filter((m) => m.edited);
     for (const m of real) {
@@ -67,6 +66,8 @@ async function giftsAndStatsOf(user) {
       recipient: g.recipient,
       occasion: g.occasion,
       createdAt: g.createdAt,
+      updatedAt: g.updatedAt || g.createdAt,
+      making: Boolean(g.making), // still being made on /new (2026-12-16): its row opens /new again
       count: sent.length,
       editedCount: edited.length,
       cake: g.cake || null,

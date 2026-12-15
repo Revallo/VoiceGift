@@ -47,7 +47,7 @@ export default route({
       twm ? settle(twmRecentTasks(15)) : null
     ]);
 
-    // our side: every real (non-demo) caption, and whether its correction reached TWM
+    // our side: every real caption (not demo, not test data from scripts/seed.mjs), and whether its correction reached TWM
     const stats = { voices: 0, captioned: 0, edited: 0, twm: 0, synced: 0, overrides: 0, failed: 0, waiting: 0, live: 0 };
     const liveNotes = []; // how the live words went on the latest recordings
     const recent = []; // every real recording, newest first: which ASR read it, its TWM task, live or not (2026-12-04)
@@ -56,7 +56,7 @@ export default route({
     for (const slug of await listAllGiftSlugs()) {
       const thanks = await loadThanksVoices(slug).catch(() => []);
       for (const m of [...await loadMessages(slug), ...thanks]) {
-        if (m.demo) continue;
+        if (m.demo || m.test) continue;
         stats.voices++;
         if (m.asrLive) stats.live++;
         recent.push({ override: Boolean(m.asrSync?.override), slug, id: m.id, captioned: Boolean(m.finalText), at: m.createdAt, kind: m.kind || 'message', provider: m.asrProvider || '', taskId: m.asrTaskId || null, live: Boolean(m.asrLive),

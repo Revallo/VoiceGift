@@ -6,7 +6,7 @@ import { me, forgetMe, loginBox } from './auth.js';
 import { LOCALES, detectLocal, localKey } from './local.js';
 import { isTreat } from './bouquet.js';
 import { flow, lift, preload, swapTo } from './flow.js';
-import { DRAFT_DAYS, DRAFT_MAX, newDraftId, getDraft, saveDraft, removeDraft } from './drafts.js';
+import { getDraft, removeDraft } from './drafts.js';
 
 addStars($('#app'), 20, 40);
 $$('[data-logo]').forEach((el) => (el.innerHTML = icon.gift(14)));
@@ -71,6 +71,8 @@ window.addEventListener('popstate', (e) => {
   }
   // a /new loaded afresh by Forward (after a reload on "Gift ready"), then Back to the gift's address: load that page
   if (location.pathname !== '/new') return location.reload();
+  // the steps from before the gift was first saved still carry /new: a reload there must open the kept gift too
+  if (made && !location.search.includes(made.slug)) history.replaceState(history.state, '', draftUrl());
   stopPreview();
   const to = e.state?.screen || 'who';
   showScreen(to);
@@ -253,7 +255,8 @@ function openCustomize() {
 }
 $('#customizeBtn').addEventListener('click', openCustomize);
 $('#saveDecorBtn').addEventListener('click', () => {
-  if (state.created) { if (checkNames()) saveGift(); else history.back(); } // editing: save straight away
+  // editing from the gift's page: save straight away. Otherwise the gift saves by itself: "Done" goes back to the steps
+  if (state.created && !fromReady) { if (checkNames()) saveGift(); else history.back(); }
   else history.back();
 });
 
@@ -634,39 +637,57 @@ function wireStickers() {
 
 $('#cakeName').addEventListener('input', (e) => { state.nameTouched = true; scene.setName(e.target.value); });
 
-// Create the gift (then its page opens), or save the changes when editing from the gift's page.
+// What is kept: the names, the occasion and the whole look (POST / PATCH /api/gifts). An untouched name on the gift is
+// the occasion's own words for the recipient typed so far.
+function giftBody() {
+  const recipient = $('#recipient').value.trim();
+  const name = state.nameTouched ? $('#cakeName').value.trim() : t.decorate.name(recipient);
+  return {
+    recipient,
+    organizer: $('#organizer').value.trim(),
+    occasion: state.occasion,
+    customTitle: state.occasion === 'custom' ? customTitle.trim() : '',
+    verifyPin: state.verifyPin,
+    cake: { ...decor(name), dots: state.dots, stickers: scene.stickers.get() }
+  };
+}
+
+// The gift kept in the account while it is made (2026-12-16): null until the first change is saved (see the end of
+// this file). `continuing`: "Continue" was tapped, so nothing saves by itself any more. `saveRun`: a save on its way.
+let made = null;
+let continuing = false;
+let saveRun = null;
+
+// "Continue" (2026-12-16, was "Create gift"): the gift, kept since the first change, is made and its friends' page
+// opens as "Gift ready". Back from "Gift ready" (?from=ready): Continue goes there again. "Edit design" on the gift's
+// page: Save changes, then back to that page.
 let saving = false;
 async function saveGift() {
   if (saving) return;
   if (!state.created && !(await me())) return askAccount(); // a new gift needs an account
-  const editing = Boolean(state.created); // an existing gift (?edit=): Save changes
-  const btn = state.created ? $('#saveDecorBtn') : $('#createBtn');
+  const editing = Boolean(state.created); // an existing gift (?edit=): from its page, or back from "Gift ready"
+  const btn = $('[data-screen="decorate"]:not([hidden])') ? $('#saveDecorBtn') : $('#createBtn');
   const label = btn.querySelector('span') || btn;
   const was = label.textContent;
   const err = $('#createError');
   saving = true;
+  continuing = true;
   btn.disabled = true;
-  label.textContent = state.created ? 'Saving…' : 'Creating…';
+  label.textContent = 'Saving…';
   err.hidden = true;
   let leaving = false; // the gift is saved and the next page is loading: the button stays off until this page is gone
   try {
-    const recTrim = $('#recipient').value.trim();
-    if (!state.nameTouched) $('#cakeName').value = t.decorate.name(recTrim);
-    const body = {
-      recipient: recTrim,
-      organizer: $('#organizer').value.trim(),
-      occasion: state.occasion,
-      customTitle: state.occasion === 'custom' ? customTitle.trim() : '',
-      verifyPin: state.verifyPin,
-      cake: { ...decor($('#cakeName').value.trim()), dots: state.dots, stickers: scene.stickers.get() }
-    };
+    await saveRun; // a save on its way lands first: it may be the one that makes the gift
+    if (!state.nameTouched) $('#cakeName').value = t.decorate.name($('#recipient').value.trim());
+    const body = giftBody();
     if (state.created) {
       await api('/api/gifts', { method: 'PATCH', json: { ...body, slug: state.created.slug, key: state.created.manageKey } });
     } else {
       preload(); // the next two pages, fetched while the gift is saved (flow.js)
-      // made from a saved draft: saved. Otherwise it is not listed until they save it or it has a voice (api/gifts.js)
-      state.created = await api('/api/gifts', { method: 'POST', json: { ...body, unsaved: !draftId } });
-      try { if (!draftId) sessionStorage.setItem(`vg-unsaved:${state.created.slug}`, '1'); } catch { /* private mode */ }
+      if (made) { // kept since the first change: now it is made, and its link takes the name (api/gifts.js)
+        const r = await api('/api/gifts', { method: 'PATCH', json: { ...body, slug: made.slug, key: made.manageKey, done: true } });
+        state.created = { slug: r.slug || made.slug, manageKey: made.manageKey };
+      } else state.created = await api('/api/gifts', { method: 'POST', json: body }); // nothing was saved yet
     }
     // editing: back to the gift's page. New: the friends' page as "Gift ready" (showReady), then the gift's page.
     leaving = true; // a second tap now would save again and send them to another page (2026-12-05)
@@ -684,6 +705,7 @@ async function saveGift() {
   } finally {
     if (!leaving) {
       saving = false;
+      continuing = false;
       btn.disabled = false;
       label.textContent = was;
     }
@@ -697,7 +719,7 @@ async function saveGift() {
 // fails), so Back or a reload never makes a second gift.
 function showReady(body) {
   try { sessionStorage.removeItem(DRAFT); } catch { /* private mode */ }
-  if (draftId) removeDraft(draftId); // the draft became this gift
+  if (localDraft) removeDraft(localDraft); // a draft kept in this browser became this gift
   const { slug, manageKey } = state.created;
   const next = `/m/${slug}?k=${manageKey}`; // the gift's page (no sheet open, 2026-12-09): after the voice, or on Skip
   try {
@@ -762,81 +784,36 @@ function askAccount() {
 
 setOccasion(state.occasion);
 
-// /new?edit=slug&k=key: "Edit design" on the gift's page
+// /new?edit=slug&k=key: "Edit design" on the gift's page; with &from=ready: back from "Gift ready"
 const editSlug = params.get('edit');
 const editKey = params.get('k');
-// came back from "Gift ready" (record.js): the whole Make a gift screen, not only Customize, and Save returns there
+// came back from "Gift ready" (record.js): the whole Make a gift screen, not only Customize, and Continue returns there
 const fromReady = params.get('from') === 'ready';
+// /new?draft=<slug>&k=<key> (2026-12-16): a gift still being made, kept in the account (home's Draft row, a reload).
+// /new?draft=<id> alone: a draft kept in this browser before that (drafts.js); its first change moves it to the account.
+const draftParam = params.get('draft') || '';
+const makingSlug = !editSlug && editKey && draftParam.includes('-') ? draftParam : '';
+let localDraft = makingSlug ? '' : draftParam;
+const draftUrl = () => `/new?draft=${made.slug}&k=${made.manageKey}`;
 
-// A reload (or the phone loading the tab again) keeps what was chosen so far: the draft is noted for the tab when the page
-// goes, and put back here. Not for an edit, not once the gift is made, and a template link (?gift= / ?occasion=) wins.
+// A reload (or the phone loading the tab again) before anything was saved keeps what was chosen so far: noted for the
+// tab when the page goes, and put back here. Not for an edit, not once the gift is kept, and a template link
+// (?gift= / ?occasion=) wins.
 const DRAFT = 'vg-draft:new';
 const snapshot = () => ({ occasion: state.occasion, customTitle, family: state.family, shape: state.shape, giftPicked: state.giftPicked,
   nameTouched: state.nameTouched, recipient: $('#recipient').value, organizer: $('#organizer').value, age: state.age, local: state.local,
   cake: { ...decor($('#cakeName').value), stickers: scene.stickers.get() } });
 window.addEventListener('pagehide', () => {
-  if (editSlug || state.created || flow.on || !scene) return;
-  try { sessionStorage.setItem(DRAFT, JSON.stringify({ ...snapshot(), draftId })); } catch { /* private mode */ }
+  if (editSlug || makingSlug || made || state.created || flow.on || !scene) return;
+  try { sessionStorage.setItem(DRAFT, JSON.stringify({ ...snapshot(), draftId: localDraft })); } catch { /* private mode */ }
 });
 
-// Drafts (2026-12-10, drafts.js): the same choices, kept in this browser for 30 days, so "Create gift" is not the only
-// way on. Saved by itself a moment after something changed (never before the first tap or key), when the page goes,
-// and by "Save draft", which goes home; home's "Your gifts" lists them and opens one as /new?draft=<id>.
-let draftId = params.get('draft') || '';
-let owner = ''; // the account's username: a draft belongs to one account
-let savedSnap = null; // the choices as last saved (null: not looked at yet)
-const draftsOn = () => !editSlug && !state.created && !flow.on && Boolean(scene) && Boolean(owner);
-// Nothing saves by itself (2026-12-11, asked by Revallo: no "Save draft" button, no autosave). The bar's right end says
-// "Not saved yet" with a save button: a tap keeps the choices as a draft in this browser (Your gifts lists it), and
-// it reads "Saved" until something changes. Leaving without it keeps nothing. In the editor opened by Back from
-// "Gift ready" the same button keeps the created gift (POST /api/manage `keep`).
-const saveEl = $('#saveState');
-const isSaved = () => Boolean(draftId) && savedSnap === JSON.stringify(snapshot());
-function saveNow() {
-  if (!draftsOn()) return;
-  const snap = snapshot(), id = draftId || newDraftId();
-  const r = saveDraft(id, owner, snap);
-  if (r !== 'ok') return toast(r === 'full' ? `You have ${DRAFT_MAX} drafts. Finish or delete one to keep this.` : 'Could not save on this device.');
-  if (!draftId) {
-    draftId = id;
-    if (location.pathname === '/new') history.replaceState(history.state, '', `/new?draft=${id}`); // a reload opens this draft
-  }
-  savedSnap = JSON.stringify(snap);
-  paintSave(saveEl, true);
-  toast(`Saved as a draft on this device for ${DRAFT_DAYS} days.`);
-}
-let shown = null;
-setInterval(() => {
-  if (editSlug || !draftsOn()) return;
-  if (draftId && savedSnap === null) savedSnap = JSON.stringify(snapshot()); // a draft opened from home is as it was saved
-  const now = isSaved();
-  saveEl.hidden = false;
-  if (now !== shown) { shown = now; paintSave(saveEl, now); }
-}, 400);
-saveEl.addEventListener('click', async () => {
-  if (!editSlug) return saveNow();
-  await api('/api/manage', { method: 'POST', json: { slug: editSlug, key: editKey, action: 'keep' } }).catch(() => {});
-  try { sessionStorage.removeItem(`vg-unsaved:${editSlug}`); } catch { /* private mode */ }
-  paintSave(saveEl, true);
-});
-me().then((u) => {
-  owner = u?.username || '';
-  if (draftId && getDraft(draftId) && !getDraft(draftId, owner)) draftId = ''; // another account's draft: this one keeps its own
-});
-if (editSlug && fromReady) { // the gift made a moment ago: saved or not, as "Gift ready" left it
-  let unsaved = false;
-  try { unsaved = sessionStorage.getItem(`vg-unsaved:${editSlug}`) === '1'; } catch { /* private mode */ }
-  saveEl.hidden = false;
-  paintSave(saveEl, !unsaved);
-}
-
-if (!editSlug && !params.get('gift') && !params.get('occasion')) try {
-  // a draft from home's list (its owner is checked when it is saved again; only this browser's own drafts are here),
-  // else what this tab had before a reload
-  const kept = draftId ? getDraft(draftId) : null;
-  if (draftId && !kept) { draftId = ''; history.replaceState(history.state, '', '/new'); toast('That draft is gone.'); }
+if (!editSlug && !makingSlug && !params.get('gift') && !params.get('occasion')) try {
+  // a draft kept in this browser (home's list), else what this tab had before a reload
+  const kept = localDraft ? getDraft(localDraft) : null;
+  if (localDraft && !kept) { localDraft = ''; history.replaceState(history.state, '', '/new'); toast('That draft is gone.'); }
   const d = kept ? kept.data : JSON.parse(sessionStorage.getItem(DRAFT) || 'null');
-  if (!kept && d?.draftId) draftId = d.draftId;
+  if (!kept && d?.draftId) localDraft = d.draftId;
   if (d && OCCASIONS[d.occasion] && GIFT_INFO[d.family]) {
     Object.assign(state, { family: d.family, shape: d.shape, giftPicked: Boolean(d.giftPicked) });
     customTitle = d.customTitle || '';
@@ -855,35 +832,112 @@ if (!editSlug && !params.get('gift') && !params.get('occasion')) try {
     if (reloadedIn) { showScreen('decorate'); renderPeeks(); }
   } else if (reloadedIn) history.replaceState({ screen: 'who' }, '');
 } catch { if (reloadedIn) history.replaceState({ screen: 'who' }, ''); }
+
+// A gift as it is kept, put back on this page: an edit, or one still being made
+function fill(gift, messages) {
+  // the gift as it is now (older gifts: their kind read as gift + style); friends' voices lock the gift
+  const n = normalize(gift.occasion, gift.cake?.shape, gift.cake?.family);
+  Object.assign(state, { family: n.family, shape: n.shape, giftPicked: true, locked: (messages || []).some((m) => !m.demo) });
+  customTitle = gift.customTitle || '';
+  $('#customTitle').value = customTitle;
+  setOccasion(n.occasion);
+  $('#recipient').value = gift.recipient || '';
+  $('#organizer').value = gift.organizer || $('#organizer').value; // one being made may have no name yet
+  if (/^\d{4}$/.test(gift.verifyPin || '')) state.verifyPin = gift.verifyPin;
+  if (gift.cake) {
+    for (const k of ['flavor', 'font', 'accent', 'pattern', 'topper', 'greens', 'backdrop', 'music']) if (gift.cake[k]) state[k] = gift.cake[k];
+    state.local = localKey(gift.cake.local); // older gifts: no country
+    if (gift.cake.age) state.age = gift.cake.age;
+    if (!NAME_FONTS[state.font]) state.font = DEFAULT_FONT;
+    buildDecorate();
+    if (gift.cake.name) {
+      // only the occasion's own words for this recipient: they still follow the name typed (2026-12-16)
+      state.nameTouched = gift.cake.name !== t.decorate.name(gift.recipient || '');
+      $('#cakeName').value = gift.cake.name;
+      scene.setName(gift.cake.name);
+    }
+    if (Array.isArray(gift.cake.dots)) { state.dots = gift.cake.dots; scene.setDots(state.dots); }
+    if (Array.isArray(gift.cake.stickers)) scene.stickers.set(gift.cake.stickers);
+  }
+  renderCarousel();
+}
+const read = (slug) => api(`/api/manage?slug=${encodeURIComponent(slug)}&key=${encodeURIComponent(editKey)}`);
 if (editSlug && editKey) {
-  api(`/api/manage?slug=${encodeURIComponent(editSlug)}&key=${encodeURIComponent(editKey)}`).then(({ gift, messages }) => {
+  read(editSlug).then(({ gift, messages }) => {
     state.created = { slug: gift.slug, manageKey: editKey };
     // from "Gift ready": the second Back goes home (the gift is there, under Draft), never round to "Gift ready" again
     $('#whoBack').href = fromReady ? '/#gifts' : `/m/${gift.slug}?k=${editKey}`;
     if (fromReady) $('#whoBack').dataset.own = '1'; // its own link, not history.back() (common.js)
-    // the gift as it is now (older gifts: their kind read as gift + style); friends' voices lock the gift
-    const n = normalize(gift.occasion, gift.cake?.shape, gift.cake?.family);
-    Object.assign(state, { family: n.family, shape: n.shape, giftPicked: true, locked: (messages || []).some((m) => !m.demo) });
-    customTitle = gift.customTitle || '';
-    $('#customTitle').value = customTitle;
-    setOccasion(n.occasion);
-    $('#recipient').value = gift.recipient || '';
-    $('#organizer').value = gift.organizer || '';
-    if (/^\d{4}$/.test(gift.verifyPin || '')) state.verifyPin = gift.verifyPin;
-    if (gift.cake) {
-      for (const k of ['flavor', 'font', 'accent', 'pattern', 'topper', 'greens', 'backdrop', 'music']) if (gift.cake[k]) state[k] = gift.cake[k];
-      state.local = localKey(gift.cake.local); // older gifts: no country
-      if (gift.cake.age) state.age = gift.cake.age;
-      if (!NAME_FONTS[state.font]) state.font = DEFAULT_FONT;
-      buildDecorate();
-      if (gift.cake.name) { state.nameTouched = true; $('#cakeName').value = gift.cake.name; scene.setName(gift.cake.name); }
-      if (Array.isArray(gift.cake.dots)) { state.dots = gift.cake.dots; scene.setDots(state.dots); }
-      if (Array.isArray(gift.cake.stickers)) scene.stickers.set(gift.cake.stickers);
-    }
+    fill(gift, messages);
+    if (fromReady) return startSaving(); // not sent yet: it saves by itself, and Continue goes back to "Gift ready"
     $('#saveDecorBtn').textContent = 'Save changes';
     $('#createBtn span').textContent = 'Save changes';
     $('#whoPill').textContent = 'Edit gift';
-    renderCarousel();
-    if (!fromReady) go('decorate');
+    go('decorate');
   }).catch(() => {});
+} else if (makingSlug) {
+  read(makingSlug).then(({ gift, messages }) => {
+    if (!gift.making) return location.replace(`/m/${gift.slug}?k=${editKey}`); // made already (another tab): its page
+    made = { slug: gift.slug, manageKey: editKey };
+    fill(gift, messages);
+    if (reloadedIn) { showScreen('decorate'); renderPeeks(); }
+    startSaving();
+  }).catch(() => {
+    history.replaceState(history.state, '', '/new');
+    toast('That gift is gone.');
+    startSaving();
+  });
 }
+
+// ---------- saved by itself (2026-12-16, asked by Revallo) ----------
+// The gift is kept in the account from the first change: no Save button, no draft only on this device. The bar's right
+// end says where it stands (Saving… / Saved / Not saved: a tap tries again). Home lists it under Draft and its row opens
+// it here again (/new?draft=…) until Continue. Back from "Gift ready" saves the same way; "Edit design" from the gift's
+// page does not (Save changes).
+const saveEl = $('#saveState');
+let loaded = false; // the gift to change is on the page (a kept one is read from the server first)
+let touched = false; // nothing saves before the first tap or key: what the page fills in by itself is no change
+let lastSaved = null; // the gift as last saved (JSON); null: not looked at yet
+let lastFailed = ''; // a save that failed is not sent again by itself until something changes, or "Not saved" is tapped
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { touched = true; }, { capture: true, once: true });
+const keptAs = () => made || (fromReady ? state.created : null);
+const savesOn = () => loaded && !continuing && !flow.on && Boolean(scene);
+function startSaving() {
+  loaded = true;
+  if (keptAs()) paintSave(saveEl, 'saved');
+}
+function keptNow() { // the first save made the gift: a reload, or Back and Forward, open it again
+  history.replaceState(history.state, '', draftUrl());
+  try { sessionStorage.removeItem(DRAFT); } catch { /* private mode */ }
+  if (localDraft) { removeDraft(localDraft); localDraft = ''; } // the draft kept in this browser is in the account now
+}
+function autosave(force = false) {
+  if (!savesOn() || saveRun) return;
+  const body = giftBody(), json = JSON.stringify(body);
+  if (lastSaved === null || !touched) { lastSaved = json; return; }
+  if (json === lastSaved || (json === lastFailed && force !== true)) return;
+  paintSave(saveEl, 'saving');
+  const to = keptAs();
+  saveRun = (to
+    ? api('/api/gifts', { method: 'PATCH', json: { ...body, slug: to.slug, key: to.manageKey } })
+    : api('/api/gifts', { method: 'POST', json: { ...body, draft: true } }).then((r) => { made = { slug: r.slug, manageKey: r.manageKey }; keptNow(); })
+  ).then(() => {
+    lastSaved = json;
+    lastFailed = '';
+    paintSave(saveEl, 'saved');
+  }, (e) => {
+    lastFailed = json;
+    paintSave(saveEl, 'failed', e.message);
+  }).finally(() => { saveRun = null; });
+}
+if (!editSlug && !makingSlug) startSaving();
+setInterval(autosave, 900);
+saveEl.addEventListener('click', () => autosave(true));
+// what changed since the last save still goes when the page does (Back, closing the tab)
+window.addEventListener('pagehide', () => {
+  const to = keptAs();
+  if (!to || !savesOn() || lastSaved === null) return;
+  const body = giftBody();
+  if (JSON.stringify(body) === lastSaved) return;
+  fetch('/api/gifts', { method: 'PATCH', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, slug: to.slug, key: to.manageKey }) }).catch(() => {});
+});

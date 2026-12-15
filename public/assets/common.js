@@ -182,14 +182,18 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// "Not saved yet" + a save button at the right of the bar (2026-12-11, asked by Revallo; /new and "Gift ready").
-// `el` is the bar's button; paintSave(el, saved) says where it stands. Saved: a tick, and the button rests.
-export function paintSave(el, saved) {
+// Where the gift being made stands, at the right of the bar on /new (2026-12-16, asked by Revallo: it is kept in the
+// account from the first change, so there is no Save button, only this word). how: 'saving' | 'saved' | 'failed';
+// only 'failed' is a button (a tap tries again), and `why` is its tooltip.
+export function paintSave(el, how, why = '') {
   if (!el) return;
-  el.classList.toggle('saved', saved);
-  el.disabled = saved;
-  el.setAttribute('aria-label', saved ? 'Saved' : 'Not saved yet. Save');
-  el.replaceChildren(h('span', {}, saved ? 'Saved' : 'Not saved yet'), h('i', { html: saved ? icon.check(14, 3) : icon.save(18) }));
+  const words = { saving: 'Saving…', saved: 'Saved', failed: 'Not saved' }[how];
+  el.hidden = false;
+  el.dataset.how = how;
+  el.disabled = how !== 'failed';
+  el.title = how === 'failed' ? why : '';
+  el.setAttribute('aria-label', how === 'failed' ? 'Not saved. Try again' : words);
+  el.replaceChildren(h('i', { html: how === 'saved' ? icon.check(12, 3) : how === 'failed' ? icon.refresh(13) : '' }), h('span', {}, words));
 }
 
 export function openSheet({ title = '', subtitle = '', content = null, onClose = null } = {}) {

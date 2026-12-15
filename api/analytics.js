@@ -17,7 +17,9 @@ async function report() {
     totals[field] += n;
     if (recent.has(date)) recent.get(date)[field] += n;
   }
-  const [traffic, users, gifts] = await Promise.all([trafficCounts(), listPaths('users/'), listPaths('gifts/')]);
+  // test data (scripts/seed.mjs, marked test: true): counted like the rest, and named, so nobody reads it as people
+  const test = { accounts: 0, gifts: 0, voices: 0, replies: 0, visitors: 0 };
+  const [traffic, users, gifts, runs] = await Promise.all([trafficCounts(), listPaths('users/'), listPaths('gifts/'), listPaths('seed/runs/')]);
   let since = null;
   for (const [key, value] of Object.entries(traffic)) {
     const [date, source] = key.split('/');
@@ -37,14 +39,17 @@ async function report() {
     const slug = p.split('/')[1];
     if (slug !== 'sample' && live.has(slug) && /^gifts\/[^/]+\/(gift|(?:msg|thanks)\/[^/]+)\.json$/.test(p)) paths.push(p);
   }
-  for await (const [path, data] of jsonRecords(paths)) {
-    if (path.startsWith('users/')) count(dayOf(data.createdAt), 'accounts');
-    else if (path.split('/')[2] === 'gift.json') count(dayOf(data.createdAt), 'gifts');
+  for await (const [path, data] of jsonRecords([...paths, ...runs.filter(p => p.endsWith('.json'))])) {
+    let field = null;
+    if (path.startsWith('seed/')) test.visitors += data.visits?.visitors?.length || 0;
+    else if (path.startsWith('users/')) count(dayOf(data.createdAt), field = 'accounts');
+    else if (path.split('/')[2] === 'gift.json') count(dayOf(data.createdAt), field = 'gifts');
     else if (data.finalText && !data.demo) {
-      count(dayOf(data.firstSavedAt || data.createdAt), path.split('/')[2] === 'thanks' ? 'replies' : 'voices');
+      count(dayOf(data.firstSavedAt || data.createdAt), field = path.split('/')[2] === 'thanks' ? 'replies' : 'voices');
     }
+    if (field && data.test) test[field]++;
   }
-  return { days, totals, channels, since };
+  return { days, totals, channels, since, test };
 }
 
 export default route({

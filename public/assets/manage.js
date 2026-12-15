@@ -39,12 +39,6 @@ async function load() {
     return showScreen('error');
   }
   const { gift, openKey, messages, status = {} } = data;
-  // reaching the gift's page saves it (2026-12-11): from here friends are invited, so it must be under Your gifts
-  if (status.unsaved) {
-    status.unsaved = false;
-    api('/api/manage', { method: 'POST', json: { slug, key, action: 'keep' } }).catch(() => {});
-    try { sessionStorage.removeItem(`vg-unsaved:${slug}`); } catch { /* private mode */ }
-  }
   current = { gift, openKey };
   const t = applyTheme(gift.occasion, gift.cake?.shape, gift.cake?.family, gift.customTitle);
   const name = t.callName(gift.recipient);

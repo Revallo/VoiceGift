@@ -1,4 +1,4 @@
-import { $, $$, h, api, icon, showScreen, slugFromPath, copyText, toast, initials, colorFor, pageBefore, paintSave } from './common.js';
+import { $, $$, h, api, icon, showScreen, slugFromPath, copyText, toast, initials, colorFor, pageBefore } from './common.js';
 import { applyTheme, itemCap } from './themes.js';
 import { startRecording, micSupported, micErrorHelp, micDenied, micNeedsReload, micState, MAX_RECORDING_SEC, clock } from './recorder.js';
 import { requireLogin } from './auth.js';
@@ -239,26 +239,10 @@ async function load() {
     // in a loop). Skip goes on to the gift's page, which takes this page's place (leave()); the organizer's voice can
     // still be added from there ("Add your voice").
     // 2026-12-11 (asked by Revallo): a gift just created is still a draft, so the arrow goes back to making it
-    // (/new?edit=…&from=ready: the choices as they are, still changeable; Save changes comes back here).
+    // (/new?edit=…&from=ready: the choices as they are, still changeable and saved by itself; Continue comes back here).
     const backKey = new URLSearchParams(organizerBack.split('?')[1] || '').get('k');
     const editUrl = backKey ? `/new?edit=${encodeURIComponent(slug)}&k=${encodeURIComponent(backKey)}&from=ready` : '/#gifts';
     $$('.top-bar a.icon-btn').forEach((a) => { a.href = editUrl; if (backKey) a.dataset.own = '1'; /* always its own link, never history.back() (common.js) */ a.setAttribute('aria-label', backKey ? 'Back to change the gift' : 'Back to your gifts'); });
-    // Not saved yet (2026-12-11, asked by Revallo): the gift is under Your gifts only once they save it here, open
-    // its page (Skip) or put a voice on it.
-    let unsaved = false;
-    try { unsaved = sessionStorage.getItem(`vg-unsaved:${slug}`) === '1'; } catch { /* private mode */ }
-    const saveEl = $('#saveState');
-    if (saveEl && backKey) {
-      saveEl.hidden = false;
-      if ($('#barSpare')) $('#barSpare').hidden = true;
-      paintSave(saveEl, !unsaved);
-      saveEl.addEventListener('click', async () => {
-        await api('/api/manage', { method: 'POST', json: { slug, key: backKey, action: 'keep' } }).catch(() => {});
-        try { sessionStorage.removeItem(`vg-unsaved:${slug}`); } catch { /* private mode */ }
-        paintSave(saveEl, true);
-        toast('Saved. It is under Your gifts.');
-      });
-    }
     // the editor takes this page's place in the history, so the phone's Back from there goes on home too
     if (backKey) $$('.top-bar a.icon-btn').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); location.replace(editUrl); }));
     $('#skipLink').addEventListener('click', (e) => { e.preventDefault(); leave($('#skipLink').getAttribute('href')); });

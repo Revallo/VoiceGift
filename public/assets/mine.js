@@ -1,6 +1,6 @@
 // What's yours, drawn into a list: the gifts you made (with Delete) and the thank-you notes you got.
 // Home shows both as sections of its one page; the profile reads the counts.
-import { h, api, icon, fmtAgo, initials } from './common.js';
+import { h, api, icon, fmtAgo, initials, toast } from './common.js';
 import { createScene, firstName } from './themes.js';
 import { noteCard } from './thanksnote.js';
 import { listDrafts, removeDraft, daysLeft } from './drafts.js';
@@ -15,33 +15,48 @@ function thumb(mini, g) {
   sc.lightAll();
 }
 // Where a gift stands (2026-12-11, asked by Revallo: the four dots are gone). Two groups, each under its own title:
-// Draft = still yours to do (not created yet, or created and not sent), Sent = done. A row has no status label: one
-// line under the name says the latest thing that happened ("3 voices", "Opened 2 h ago", "Thanked you").
+// Draft = still yours to do (being made, or made and not sent), Sent = done. A row has no status label: one line under
+// the name says the latest thing that happened ("Not finished", "3 voices", "Opened 2 h ago", "Thanked you").
 function news(g) {
   const n = g.count || 0;
+  if (g.making) return ['Not finished', ''];
   if (g.thanked) return ['Thanked you', 'good'];
   if (g.opened) return [g.openedAt ? `Opened ${fmtAgo(g.openedAt)}` : 'Opened', ''];
   if (g.sent) return ['Waiting to be opened', ''];
   return [n ? `${n} ${n === 1 ? 'voice' : 'voices'}` : 'No voices yet', ''];
 }
-function giftCard(g) {
+// A gift still being made (2026-12-16: kept in the account from its first change) opens Make a gift again; any other
+// opens its page. A draft with no voice on it has an × to delete it (asked first); one with voices is deleted on its page.
+function giftCard(g, redraw) {
   const mini = h('div', { class: 'mini', inert: true });
   const [line, tone] = news(g);
-  const card = h('a', { class: 'mine-card row', href: `/m/${g.slug}?k=${g.key}`, 'aria-label': `Open the gift for ${g.recipient}: ${line}` },
+  const who = g.recipient ? `For ${g.recipient}` : 'Untitled gift';
+  const canDelete = !g.sent && !g.opened && !g.thanked && !g.count;
+  const card = h('a', { class: 'mine-card row', href: g.making ? `/new?draft=${g.slug}&k=${g.key}` : `/m/${g.slug}?k=${g.key}`,
+    'aria-label': `${g.making ? 'Continue' : 'Open'} the gift${g.recipient ? ` for ${g.recipient}` : ''}: ${line}` },
     h('span', { class: 'mine-thumb' }, mini),
-    h('div', { class: 'mine-text' }, h('b', {}, `For ${g.recipient}`),
+    h('div', { class: 'mine-text' }, h('b', {}, who),
       h('span', { class: 'mine-meter' }, h('small', { class: tone }, line))),
-    h('span', { class: 'mine-go', 'aria-hidden': 'true', html: icon.chevronRight(14) }));
+    canDelete ? null : h('span', { class: 'mine-go', 'aria-hidden': 'true', html: icon.chevronRight(14) }));
   card._gift = g;
-  return card;
+  if (!canDelete) return card;
+  return h('div', { class: 'draft-item' }, card,
+    h('button', { type: 'button', class: 'for-you-x', 'aria-label': `Delete ${g.recipient ? `the gift for ${g.recipient}` : 'this draft'}`, html: icon.x(10),
+      onclick: async (e) => {
+        if (!confirm(g.making || !g.recipient ? 'Delete this draft?' : `Delete the gift for ${g.recipient}?`)) return;
+        e.currentTarget.disabled = true;
+        try { await api('/api/manage', { method: 'POST', json: { slug: g.slug, key: g.key, action: 'delete-gift' } }); }
+        catch (err) { toast(err.message); }
+        redraw();
+      } }));
 }
-// A draft not created yet (2026-12-10, drafts.js): kept in this browser only. The row opens it on /new again; it says
-// when it will be deleted only in its last week; the × deletes it.
+// A draft kept in this browser only (2026-12-10 to 12-16, drafts.js): the row opens it on /new again, where its first
+// change moves it to the account; it says when it will be deleted only in its last week; the × deletes it.
 function draftCard(d, redraw) {
   const g = d.data, left = daysLeft(d), who = (g.recipient || '').trim();
   const mini = h('div', { class: 'mini', inert: true });
   const soon = left <= 7;
-  const line = soon ? `Not created yet · deleted in ${left} ${left === 1 ? 'day' : 'days'}` : 'Not created yet';
+  const line = soon ? `Not finished · deleted in ${left} ${left === 1 ? 'day' : 'days'}` : 'Not finished';
   const card = h('a', { class: 'mine-card row', href: `/new?draft=${d.id}`, 'aria-label': `Continue the draft${who ? ` for ${who}` : ''}: ${line}` },
     h('span', { class: 'mine-thumb' }, mini),
     h('div', { class: 'mine-text' }, h('b', {}, who ? `For ${who}` : 'Untitled gift'),
@@ -65,9 +80,11 @@ export async function renderGifts(listEl, owner = '') {
       thumb(en.target.querySelector('.mini'), en.target._gift);
     }), { rootMargin: '200px' });
     const drafts = owner ? listDrafts(owner) : [];
-    const draftRows = drafts.map((d) => { const row = draftCard(d, () => renderGifts(listEl, owner)); drawer.observe(row.firstChild); return row; });
-    const card = (g) => { const c = giftCard(g); drawer.observe(c); return c; };
+    const redraw = () => renderGifts(listEl, owner);
+    const draftRows = drafts.map((d) => { const row = draftCard(d, redraw); drawer.observe(row.firstChild); return row; });
+    const card = (g) => { const row = giftCard(g, redraw); drawer.observe(row.querySelector('.mine-card') || row); return row; };
     const open = gifts.filter((g) => !g.sent && !g.opened && !g.thanked), done = gifts.filter((g) => !open.includes(g));
+    open.sort((a, b) => (b.updatedAt || b.createdAt || '').localeCompare(a.updatedAt || a.createdAt || '')); // the latest change first
     // the newest news first among the ones sent
     const when = (g) => g.thankedAt || g.openedAt || g.sentAt || g.createdAt || '';
     done.sort((a, b) => when(b).localeCompare(when(a)));

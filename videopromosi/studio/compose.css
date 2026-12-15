@@ -206,20 +206,20 @@ canvas.town { position: absolute; inset: 0; width: 540px; height: 960px; z-index
 .cover-url em { font-style: normal; color: #FF5A1F; }
 
 /* ---- "Rating kado Natal": the split-screen meme rating (top half here, memes below the bar in rating.sh) ---- */
-.rt-panel { position: absolute; left: 0; top: 0; width: 540px; height: 467px; z-index: 14; overflow: hidden; }
+.rt-panel { position: absolute; left: 0; top: 0; width: 540px; height: 549px; z-index: 14; overflow: hidden; }
 .rt-pic { position: absolute; left: 50%; top: 58%; will-change: transform; }
-.rt-pic img { display: block; width: 540px; height: 467px; object-fit: cover; }
+.rt-pic img { display: block; width: 540px; height: 549px; object-fit: cover; }
 .rt-emoji { display: block; font: 210px/1 'Noto Color Emoji', sans-serif; filter: drop-shadow(0 18px 22px rgba(60, 30, 10, 0.28)); }
 .rt-head { position: absolute; z-index: 39; top: 92px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px;
   padding: 10px 16px 11px; border-radius: 10px; background: #0B0A09; color: #F4EFE8; white-space: nowrap; }
 .rt-head b { font: 900 22px/1 var(--k-wide); font-stretch: 125%; text-transform: uppercase; letter-spacing: 0.01em; }
 .rt-head b em { font-style: normal; color: #FF5A1F; }
 .rt-head span { font: 600 11px/1 var(--k-sans); color: #A39C93; letter-spacing: 0.04em; }
-.rt-bar { position: absolute; z-index: 38; left: 0; top: 467px; width: 540px; height: 60px; background: #0B0A09; display: flex; align-items: center;
+.rt-bar { position: absolute; z-index: 38; left: 0; top: 549px; width: 540px; height: 60px; background: #0B0A09; display: flex; align-items: center;
   justify-content: space-between; padding: 0 16px 0 20px; gap: 12px; }
 .rt-name { font: 900 19px/1 var(--k-wide); font-stretch: 112%; text-transform: uppercase; color: #F4EFE8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rt-score { flex: none; padding: 7px 11px 8px; border-radius: 10px; background: #F4EFE8; color: #0B0A09; font: 900 24px/1 var(--k-wide); font-stretch: 112%; will-change: transform; }
 .rt-bar.best .rt-name { color: #FFB020; }
 .rt-bar.best .rt-score { background: #FF5A1F; }
-.rt-note { position: absolute; z-index: 39; top: 426px; left: 0; right: 0; text-align: center; font: 600 15px/1 var(--k-sans); color: #F4EFE8; }
+.rt-note { position: absolute; z-index: 39; top: 508px; left: 0; right: 0; text-align: center; font: 600 15px/1 var(--k-sans); color: #F4EFE8; }
 .rt-note em { font-style: normal; color: #FFB020; }

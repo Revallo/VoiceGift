@@ -1531,16 +1531,16 @@ html[data-mode="light"] .tm-sun { opacity: 1; transform: none; fill: #FF8A1F; st
 @keyframes tmCloud { 50% { transform: translate(-5px, 5px) scale(0.94); } }
 @media (prefers-reduced-motion: reduce) { .tm-go .tm-orb, .tm-go .tm-cloud { animation: none; } .tm *, .tm-cloud, .tm-orb { transition: none; } }
 
-/* "Not saved yet" + save, at the right of the bar on /new and "Gift ready" (2026-12-11, asked by Revallo: no Save draft
-   button; a gift is only kept when its maker saves it, or once it has a voice). */
-.save-state { display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 0 0 6px; border: 0; background: none; cursor: pointer;
-  color: var(--amber); font-family: var(--body); font-weight: 700; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; }
-.save-state i { width: 46px; height: 46px; display: grid; place-items: center; border-radius: var(--r-ui); background: var(--orange); color: var(--ink); }
-.save-state.saved { color: var(--mute); cursor: default; }
-.save-state.saved i { background: var(--ink-3); color: var(--paper); }
-.save-state.saved i svg { stroke: currentColor; }
+/* Where the gift being made stands, at the right of the bar on /new (2026-12-16, asked by Revallo: it is kept in the
+   account from the first change; no Save button). A quiet word; "Not saved" is amber and a tap tries again. */
+.save-state { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 46px; height: 46px; padding: 0 4px 0 0;
+  border: 0; background: none; color: var(--mute); cursor: default; font-family: var(--body); font-weight: 700; font-size: 10px;
+  letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; }
+.save-state i { display: grid; place-items: center; }
+.save-state i:empty { display: none; }
+.save-state i svg { stroke: currentColor; }
+.save-state[data-how="failed"] { color: var(--amber); cursor: pointer; }
 .save-state[hidden] { display: none; }
-.top-bar:has(.save-state:not([hidden])) .top-pill { display: none; }
 
 /* The version (2026-12-16, asked by Revallo): small, under Privacy on Profile; also in the home footer. Keep in step with package.json. */
 .me-version { align-self: center; margin-top: -4px; color: var(--mute); opacity: 0.7; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; font-feature-settings: "tnum"; }

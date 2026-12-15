@@ -24,3 +24,6 @@ videopromosi/studio/shots/
 videopromosi/studio/voices/
 videopromosi/video-*/
 videopromosi/referensi/
+
+# test voices for scripts/seed.mjs --voices (scripts/fetch-voices.mjs): downloaded data, never committed
+seed-voices/

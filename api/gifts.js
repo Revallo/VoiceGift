@@ -1,10 +1,14 @@
-// POST  /api/gifts  {recipient, organizer, occasion, customTitle?, cake}               → create a gift (logged in) → { slug, manageKey, openKey }
-// PATCH /api/gifts  {slug, key, recipient, organizer, occasion, cake}    → the organizer edits it (back from step 3)
+// POST  /api/gifts  {recipient, organizer, occasion, customTitle?, cake, draft?}       → create a gift (logged in) → { slug, manageKey, openKey }
+//                   draft: true (2026-12-16) = /new saving by itself at the first change: the names may still be empty
+//                   and the gift is `making` (home's Draft row opens /new again) until "Continue" (PATCH done: true).
+// PATCH /api/gifts  {slug, key, recipient, organizer, occasion, cake, done?}   → saves a change → { ok, slug }
+//                   (/new while the gift is made, "Continue" with done: true, "Edit design" on the gift's page).
+//                   At "Continue" a gift saved before its name was typed moves to a slug with the name (slug changes).
 //                   An edit never changes the PIN: a verifyPin in its body is ignored.
 import { route, send, jsonBody, cleanText, HttpError } from '../lib/http.js';
-import { createGift, loadGift, saveGift, loadMessages, OCCASIONS, GIFT_FAMILIES, familyOf } from '../lib/gifts.js';
+import { createGift, loadGift, saveGift, deleteGift, loadMessages, slugForName, OCCASIONS, GIFT_FAMILIES, familyOf } from '../lib/gifts.js';
 import { LOCAL_KEYS } from '../public/assets/item-options.js';
-import { requireUser, addGift } from '../lib/accounts.js';
+import { requireUser, addGift, forgetGift } from '../lib/accounts.js';
 import { countGift } from '../lib/limits.js';
 
 // cake = the gift and its decoration: { family, flavor, shape (its style), name, dots: [[x, y, colour]], stickers: [[emoji, x, y]] }
@@ -30,15 +34,16 @@ function cleanCake(cake = {}) {
   return { family, flavor, shape, font, name, dots, stickers, accent: key(cake.accent), pattern: key(cake.pattern), topper: key(cake.topper), greens: key(cake.greens), backdrop: key(cake.backdrop), music: key(cake.music), local: LOCAL_KEYS.includes(cake.local) ? cake.local : '', age };
 }
 
-function readGift(b, keepTitle = '') {
+// draft: a gift still being made (2026-12-16): the names and the "Other" title may be empty until "Continue"
+function readGift(b, keepTitle = '', draft = false) {
   const recipient = cleanText(b.recipient, 40);
   const organizer = cleanText(b.organizer, 40);
-  if (!recipient) throw new HttpError(400, 'Please enter who the gift is for.');
-  if (!organizer) throw new HttpError(400, 'Please enter your name.');
+  if (!recipient && !draft) throw new HttpError(400, 'Please enter who the gift is for.');
+  if (!organizer && !draft) throw new HttpError(400, 'Please enter your name.');
   const occasion = OCCASIONS.includes(b.occasion) ? b.occasion : 'birthday';
   // "Other": the occasion in the organizer's own words (shown as the gift's title)
   const customTitle = occasion === 'custom' ? cleanText(b.customTitle, 60) || keepTitle : ''; // an edit without it keeps the title
-  if (occasion === 'custom' && !customTitle) throw new HttpError(400, 'Please type what the gift is for.');
+  if (occasion === 'custom' && !customTitle && !draft) throw new HttpError(400, 'Please type what the gift is for.');
   const rawPin = String(b.verifyPin || b.verifyAnswer || '1234').replace(/\D/g, '').slice(0, 4);
   const verifyPin = rawPin.length === 4 ? rawPin : '1234';
   return { recipient, organizer, occasion, customTitle, verifyPin, cake: cleanCake(b.cake) };
@@ -48,13 +53,11 @@ export default route({
   async POST(req, res) {
     // Only with an account: we know who made it, and the account page lists it on any phone.
     const { id: userId } = await requireUser(req, 'Please log in to create a gift.');
-    const raw = await jsonBody(req);
-    const input = readGift(raw);
+    const b = await jsonBody(req);
+    const draft = b.draft === true; // /new saving by itself (2026-12-16): listed under Draft at once, names maybe empty
+    const input = readGift(b, '', draft);
     await countGift(userId);
-    const gift = await createGift({ ...input, ownerId: userId });
-    // Not saved yet (2026-12-11, asked by Revallo): a gift made on /new is not listed under Your gifts until its maker
-    // saves it (POST /api/manage `keep`), opens its page, or it has a voice.
-    if (raw.unsaved === true) { gift.unsaved = true; await saveGift(gift); }
+    const gift = await createGift({ ...input, ownerId: userId, making: draft });
     await addGift(userId, gift.slug);
     send(res, 201, { slug: gift.slug, manageKey: gift.manageKey, openKey: gift.openKey });
   },
@@ -63,15 +66,25 @@ export default route({
     const b = await jsonBody(req);
     const gift = await loadGift(b.slug);
     if (!b.key || b.key !== gift.manageKey) throw new HttpError(403, 'Not allowed');
+    const done = b.done === true; // "Continue" on /new: the gift is made
     // the PIN only changes under Send on /m/ (update-delivery), which also takes it to the recipient's home
-    const { verifyPin, ...updates } = readGift(b, gift.customTitle);
+    const { verifyPin, ...updates } = readGift(b, gift.customTitle, Boolean(gift.making) && !done);
     // Once friends recorded, the gift stays what it is: their candles, dishes or envelopes belong to it.
     if (familyOf({ ...gift, ...updates }) !== familyOf(gift)) {
       const real = (await loadMessages(gift.slug, gift)).filter((m) => !m.demo);
       if (real.length) throw new HttpError(409, 'Friends already recorded on this gift, so it can’t become another gift.');
     }
     Object.assign(gift, updates, { updatedAt: new Date().toISOString() });
+    const was = gift.slug;
+    if (done && gift.making) {
+      delete gift.making;
+      gift.slug = slugForName(was, gift.recipient) || was; // its link takes the name (nobody has it yet)
+    }
     await saveGift(gift);
-    send(res, 200, { ok: true });
+    if (gift.slug !== was) { // moved: the new one is saved first, so the gift is never missing
+      if (gift.ownerId) { await addGift(gift.ownerId, gift.slug); await forgetGift(gift.ownerId, was); }
+      await deleteGift(was);
+    }
+    send(res, 200, { ok: true, slug: gift.slug });
   }
 });

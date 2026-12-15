@@ -1347,7 +1347,7 @@ const RT_ITEMS = [
   { pic: '🍪', name: 'Hampers kue', score: '8/10', bg: '#F4EFE8' },
   { pic: '🕯️', name: 'Lilin aromaterapi', score: '5/10', bg: '#FFE7C7' },
   { pic: '🎟️', name: 'Voucher diskon 10%', score: '2/10', bg: '#F4EFE8' },
-  { pic: '🧥', name: 'Sweater Natal', score: '0/10', bg: '#FFE7C7' },
+  { pic: '☂️', name: 'Payung', score: '0/10', bg: '#FFE7C7' },
 ];
 const RT_VG = RT_ITEMS.length * RT_SEG, RT_END = RT_VG + 8 * RT_BEAT;
 BUILD.rating = async () => {

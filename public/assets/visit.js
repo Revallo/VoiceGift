@@ -14,6 +14,13 @@
     }
     return tag || (host && host !== location.hostname) ? 'Other' : 'Direct';
   }
+  // The kind of page only: a gift's link never leaves this page.
+  function kind() {
+    const [, first, second] = location.pathname.split('/');
+    if (first === 'r') return second === 'sample' ? 'Sample gift' : 'Open a gift';
+    return { '': 'Home', new: 'Make a gift', start: 'Make a gift', g: 'Record a voice', m: 'Gift dashboard', login: 'Log in',
+      signup: 'Log in', account: 'Profile', privacy: 'Privacy' }[first] || 'Other';
+  }
   function visit() {
     if (document.visibilityState !== 'visible') return;
     document.removeEventListener('visibilitychange', visit);
@@ -26,7 +33,7 @@
     } catch { /* Private browsers may block storage. */ }
     fetch('/api/analytics', {
       method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
-      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, source: channel() })
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, source: channel(), page: kind() })
     }).catch(() => {});
   }
   document.addEventListener('visibilitychange', visit);

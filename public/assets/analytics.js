@@ -26,7 +26,47 @@ function testNote(test = {}) {
   $('#test').textContent = parts.length ? 'Includes test data: ' + parts.join(' · ') + '. Remove it with scripts/seed.mjs --clean.' : '';
 }
 
-function render({ days, totals, channels, since, test }) {
+const percent = (n, of) => of ? Math.round(n / of * 100) + '%' : '–';
+const day = iso => iso ? new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' }) : '–';
+const countries = new Intl.DisplayNames(['en'], { type: 'region' });
+
+function cards(selector, items) {
+  $(selector).replaceChildren(...items.map(([label, value, note]) => {
+    const card = document.createElement('article');
+    const b = document.createElement('b');
+    const small = document.createElement('small');
+    b.textContent = value;
+    small.textContent = note;
+    card.append(label, b, small);
+    return card;
+  }));
+}
+
+function details({ captions: c, storage, accounts, kinds, kindsSince }) {
+  const used = storage.bytes / storage.limit;
+  cards('#training', [
+    ['Captions checked', number(c.checked), 'saved by the speaker'],
+    ['Fixed by the speaker', number(c.fixed), percent(c.fixed, c.checked) + ' of checked'],
+    ['Saved on TWM', number(c.synced), 'of ' + number(c.twm) + ' recognised by TWM'],
+    ['Not on TWM yet', number(c.unsynced), c.overrides ? number(c.overrides) + ' more edited by the team' : 'retry on the ASR page']
+  ]);
+  const mb = n => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
+  $('#storage').textContent = 'About ' + mb(storage.bytes) + ' of ' + mb(storage.limit) + ' (' + Math.round(used * 100) + '%)';
+  $('#meter').value = Math.min(used, 1);
+  $('#people').textContent = 'Accounts (' + number(accounts.length) + ')';
+  table('#accounts', ['Name', 'Email', 'Joined', 'Last login', 'Gifts', 'Voices'],
+    accounts.map(a => [a.name || '–', a.email || '–', day(a.createdAt), day(a.lastLoginAt), a.gifts, a.voices]));
+  const rows = (kind, label = n => n) => kinds[kind].sort((a, b) => b.total - a.total).map(r => [label(r.name), r.today, r.total]);
+  const country = code => { try { return countries.of(code); } catch { return code; } };
+  table('#pages', ['Page', 'Today', 'Views'], rows('page'));
+  table('#countries', ['Country', 'Today', 'Visitor-days'], rows('country', country));
+  table('#devices', ['Device', 'Today', 'Visitor-days'], rows('device'));
+  $('#kindsSince').textContent = kindsSince ? 'Pages, countries and devices are counted since ' + kindsSince + '.' : 'Nothing counted yet. These fill with the next visits.';
+}
+
+function render(data) {
+  const { days, totals, channels, since, test } = data;
+  details(data);
   testNote(test);
   const today = days[0];
   const time = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Taipei' });

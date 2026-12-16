@@ -23,9 +23,14 @@ h1{font-size:clamp(34px,5vw,54px);letter-spacing:-.055em;margin:28px 0 0}
 p,small,th{color:#c1b8ad;font-weight:400}
 p{margin:4px 0 20px}
 h2{font-size:21px;margin:32px 0 12px;letter-spacing:-.5px}
-#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#cards,#training{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#training{grid-template-columns:repeat(4,1fr)}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:start}
+#accounts :is(th,td):nth-child(2){text-align:left}
+progress{display:block;width:100%;height:10px;accent-color:#ffbd77}
+a{color:#ffbd77;font-weight:600;text-decoration:none}
 article,.panel{background:#1d1b19;border:1px solid #39342e;border-radius:18px;padding:18px}
-article:first-child{background:#432d20;border-color:#6b482e}
+#cards article:first-child{background:#432d20;border-color:#6b482e}
 b{display:block;font-size:38px;letter-spacing:-1px;color:#ffbd77}
 .panel{overflow:auto;padding:0}
 table{border-collapse:collapse;width:100%;white-space:nowrap}
@@ -37,7 +42,7 @@ tbody tr:first-child td{color:#ffc68a}
 small{display:block;margin-top:6px;font-size:13px}
 #test{color:#ffc68a;margin-top:12px}
 [hidden]{display:none}
-@media(max-width:680px){#cards{grid-template-columns:repeat(2,1fr);gap:8px}article{padding:12px}main{padding:20px 4%}button{padding:8px 12px}td,th{padding:10px}body{font-size:14px}}
+@media(max-width:680px){#cards,#training{grid-template-columns:repeat(2,1fr);gap:8px}.three{grid-template-columns:1fr}article{padding:12px}main{padding:20px 4%}button{padding:8px 12px}td,th{padding:10px}body{font-size:14px}}
 </style>
 <script defer src="/assets/analytics.js"></script>
 </head>
@@ -55,10 +60,28 @@ small{display:block;margin-top:6px;font-size:13px}
 <h2>Daily breakdown</h2>
 <div class="panel" tabindex="0"><table id="daily"></table></div>
 <small>Accounts and gifts use their creation date. Voices and thank-you replies count separately after caption confirmation. Older recordings use the upload date. Deleted items, drafts and demo voices are excluded.</small>
+<h2>Training data</h2>
+<div id="training"></div>
+<small>Voices and thank-you replies, without test data. "Fixed" means the saved words differ from what the ASR heard, even by one comma, so it is not the ASR's accuracy. <a href="/admin/asr">Retry and details on the ASR page</a></small>
+<h2 id="people">Accounts</h2>
+<div class="panel" tabindex="0"><table id="accounts"></table></div>
+<small>Newest first, without test accounts. Keep this list inside the team.</small>
+<h2>Storage</h2>
+<p id="storage"></p>
+<progress id="meter" max="1" value="0" aria-labelledby="storage"></progress>
+<small>Estimated from the length of every voice, against Upstash's free 256 MB. The exact number is on Upstash's dashboard.</small>
 <h2>Where visitors came from</h2>
 <div class="panel"><table id="channels"></table></div>
 <small id="since"></small>
 <small>Each browser counts once per Taipei day, under its first source. Repeat visits on different days count again. Sources use campaign tags or the referring site. Direct includes unknown sources. Page views count loads, including refreshes.</small>
+<h2>Pages, countries and devices</h2>
+<div class="three">
+<div class="panel"><table id="pages"></table></div>
+<div class="panel"><table id="countries"></table></div>
+<div class="panel"><table id="devices"></table></div>
+</div>
+<small id="kindsSince"></small>
+<small>A new gift goes from Make a gift to its dashboard without a page load, so that counts as one view.</small>
 </section>
 </main>
 </body>

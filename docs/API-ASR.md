@@ -46,9 +46,9 @@ Perubahan dari editor tim tidak mengubah caption yang dibaca penerima gift. Sete
 | Pertanyaan | Angka yang dilihat |
 |---|---|
 | Berapa suara yang sudah masuk ke gift? | **Gift voices** di `/admin/analytics`. Balasan terima kasih dihitung terpisah di **Voice replies**. |
-| Berapa caption yang sudah diperiksa? | **Captions checked** di `/admin/asr`, termasuk teks yang sudah benar tanpa perubahan. |
+| Berapa caption yang sudah diperiksa? | **Captions checked** di `/admin/analytics` atau `/admin/asr`, termasuk teks yang sudah benar tanpa perubahan. |
 | Berapa caption yang diubah pengguna? | **Fixed by the speaker**. Ini menghitung rekaman yang teksnya berubah, bukan jumlah kata yang salah. |
-| Berapa yang berhasil dikirim ke BRONCI? | **Correction saved on TWM**. Angka ini berdasarkan status sinkronisasi yang tercatat di VoiceGift. |
+| Berapa yang berhasil dikirim ke BRONCI? | **Saved on TWM** di `/admin/analytics`, atau **Correction saved on TWM** di `/admin/asr`. Angka ini berdasarkan status sinkronisasi yang tercatat di VoiceGift. |
 
 Contoh laporan dengan angka simulasi. Dari **100** rekaman yang caption-nya sudah diperiksa, **80** punya ID tugas TWM dan **76** berhasil disinkronkan. Tingkat keberhasilan sinkronisasi untuk tugas TWM adalah **76 ÷ 80 = 95%**. Periksa status empat tugas sisanya dan telusuri 20 rekaman tanpa ID TWM secara terpisah.
 

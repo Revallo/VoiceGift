@@ -3,7 +3,8 @@
 //                                            action "delete" + id: removes that message and its audio from storage
 //                                            action "delete-gift": removes the whole gift from storage
 //                                            action "delete-all": every voice at once, only before the gift is sent
-//                                            action "mark-sent": the organizer copied / shared the recipient's link (once)
+//                                            action "mark-sent": each copy or share of the recipient's link
+//                                            action "share-invite": a recording link, without marking the gift sent
 //                                            action "invite" + to: [who, …] (logged in): friends find it on their home; a Gmail
 //                                              with no account waits for its first login (and gets one email, when mail is set up)
 //                                              → { ok, invited: [{ name, username, recorded }], waiting: [email], emailed: [email], failed: [{ who, error }] }
@@ -19,6 +20,8 @@
 // invited [{ name, username, recorded, remindedAt }] and invitedPending [email]. A typed Gmail (invitedPending,
 // status.sentTo.email) is whole only for the gift's owner; anyone else with the link gets "bu•••@gmail.com".
 import crypto from 'node:crypto';
+import { priorShare, recordActivity } from '../lib/activity.js';
+import { isTeam } from '../lib/analytics-team.js';
 import { route, send, query, jsonBody, HttpError } from '../lib/http.js';
 import { loadGift, saveGift, publicGift, loadMessages, findMessage, deleteMessage, deleteGift } from '../lib/gifts.js';
 import { isDemoId } from '../lib/demo.js';
@@ -119,6 +122,7 @@ async function sendTo(gift, me, who, origin) {
     while (gift.verifyPin === old) gift.verifyPin = String(crypto.randomInt(10000)).padStart(4, '0');
     gift.unsent = [...new Set([...(gift.unsent || []), before])];
   }
+  gift.priorShareAt = priorShare(gift);
   delete gift.sentToId;
   if (other) {
     if (gift.unsent) gift.unsent = gift.unsent.filter((id) => id !== other.id); // sent back to them: theirs again
@@ -244,8 +248,21 @@ export default route({
       return send(res, 200, await sendTo(gift, await requireUser(req), b.to, siteOrigin(req)));
     } else if (b.action === 'remind') {
       return send(res, 200, await remind(gift, await requireUser(req), b.to));
-    } else if (b.action === 'mark-sent') {
-      if (!gift.sentAt) { gift.sentAt = new Date().toISOString(); await saveGift(gift); }
+    } else if (b.action === 'mark-sent' || b.action === 'share-invite') {
+      const recipient = b.action === 'mark-sent';
+      if (recipient && !gift.sentAt) {
+        gift.priorShareAt = null;
+        gift.sentAt = new Date().toISOString();
+        await saveGift(gift);
+      }
+      if (!gift.test && !isTeam(gift.ownerId) && gift.slug !== 'sample') {
+        // A holder of the management link may be a signed-in co-organizer.
+        const actor = await currentUser(req).catch(() => undefined);
+        if (actor !== undefined) {
+          const kind = recipient ? 'recipient' : 'invite';
+          await recordActivity(`gifts/${gift.slug}`, kind, actor);
+        }
+      }
     } else if (b.action === 'delete') {
       const { msg, path } = await findMessage(gift.slug, String(b.id || ''), gift);
       if (path) await deleteMessage(path, msg);

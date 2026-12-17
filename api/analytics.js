@@ -3,6 +3,7 @@
 //      speakers fixed and how many reached TWM, the accounts (name, email, dates), and about how full the storage is.
 //      Transcript text is only returned on explicit admin request.
 // POST /api/analytics { id, source, page? } → counts one page load (assets/visit.js)
+import { priorLogins, priorShare } from '../lib/activity.js';
 import { isTeam } from '../lib/analytics-team.js';
 import { computeWordDiffs } from '../public/assets/word-diff.js';
 import { createHash } from 'node:crypto';
@@ -21,7 +22,7 @@ function deviceOf(agent) {
 // What one stored file takes: storage keeps it as base64 (lib/store.js), and a voice is 16 kHz mono 16-bit WAV.
 const STORAGE_LIMIT = 256 * 1024 * 1024; // Upstash's free plan
 const base64 = (bytes) => Math.ceil(bytes / 3) * 4;
-const empty = () => ({ views: 0, visitors: 0, accounts: 0, gifts: 0, voices: 0, replies: 0, corrected: 0, fixes: 0 });
+const empty = () => ({ views: 0, visitors: 0, accounts: 0, logins: 0, shares: 0, gifts: 0, voices: 0, replies: 0, corrected: 0, fixes: 0 });
 
 // Ignore changes to punctuation, spacing around punctuation and letter case.
 const words = text => String(text ?? '').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu)?.join(' ') || '';
@@ -64,6 +65,7 @@ async function report(includeTraining) {
   }
   const captions = { checked: 0, fixed: 0, twm: 0, synced: 0, unsynced: 0, overrides: 0 };
   const training = [];
+  const history = { logins: 0, shares: 0 };
   const accounts = new Map();
   const owners = new Map();
   const excluded = new Set();
@@ -92,6 +94,10 @@ async function report(includeTraining) {
       continue;
     }
     count(dayOf(data.createdAt), 'accounts');
+    for (const time of priorLogins(data)) {
+      count(dayOf(time), 'logins');
+      history.logins++;
+    }
     accounts.set(id, { name: data.name || '', email: data.email || '', createdAt: data.createdAt,
       lastLoginAt: data.lastLoginAt || null, gifts: 0, voices: 0 });
   }
@@ -106,7 +112,19 @@ async function report(includeTraining) {
     if (gift.test || skip(owner)) continue;
     live.add(slug);
     count(dayOf(gift.createdAt), 'gifts');
+    const previous = priorShare(gift);
+    if (previous) {
+      count(dayOf(previous), 'shares');
+      history.shares++;
+    }
     if (accounts.has(owner)) accounts.get(owner).gifts++;
+  }
+  for (const path of [...users, ...gifts]) {
+    const event = path.match(/^(users|gifts)\/([^/]+)\/activity\/(login|invite|recipient)\/(\d{13})-[a-f0-9-]+\.json$/);
+    if (!event) continue;
+    const [, group, id, kind, timestamp] = event;
+    if (group === 'users' && kind === 'login' && accounts.has(id)) count(dayOf(Number(timestamp)), 'logins');
+    if (group === 'gifts' && kind !== 'login' && live.has(id)) count(dayOf(Number(timestamp)), 'shares');
   }
   const recordings = gifts.filter(p => /^gifts\/[^/]+\/(msg|thanks)\/[^/]+\.json$/.test(p) && p.split('/')[1] !== 'sample');
   for await (const [path, data] of jsonRecords(recordings)) {
@@ -135,12 +153,20 @@ async function report(includeTraining) {
       count(date, 'corrected');
       count(date, 'fixes', corrections.length);
     }
-    if (includeTraining) training.push({ date, original, corrected, corrections });
+    if (includeTraining) {
+      // A guest on somebody else's gift is never the owner by default.
+      const speaker = accounts.get(data.userId);
+      training.push({
+        date, original, corrected, corrections,
+        account: speaker ? { name: speaker.name, email: speaker.email } : null,
+        type: folder === 'thanks' ? 'Voice reply' : 'Gift voice'
+      });
+    }
   }
   if (includeTraining) return { training: training.sort((a,b) => b.date.localeCompare(a.date)) };
   const people = [...accounts.values()].sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   const listed = Object.fromEntries(Object.entries(kinds).map(([k, rows]) => [k, Object.values(rows)]));
-  return { days, totals, channels, since, test, kinds: listed, kindsSince, captions, accounts: people,
+  return { days, totals, history, channels, since, test, kinds: listed, kindsSince, captions, accounts: people,
     teamExcluded: [...excluded].filter(isTeam).length, storage: { bytes, limit: STORAGE_LIMIT } };
 }
 

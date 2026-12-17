@@ -2,7 +2,7 @@ import { $, $$, h, api, icon, showScreen, slugFromPath, fmtAgo, copyText, colorF
 import { applyTheme } from './themes.js';
 import { flow, giftScene } from './flow.js';
 import { clock } from './recorder.js';
-import { friendUrl, recipientUrl, shareRow, linkbox } from './share.js';
+import { friendUrl, recipientUrl, shareRow } from './share.js';
 import { me } from './auth.js';
 import { loadFriends, friendChips, waitingChip } from './friends.js';
 
@@ -74,8 +74,11 @@ async function load() {
   const b = $('#copyFriend');
   b.innerHTML = icon.copy(14);
   b.append(h('span', {}, 'Copy'));
-  b.onclick = () => copyText(friend);
-  $('#waBtn').replaceWith(Object.assign(shareRow(t.waFriends(name), friend, { only: ['whatsapp', 'messenger', 'instagram', 'line'], compact: true }), { id: 'waBtn' }));
+  const inviteShared = () => api('/api/manage', {
+    method: 'POST', keepalive: true, json: { slug, key, action: 'share-invite' }
+  }).catch(() => {});
+  b.onclick = async () => { if (await copyText(friend)) inviteShared(); };
+  $('#waBtn').replaceWith(Object.assign(shareRow(t.waFriends(name), friend, { onShare: inviteShared, only: ['whatsapp', 'messenger', 'instagram', 'line'], compact: true }), { id: 'waBtn' }));
 
   // 2. the numbers (2026-12-09, asked by Revallo): how many voices (no "of 12": any number fits, the ones past the
   // gift's items become stars) and how long they are all together. "Last voice" is gone.
@@ -125,13 +128,13 @@ PIN: ${pin}`;
   $('#recipientBox').replaceChildren(h('div', { class: 'linkbox' }, h('span', {}, url.replace(/^https?:\/\//, ''))));
   // the first copy or share marks the gift as sent (the dashboard's steps)
   const markSent = () => {
-    if (status.sentAt) return;
-    status.sentAt = new Date().toISOString();
-    api('/api/manage', { method: 'POST', json: { slug, key, action: 'mark-sent' } }).then(() => { reloadOnClose = true; }).catch(() => {});
+    api('/api/manage', { method: 'POST', keepalive: true, json: { slug, key, action: 'mark-sent' } }).then(() => {
+      status.sentAt ||= new Date().toISOString();
+      reloadOnClose = true;
+    }).catch(() => {});
   };
-  $('#sendCopy').onclick = () => { copyText(url, 'Link copied'); markSent(); };
-  const apps = shareRow(words, url, { only: ['whatsapp', 'messenger', 'instagram', 'line'], compact: true });
-  apps.addEventListener('click', (ev) => { if (ev.target.closest('a, button')) markSent(); });
+  $('#sendCopy').onclick = async () => { if (await copyText(url, 'Link copied')) markSent(); };
+  const apps = shareRow(words, url, { onShare: markSent, only: ['whatsapp', 'messenger', 'instagram', 'line'], compact: true });
   $('#sendApps').replaceChildren(apps);
   drawInApp(name, status, n, data);
   if ($('[data-screen="main"]').hidden) showScreen('main'); // a reload after an action keeps the page where it is scrolled

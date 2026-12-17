@@ -1,5 +1,5 @@
 const $ = selector => document.querySelector(selector);
-const fields = { visitors: 'Visitors', views: 'Page views', accounts: 'New accounts', gifts: 'Gifts created', voices: 'Gift voices', replies: 'Voice replies', corrected: 'Captions corrected', fixes: 'ASR corrections' };
+const fields = { visitors: 'Visitors', views: 'Page views', accounts: 'New accounts', logins: 'Logins', gifts: 'Gifts created', shares: 'Link shares', voices: 'Gift voices', replies: 'Voice replies', corrected: 'Captions corrected', fixes: 'ASR corrections' };
 const number = n => n.toLocaleString('en-US');
 
 function table(selector, labels, rows) {
@@ -14,7 +14,11 @@ function table(selector, labels, rows) {
   const body = table.createTBody();
   for (const values of rows) {
     const row = body.insertRow();
-    for (const value of values) row.insertCell().textContent = typeof value === 'number' ? number(value) : value;
+    values.forEach((value, index) => {
+      const cell = row.insertCell();
+      cell.dataset.label = labels[index];
+      cell.append(typeof value === 'number' ? number(value) : value);
+    });
   }
 }
 
@@ -23,7 +27,7 @@ function testNote(test = {}) {
   const names = { accounts: 'accounts', gifts: 'gifts', voices: 'voices', replies: 'replies', visitors: 'visitors' };
   const parts = Object.entries(names).filter(([k]) => test[k]).map(([k, label]) => number(test[k]) + ' ' + label);
   $('#test').hidden = !parts.length;
-  $('#test').textContent = parts.length ? 'Test accounts and content excluded. Seed data: ' + parts.join(' · ') + '. Traffic includes test visits.' : '';
+  $('#test').textContent = parts.length ? 'Test data · ' + parts.join(' · ') : '';
 }
 
 const percent = (n, of) => of ? Math.round(n / of * 100) + '%' : '–';
@@ -46,9 +50,9 @@ function details({ captions: c, storage, accounts, kinds, kindsSince }) {
   const used = storage.bytes / storage.limit;
   cards('#training', [
     ['Captions checked', number(c.checked), 'saved by the speaker'],
-    ['Fixed by the speaker', number(c.fixed), percent(c.fixed, c.checked) + ' of checked'],
+    ['Speaker edits', number(c.fixed), c.checked ? percent(c.fixed, c.checked) + ' of checked' : 'No captions yet'],
     ['Saved on TWM', number(c.synced), 'of ' + number(c.twm) + ' recognised by TWM'],
-    ['Not on TWM yet', number(c.unsynced), c.overrides ? number(c.overrides) + ' more edited by the team' : 'retry on the ASR page']
+    ['Not on TWM yet', number(c.unsynced), c.overrides ? number(c.overrides) + ' more edited by the team' : c.unsynced ? 'Retry on the ASR page' : 'No retries needed']
   ]);
   const mb = n => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
   $('#storage').textContent = 'About ' + mb(storage.bytes) + ' of ' + mb(storage.limit) + ' (' + Math.round(used * 100) + '%)';
@@ -64,15 +68,55 @@ function details({ captions: c, storage, accounts, kinds, kindsSince }) {
   $('#kindsSince').textContent = kindsSince ? 'Pages, countries and devices are counted since ' + kindsSince + '.' : 'Nothing counted yet. These fill with the next visits.';
 }
 
+const shortDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const metric = $('#metric');
+for (const [key, label] of Object.entries(fields)) metric.add(new Option(label, key));
+metric.value = 'gifts';
+
+function drawChart(days, since) {
+  const field = metric.value;
+  // The narrow table follows the same metric as the chart.
+  const activeColumn = Object.keys(fields).indexOf(field) + 1;
+  for (const row of $('#daily').rows) {
+    for (const cell of row.cells) cell.classList.toggle('active', cell.cellIndex === activeColumn);
+  }
+  const maximum = Math.max(1, ...days.map(day => day[field]));
+  const chart = $('#chart');
+  chart.setAttribute('aria-label', fields[field]);
+  chart.replaceChildren();
+  for (const day of [...days].reverse()) {
+    const missing = ['visitors','views'].includes(field) && (!since || day.date < since);
+    const column = document.createElement('div');
+    column.className = 'column';
+    column.setAttribute('role','listitem');
+    const date = document.createElement('time');
+    date.dateTime = day.date;
+    date.textContent = shortDate.format(new Date(day.date));
+    const track = document.createElement('div');
+    track.className = 'track';
+    const bar = document.createElement('i');
+    bar.style.height = (100 * day[field] / maximum) + '%';
+    track.append(bar);
+    const value = missing ? '—' : number(day[field]);
+    column.title = date.textContent + ' · ' + (missing ? 'No tracking' : value);
+    column.setAttribute('aria-label', column.title);
+    column.append(value, track, date);
+    chart.append(column);
+  }
+}
+
 function render(data) {
-  const { days, totals, channels, since, test } = data;
+  const { days, totals, channels, since, test, history } = data;
+  $('#history').textContent = 'Logins include sign-up. Link shares count invite and gift link copies, app taps and completed device shares. Delivery is unconfirmed. '
+    + 'Totals include ' + number(history.logins) + ' historical logins and ' + number(history.shares) + ' historical shares. Older repeats may be missing.';
   details(data);
   $('#scope').textContent = number(totals.accounts) + ' organic account' + (totals.accounts === 1 ? '' : 's')
     + ' · ' + number(data.teamExcluded) + ' team accounts excluded';
   testNote(test);
   const today = days[0];
   const time = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Taipei' });
-  $('#date').textContent = 'Today · ' + today.date + ' · Updated ' + time + ' Taipei';
+  $('#date').textContent = shortDate.format(new Date(today.date)) + ' · Updated ' + time + ' Taipei';
+  metric.onchange = () => drawChart(days, since);
   $('#cards').replaceChildren();
   const keys = Object.keys(fields);
   for (const key of keys) {
@@ -85,8 +129,9 @@ function render(data) {
     $('#cards').append(card);
   }
   table('#daily', ['Date', ...Object.values(fields)], days.map(day => [
-    day.date.slice(5), ...keys.map(k => (!since || day.date < since) && ['visitors', 'views'].includes(k) ? '—' : day[k])
+    shortDate.format(new Date(day.date)), ...keys.map(k => (!since || day.date < since) && ['visitors', 'views'].includes(k) ? '—' : day[k])
   ]));
+  drawChart(days, since);
   table('#channels', ['Source', 'Today', 'Visitor-days'], channels.sort((a,b) => b.today - a.today || b.total - a.total)
     .map(c => [c.name, c.today, c.total]));
   $('#since').textContent = since ? 'First recorded visit on ' + since + '.' : 'No visits recorded yet.';
@@ -98,8 +143,28 @@ let key;
 let pending;
 const transcripts = $('#transcripts');
 const changesOnly = $('#changesOnly');
+const search = $('#speakerSearch');
+
+function speakerCell(row) {
+  const cell = document.createElement('div');
+  const name = document.createElement('strong');
+  name.textContent = row.account?.name || row.account?.email || 'Account unavailable';
+  cell.append(name);
+  if (row.account?.name && row.account.email) {
+    const email = document.createElement('small');
+    email.textContent = row.account.email;
+    cell.append(email);
+  }
+  const note = document.createElement('small');
+  note.textContent = row.type + ' · ' + row.date;
+  cell.append(note);
+  return cell;
+}
+
 function clearExamples() {
   pending?.abort();
+  search.value = '';
+  search.oninput = null;
   changesOnly.onchange = null;
   changesOnly.checked = false;
   $('#comparisonFilter').hidden = true;
@@ -123,17 +188,23 @@ transcripts.ontoggle = async () => {
     const changed = training.filter(row => row.corrections.length);
     $('#comparisonFilter').hidden = !training.length;
     function display() {
-      const rows = changesOnly.checked ? changed : training;
-      status.textContent = training.length
-        ? changed.length + ' of ' + training.length + ' transcripts have word changes. Newest first. ∅ means a word was added or removed.'
-        : 'No confirmed captions yet.';
-      if (!rows.length) return $('#examples').replaceChildren();
-      table('#examples', ['Original', 'Corrected', 'Corrections'], rows.map(row => [
+      const query = search.value.trim().toLowerCase();
+      const rows = (changesOnly.checked ? changed : training).filter(({ account }) =>
+        !query || [account?.name, account?.email].some(text => text?.toLowerCase().includes(query)));
+      if (!rows.length) {
+        status.textContent = !training.length ? 'No confirmed captions yet.'
+          : query ? 'No matches. Check the account or clear the filters.' : 'No word changes in these transcripts.';
+        return $('#examples').replaceChildren();
+      }
+      status.textContent = 'Showing ' + rows.length + ' of ' + training.length + ' transcripts · Newest first';
+      table('#examples', ['Recording account', 'Original', 'Corrected', 'Corrections'], rows.map(row => [
+        speakerCell(row),
         row.original || 'No ASR result', row.corrected,
-        row.corrections.map(c => (c.from || '∅') + ' → ' + (c.to || '∅')).join('\n')
+        row.corrections.map(c => !c.from ? 'Added “' + c.to + '”' : !c.to ? 'Removed “' + c.from + '”' : c.from + ' → ' + c.to).join('\n')
           || (!row.original.trim() ? 'No ASR result' : row.original === row.corrected ? 'Unchanged' : 'Formatting only')
       ]));
     }
+    search.oninput = display;
     changesOnly.onchange = display;
     display();
   } catch (error) {
@@ -159,8 +230,8 @@ async function refresh(event) {
   }
 }
 $('form').onsubmit = event => {
-  key = $('input').value;
-  $('input').value = '';
+  key = $('#admin').value;
+  $('#admin').value = '';
   refresh(event);
 };
 $('#refresh').onclick = refresh;

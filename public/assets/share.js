@@ -30,9 +30,9 @@ const GLYPH = {
 // link (fb-messenger://share), a computer opens messenger.com, and they paste it.
 // `message` is the text, `url` the link it is about.
 // `only` = which apps (their class names) to show; `compact` = icons only, the names kept for screen readers.
-export function shareRow(message, url, { only, compact } = {}) {
+export function shareRow(message, url, { only, compact, onShare } = {}) {
   const text = `${message}\n${url}`;
-  const app = (name, cls, href, onclick) => (only && !only.includes(cls) ? null : h('a', { class: `share-app ${cls}`, href, target: '_blank', rel: 'noopener', onclick, 'aria-label': name, title: name },
+  const app = (name, cls, href, onclick) => (only && !only.includes(cls) ? null : h('a', { class: `share-app ${cls}`, href, target: '_blank', rel: 'noopener', onclick: ev => { onclick?.(ev); onShare?.(); }, 'aria-label': name, title: name },
     h('span', { class: 'share-ico', html: GLYPH[cls] || icon.share(20) }), h('span', {}, name)));
   const row = h('div', { class: 'sharerow' + (compact ? ' compact' : '') },
     app('WhatsApp', 'whatsapp', waShare(text)),
@@ -42,7 +42,7 @@ export function shareRow(message, url, { only, compact } = {}) {
     app('Instagram', 'instagram', 'https://www.instagram.com/direct/inbox/', () => copyText(text, 'Copied. Paste it in your Instagram message.')),
     app('LINE', 'line', `https://line.me/R/share?text=${encodeURIComponent(text)}`));
   if (navigator.share) {
-    row.append(h('button', { type: 'button', class: 'share-app more', 'aria-label': 'More', title: 'More', onclick: () => navigator.share({ text: message, url }).catch(() => {}) },
+    row.append(h('button', { type: 'button', class: 'share-app more', 'aria-label': 'More', title: 'More', onclick: () => navigator.share({ text: message, url }).then(() => onShare?.()).catch(() => {}) },
       h('span', { class: 'share-ico', html: icon.share(20) }), h('span', {}, 'More')));
   }
   return row;

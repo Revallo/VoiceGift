@@ -27,6 +27,7 @@ export function h(tag, attrs = {}, ...children) {
 
 export async function api(path, opts = {}) {
   const init = { method: opts.method || 'GET', headers: {} };
+  if (opts.keepalive) init.keepalive = true;
   if (opts.json !== undefined) {
     init.headers['Content-Type'] = 'application/json';
     init.body = JSON.stringify(opts.json);
@@ -113,10 +114,15 @@ export async function copyText(text, done = 'Link copied') {
     const ta = h('textarea', { style: { position: 'fixed', opacity: '0' } }, text);
     document.body.append(ta);
     ta.select();
-    document.execCommand('copy');
-    ta.remove();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {} finally { ta.remove(); }
+    if (!copied) {
+      toast('Could not copy link');
+      return false;
+    }
   }
   toast(done);
+  return true;
 }
 
 export function waShare(text) {

@@ -1,8 +1,10 @@
 // /admin/analytics, the team's one page (2026-12-16, asked by Revallo: everything behind one link).
 // GET  /api/analytics (header X-Admin-Key only) → daily counts, sources, pages / countries / devices, how many captions the
 //      speakers fixed and how many reached TWM, the accounts (name, email, dates), and about how full the storage is.
-//      Never a recording, a caption or a gift's link.
+//      Transcript text is only returned on explicit admin request.
 // POST /api/analytics { id, source, page? } → counts one page load (assets/visit.js)
+import { isTeam } from '../lib/analytics-team.js';
+import { computeWordDiffs } from '../public/assets/word-diff.js';
 import { createHash } from 'node:crypto';
 import { HttpError, jsonBody, requireAdmin, route, send } from '../lib/http.js';
 import { addView, trafficCounts, trafficKinds, jsonRecords, listPaths } from '../lib/store.js';
@@ -19,9 +21,12 @@ function deviceOf(agent) {
 // What one stored file takes: storage keeps it as base64 (lib/store.js), and a voice is 16 kHz mono 16-bit WAV.
 const STORAGE_LIMIT = 256 * 1024 * 1024; // Upstash's free plan
 const base64 = (bytes) => Math.ceil(bytes / 3) * 4;
-const empty = () => ({ views: 0, visitors: 0, accounts: 0, gifts: 0, voices: 0, replies: 0 });
+const empty = () => ({ views: 0, visitors: 0, accounts: 0, gifts: 0, voices: 0, replies: 0, corrected: 0, fixes: 0 });
 
-async function report() {
+// Ignore changes to punctuation, spacing around punctuation and letter case.
+const words = text => String(text ?? '').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu)?.join(' ') || '';
+
+async function report(includeTraining) {
   const now = Date.now();
   const days = Array.from({ length: 14 }, (_, i) => ({ date: dayOf(now - i * 86400000), ...empty() }));
   const recent = new Map(days.map(row => [row.date, row]));
@@ -31,7 +36,7 @@ async function report() {
     totals[field] += n;
     if (recent.has(date)) recent.get(date)[field] += n;
   }
-  // test data (scripts/seed.mjs, marked test: true): counted like the rest, and named, so nobody reads it as people
+  // Keep seed counts separate from actual activity.
   const test = { accounts: 0, gifts: 0, voices: 0, replies: 0, visitors: 0 };
   const [traffic, kindCounts, users, gifts, runs] = await Promise.all([trafficCounts(), trafficKinds(), listPaths('users/'), listPaths('gifts/'), listPaths('seed/runs/')]);
   let since = null;
@@ -57,56 +62,93 @@ async function report() {
     row.total += value;
     if (date === days[0].date) row.today += value;
   }
-  // Same rules as /admin/asr, so the two pages say the same: demo voices and test data are left out.
   const captions = { checked: 0, fixed: 0, twm: 0, synced: 0, unsynced: 0, overrides: 0 };
-  const accounts = [];
-  const voicesOf = {};
+  const training = [];
+  const accounts = new Map();
+  const owners = new Map();
+  const excluded = new Set();
   let bytes = 0;
-  const paths = users.filter(p => /^users\/[^/]+\/user\.json$/.test(p));
-  const live = new Set(gifts.filter(p => p.endsWith('/gift.json')).map(p => p.split('/')[1]));
-  for (const p of gifts) {
-    const slug = p.split('/')[1];
-    if (slug !== 'sample' && live.has(slug) && /^gifts\/[^/]+\/(gift|(?:msg|thanks)\/[^/]+)\.json$/.test(p)) paths.push(p);
-  }
-  for await (const [path, data] of jsonRecords([...paths, ...runs.filter(p => p.endsWith('.json'))])) {
-    let field = null;
+  function size(data) {
     bytes += base64(Buffer.byteLength(JSON.stringify(data)));
     if (data.audioPath) bytes += base64(44 + (data.durationSec || 0) * 32000);
-    if (path.startsWith('seed/')) test.visitors += data.visits?.visitors?.length || 0;
-    else if (path.startsWith('users/')) {
-      count(dayOf(data.createdAt), field = 'accounts');
-      if (!data.test) accounts.push({ id: data.id, name: data.name || '', email: data.email || '', createdAt: data.createdAt,
-        lastLoginAt: data.lastLoginAt || null, gifts: Array.isArray(data.gifts) ? data.gifts.length : 0 });
-    }
-    else if (path.split('/')[2] === 'gift.json') count(dayOf(data.createdAt), field = 'gifts');
-    else if (data.finalText && !data.demo) {
-      count(dayOf(data.firstSavedAt || data.createdAt), field = path.split('/')[2] === 'thanks' ? 'replies' : 'voices');
-      if (!data.test) {
-        if (data.userId) voicesOf[data.userId] = (voicesOf[data.userId] || 0) + 1;
-        captions.checked++;
-        if (data.edited) captions.fixed++;
-        if (data.asrProvider === 'twm' && data.asrTaskId) {
-          captions.twm++;
-          captions[data.asrSync?.ok ? 'synced' : data.asrSync?.override ? 'overrides' : 'unsynced']++;
-        }
-      }
-    }
-    if (field && data.test) test[field]++;
   }
-  // older accounts keep their gifts as files, not as a list in user.json
-  const giftFiles = {};
-  for (const p of users) if (p.split('/')[2] === 'gifts') giftFiles[p.split('/')[1]] = (giftFiles[p.split('/')[1]] || 0) + 1;
-  const people = accounts.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
-    .map(({ id, ...a }) => ({ ...a, gifts: a.gifts || giftFiles[id] || 0, voices: voicesOf[id] || 0 }));
+  // Resolve ownership before counting any messages, including old gift indexes.
+  for (const p of users) {
+    const match = p.match(/^users\/([^/]+)\/gifts\/([^/]+)\.json$/);
+    if (match) owners.set(match[2], match[1]);
+  }
+  const profiles = users.filter(p => /^users\/[^/]+\/user\.json$/.test(p));
+  for await (const [path, data] of jsonRecords([...profiles, ...runs.filter(p => p.endsWith('.json'))])) {
+    size(data);
+    if (path.startsWith('seed/')) {
+      test.visitors += data.visits?.visitors?.length || 0;
+      continue;
+    }
+    const id = data.id || path.split('/')[1];
+    for (const slug of data.gifts || []) owners.set(slug, id);
+    if (data.test) test.accounts++;
+    if (data.test || isTeam(id)) {
+      excluded.add(id);
+      continue;
+    }
+    count(dayOf(data.createdAt), 'accounts');
+    accounts.set(id, { name: data.name || '', email: data.email || '', createdAt: data.createdAt,
+      lastLoginAt: data.lastLoginAt || null, gifts: 0, voices: 0 });
+  }
+  const live = new Set();
+  const skip = id => excluded.has(id) || isTeam(id);
+  const giftPaths = gifts.filter(p => /^gifts\/[^/]+\/gift\.json$/.test(p) && p !== 'gifts/sample/gift.json');
+  for await (const [path, gift] of jsonRecords(giftPaths)) {
+    size(gift);
+    const slug = path.split('/')[1];
+    const owner = gift.ownerId || owners.get(slug);
+    if (gift.test) test.gifts++;
+    if (gift.test || skip(owner)) continue;
+    live.add(slug);
+    count(dayOf(gift.createdAt), 'gifts');
+    if (accounts.has(owner)) accounts.get(owner).gifts++;
+  }
+  const recordings = gifts.filter(p => /^gifts\/[^/]+\/(msg|thanks)\/[^/]+\.json$/.test(p) && p.split('/')[1] !== 'sample');
+  for await (const [path, data] of jsonRecords(recordings)) {
+    size(data);
+    if (!data.finalText || data.demo) continue;
+    const [, slug, folder] = path.split('/');
+    const field = folder === 'thanks' ? 'replies' : 'voices';
+    if (data.test) test[field]++;
+    if (data.test || !live.has(slug) || skip(data.userId)) continue;
+    const date = dayOf(data.firstSavedAt || data.createdAt);
+    count(date, field);
+    if (accounts.has(data.userId)) accounts.get(data.userId).voices++;
+    captions.checked++;
+    if (data.edited) captions.fixed++;
+    if (data.asrProvider === 'twm' && data.asrTaskId) {
+      captions.twm++;
+      captions[data.asrSync?.ok ? 'synced' : data.asrSync?.override ? 'overrides' : 'unsynced']++;
+    }
+    const original = data.asrText || '';
+    const corrected = data.finalText;
+    const changes = !original.trim() ? [] : Array.isArray(data.corrections) && data.corrections.length
+      ? data.corrections : computeWordDiffs(original, corrected);
+    const corrections = changes.filter(c => words(c?.from) !== words(c?.to))
+      .map(c => ({ from: c.from || '', to: c.to || '' }));
+    if (corrections.length) {
+      count(date, 'corrected');
+      count(date, 'fixes', corrections.length);
+    }
+    if (includeTraining) training.push({ date, original, corrected, corrections });
+  }
+  if (includeTraining) return { training: training.sort((a,b) => b.date.localeCompare(a.date)) };
+  const people = [...accounts.values()].sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   const listed = Object.fromEntries(Object.entries(kinds).map(([k, rows]) => [k, Object.values(rows)]));
-  return { days, totals, channels, since, test, kinds: listed, kindsSince, captions, accounts: people, storage: { bytes, limit: STORAGE_LIMIT } };
+  return { days, totals, channels, since, test, kinds: listed, kindsSince, captions, accounts: people,
+    teamExcluded: [...excluded].filter(isTeam).length, storage: { bytes, limit: STORAGE_LIMIT } };
 }
 
 export default route({
   async GET(req, res) {
     if (!req.headers['x-admin-key']) throw new HttpError(403, 'Admin key required.');
     requireAdmin(req, 'Analytics');
-    send(res, 200, await report());
+    send(res, 200, await report(req.headers['x-include-training'] === '1'));
   },
   async POST(req, res) {
     if (!req.headers['content-type']?.startsWith('application/json') || Number(req.headers['content-length']) > 512)

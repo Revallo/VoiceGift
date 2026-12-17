@@ -44,24 +44,48 @@ try {
   const before = new Date(Date.parse(today+'T00:00:00+08:00')-1).toISOString();
   await putJSON('users/a/user.json',{id:'a',name:'Ana',createdAt,email:'ana@example.com',googleSub:'private',gifts:['x']});
   await putJSON('users/t/user.json',{id:'t',name:'Tes',createdAt,email:'',test:true});
+  await putJSON('gifts/team/gift.json',{createdAt,ownerId:'t'});
+  await putJSON('gifts/team/msg/a.json',{createdAt,userId:'a',finalText:'excluded'});
+  await putJSON('gifts/x/thanks/t.json',{createdAt,userId:'t',finalText:'excluded'});
+  await putJSON('users/t/gifts/legacy.json',{});
+  await putJSON('gifts/legacy/gift.json',{createdAt});
+  await putJSON('gifts/legacy/msg/a.json',{createdAt,finalText:'excluded'});
   await putJSON('gifts/x/gift.json',{createdAt:before,demo:{count:5}});
-  await putJSON('gifts/x/msg/a.json',{createdAt:before,firstSavedAt:createdAt,finalText:'private',userId:'a',edited:true,asrProvider:'twm',asrTaskId:'1',asrSync:{ok:true},audioPath:'private',durationSec:60});
+  await putJSON('gifts/x/msg/a.json',{createdAt:before,firstSavedAt:createdAt,asrText:'a b c',finalText:'private b d',corrections:[{from:'a',to:'private'},{from:'c',to:'d'}],userId:'a',edited:true,asrProvider:'twm',asrTaskId:'1',asrSync:{ok:true},audioPath:'private',durationSec:60});
   await putJSON('gifts/x/msg/t.json',{createdAt:before,finalText:'private',test:true,edited:true});
   await putJSON('gifts/x/msg/b.json',{createdAt,finalText:null});
   await putJSON('gifts/x/msg/c.json',{createdAt,demo:true,finalText:'demo'});
-  await putJSON('gifts/x/thanks/a.json',{createdAt,finalText:'private',asrProvider:'twm',asrTaskId:'2'});
+  await putJSON('gifts/x/thanks/a.json',{createdAt,asrText:'test',finalText:'private',corrections:[{from:'test',to:'private'}],asrProvider:'twm',asrTaskId:'2'});
+  const change = {createdAt:before,asrText:'a',corrections:[{from:'a',to:'b'}]};
+  await putJSON('gifts/x/msg/d.json',{...change,finalText:'b',demo:true});
+  await putJSON('gifts/x/msg/e.json',{...change,finalText:null});
+  await putJSON('gifts/x/msg/f.json',{...change,asrText:'',finalText:'b'});
+  await putJSON('gifts/x/msg/g.json',{createdAt:before,asrText:'Hi',finalText:'hi!',corrections:[{from:'Hi',to:'hi!'}]});
   const data = await get();
-  assert.deepEqual(data.days[0],{date:today,visitors:1,views:3,accounts:2,gifts:0,voices:1,replies:1});
+  assert.equal(data.days[1].fixes,0);
+  assert.equal(data.totals.fixes,3);
+  assert.deepEqual(data.days[0],{date:today,visitors:1,views:3,accounts:1,gifts:0,voices:1,replies:1,corrected:2,fixes:3});
   assert.equal(data.days[1].gifts,1);
   assert.equal(data.totals.gifts,1);
   assert.equal(data.channels.find(c=>c.name==='Instagram').today,1);
-  assert.deepEqual(data.captions,{checked:2,fixed:1,twm:2,synced:1,unsynced:1,overrides:0});
+  assert.deepEqual(data.captions,{checked:4,fixed:1,twm:2,synced:1,unsynced:1,overrides:0});
   assert.deepEqual(data.accounts,[{name:'Ana',email:'ana@example.com',createdAt,lastLoginAt:null,gifts:1,voices:1}]);
   assert.deepEqual(data.kinds.country,[{name:'ID',today:1,total:1}]);
   assert.equal(data.kinds.device.length,1);
   assert.deepEqual(data.kinds.page,[{name:'Home',today:2,total:2}]); // an address is never kept as a page
   assert(data.storage.bytes > 60*32000*4/3 && data.storage.bytes < 60*32000*4/3 + 5000);
   assert(!JSON.stringify(data).includes('private'));
+  const trainingHeaders = {'x-include-training':'1'};
+  assert.equal((await fetch(url,{headers:trainingHeaders})).status,403);
+  const response = await fetch(url,{headers:{...trainingHeaders,'x-admin-key':process.env.ADMIN_KEY}});
+  assert.equal(response.headers.get('cache-control'),'no-store');
+  const {training} = await response.json();
+  assert.equal(training.length,4);
+  assert(!JSON.stringify(training).includes('excluded'));
+  assert.deepEqual(training.find(r=>r.original==='a b c'),{
+    date:today,original:'a b c',corrected:'private b d',corrections:[{from:'a',to:'private'},{from:'c',to:'d'}]
+  });
+  assert.equal(training.find(r=>r.original==='Hi').corrections.length,0);
   console.log('Analytics API passed');
   if (process.argv.includes('--browser')) {
     const { chromium } = await import('playwright');
@@ -81,9 +105,20 @@ try {
     await page.click('form button');
     await page.waitForSelector('article');
     assert.equal(await page.locator('article b').first().innerText(),'2');
+    assert.equal(await page.locator('#cards b').last().innerText(),'3');
     assert.equal(await page.locator('#training b').nth(1).innerText(),'1');
     assert.equal(await page.locator('#accounts tbody tr').count(),1);
+    assert.equal(await page.locator('#scope').innerText(),'1 organic account · 0 team accounts excluded');
     assert.match(await page.locator('#countries').innerText(),/Indonesia/);
+    await page.click('#transcripts summary');
+    await page.waitForSelector('#examples tbody tr');
+    assert.match(await page.locator('#examples').innerText(), /a → private/);
+    assert.equal(await page.locator('#examples tbody tr').count(),4);
+    await page.check('#changesOnly');
+    assert.equal(await page.locator('#examples tbody tr').count(),2);
+    assert.doesNotMatch(await page.locator('#examples').innerText(), /Formatting only|No ASR result/);
+    await page.uncheck('#changesOnly');
+    assert.equal(await page.locator('#examples tbody tr').count(),4);
     for (const [width,height] of [[390,844],[1280,800]]) {
       await page.setViewportSize({width,height});
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

@@ -1,5 +1,5 @@
 const $ = selector => document.querySelector(selector);
-const fields = { visitors: 'Visitors', views: 'Page views', accounts: 'New accounts', gifts: 'Gifts created', voices: 'Gift voices', replies: 'Voice replies' };
+const fields = { visitors: 'Visitors', views: 'Page views', accounts: 'New accounts', gifts: 'Gifts created', voices: 'Gift voices', replies: 'Voice replies', corrected: 'Captions corrected', fixes: 'ASR corrections' };
 const number = n => n.toLocaleString('en-US');
 
 function table(selector, labels, rows) {
@@ -23,7 +23,7 @@ function testNote(test = {}) {
   const names = { accounts: 'accounts', gifts: 'gifts', voices: 'voices', replies: 'replies', visitors: 'visitors' };
   const parts = Object.entries(names).filter(([k]) => test[k]).map(([k, label]) => number(test[k]) + ' ' + label);
   $('#test').hidden = !parts.length;
-  $('#test').textContent = parts.length ? 'Includes test data: ' + parts.join(' · ') + '. Remove it with scripts/seed.mjs --clean.' : '';
+  $('#test').textContent = parts.length ? 'Test accounts and content excluded. Seed data: ' + parts.join(' · ') + '. Traffic includes test visits.' : '';
 }
 
 const percent = (n, of) => of ? Math.round(n / of * 100) + '%' : '–';
@@ -67,6 +67,8 @@ function details({ captions: c, storage, accounts, kinds, kindsSince }) {
 function render(data) {
   const { days, totals, channels, since, test } = data;
   details(data);
+  $('#scope').textContent = number(totals.accounts) + ' organic account' + (totals.accounts === 1 ? '' : 's')
+    + ' · ' + number(data.teamExcluded) + ' team accounts excluded';
   testNote(test);
   const today = days[0];
   const time = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Taipei' });
@@ -93,8 +95,55 @@ function render(data) {
 }
 
 let key;
+let pending;
+const transcripts = $('#transcripts');
+const changesOnly = $('#changesOnly');
+function clearExamples() {
+  pending?.abort();
+  changesOnly.onchange = null;
+  changesOnly.checked = false;
+  $('#comparisonFilter').hidden = true;
+  $('#examples').replaceChildren();
+  $('#comparisonStatus').textContent = '';
+}
+transcripts.ontoggle = async () => {
+  clearExamples();
+  if (!transcripts.open) return;
+  const request = pending = new AbortController();
+  const status = $('#comparisonStatus');
+  status.textContent = 'Loading transcripts…';
+  try {
+    const response = await fetch('/api/analytics', {
+      headers: { 'X-Admin-Key': key, 'X-Include-Training': '1' },
+      signal: request.signal, cache: 'no-store'
+    });
+    const { training, error } = await response.json();
+    if (request.signal.aborted) return;
+    if (!response.ok || !training) throw new Error(error || 'Unable to load transcripts.');
+    const changed = training.filter(row => row.corrections.length);
+    $('#comparisonFilter').hidden = !training.length;
+    function display() {
+      const rows = changesOnly.checked ? changed : training;
+      status.textContent = training.length
+        ? changed.length + ' of ' + training.length + ' transcripts have word changes. Newest first. ∅ means a word was added or removed.'
+        : 'No confirmed captions yet.';
+      if (!rows.length) return $('#examples').replaceChildren();
+      table('#examples', ['Original', 'Corrected', 'Corrections'], rows.map(row => [
+        row.original || 'No ASR result', row.corrected,
+        row.corrections.map(c => (c.from || '∅') + ' → ' + (c.to || '∅')).join('\n')
+          || (!row.original.trim() ? 'No ASR result' : row.original === row.corrected ? 'Unchanged' : 'Formatting only')
+      ]));
+    }
+    changesOnly.onchange = display;
+    display();
+  } catch (error) {
+    if (!request.signal.aborted) status.textContent = error.message;
+  }
+};
 async function refresh(event) {
   event.preventDefault();
+  transcripts.open = false;
+  clearExamples();
   $('#status').textContent = 'Loading…';
   $('form button').disabled = $('#refresh').disabled = true;
   try {

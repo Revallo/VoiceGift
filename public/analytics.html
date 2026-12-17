@@ -23,8 +23,16 @@ h1{font-size:clamp(34px,5vw,54px);letter-spacing:-.055em;margin:28px 0 0}
 p,small,th{color:#c1b8ad;font-weight:400}
 p{margin:4px 0 20px}
 h2{font-size:21px;margin:32px 0 12px;letter-spacing:-.5px}
-#cards,#training{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-#training{grid-template-columns:repeat(4,1fr)}
+#cards,#training{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+summary{cursor:pointer;color:#ffbd77;font-weight:600;padding:14px 0}
+#scope{color:#fff8ed;font-weight:600;margin-bottom:4px}
+#comparisonFilter{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+#comparisonFilter[hidden]{display:none}
+#changesOnly{accent-color:#ffbd77}
+#examples{table-layout:fixed;white-space:pre-wrap;overflow-wrap:anywhere}
+#examples tr>*{text-align:left;vertical-align:top;position:static}
+#examples td:last-child{color:#ffbd77}
+@media(max-width:600px){#examples{min-width:550px}}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:start}
 #accounts :is(th,td):nth-child(2){text-align:left}
 progress{display:block;width:100%;height:10px;accent-color:#ffbd77}
@@ -42,7 +50,7 @@ tbody tr:first-child td{color:#ffc68a}
 small{display:block;margin-top:6px;font-size:13px}
 #test{color:#ffc68a;margin-top:12px}
 [hidden]{display:none}
-@media(max-width:680px){#cards,#training{grid-template-columns:repeat(2,1fr);gap:8px}.three{grid-template-columns:1fr}article{padding:12px}main{padding:20px 4%}button{padding:8px 12px}td,th{padding:10px}body{font-size:14px}}
+@media(max-width:850px){#cards,#training{grid-template-columns:repeat(2,1fr);gap:8px}.three{grid-template-columns:1fr}article{padding:12px}main{padding:20px 4%}button{padding:8px 12px}td,th{padding:10px}body{font-size:14px}}
 </style>
 <script defer src="/assets/analytics.js"></script>
 </head>
@@ -55,17 +63,26 @@ small{display:block;margin-top:6px;font-size:13px}
 <form><input type="password" aria-label="Admin key" placeholder="Admin key" required autocomplete="off"><button>View report</button></form>
 <div id="status" role="status"></div>
 <section hidden>
+<p id="scope"></p>
+<p>Product totals exclude team and test accounts, their gifts and recordings. Anonymous traffic and storage include team activity.</p>
 <div id="cards"></div>
 <small id="test" hidden></small>
+<small>ASR corrections count word or phrase changes across gift voices and replies. Each corrected caption counts once on its first save date. Empty transcripts and changes to case or punctuation alone are excluded.</small>
 <h2>Daily breakdown</h2>
 <div class="panel" tabindex="0"><table id="daily"></table></div>
 <small>Accounts and gifts use their creation date. Voices and thank-you replies count separately after caption confirmation. Older recordings use the upload date. Deleted items, drafts and demo voices are excluded.</small>
 <h2>Training data</h2>
 <div id="training"></div>
+<details id="transcripts">
+<summary>Compare transcripts · Original → Corrected</summary>
+<label id="comparisonFilter" hidden><input type="checkbox" id="changesOnly"> Show word changes only</label>
+<small id="comparisonStatus" role="status"></small>
+<div class="panel" tabindex="0"><table id="examples" aria-label="Original and corrected transcripts"></table></div>
+</details>
 <small>Voices and thank-you replies, without test data. "Fixed" means the saved words differ from what the ASR heard, even by one comma, so it is not the ASR's accuracy. <a href="/admin/asr">Retry and details on the ASR page</a></small>
 <h2 id="people">Accounts</h2>
 <div class="panel" tabindex="0"><table id="accounts"></table></div>
-<small>Newest first, without test accounts. Keep this list inside the team.</small>
+<small>Newest first. Team and test accounts are excluded. Keep this list inside the team.</small>
 <h2>Storage</h2>
 <p id="storage"></p>
 <progress id="meter" max="1" value="0" aria-labelledby="storage"></progress>

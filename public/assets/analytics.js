@@ -1,8 +1,39 @@
 const $ = selector => document.querySelector(selector);
-const fields = { visitors: 'Visitors', views: 'Page views', accounts: 'New accounts', logins: 'Logins', gifts: 'Gifts created', shares: 'Link shares', voices: 'Gift voices', replies: 'Voice replies', corrected: 'Captions corrected', fixes: 'ASR corrections' };
+const fieldNames = { visitors: 'Visitors', views: 'Page views', accounts: 'New accounts', logins: 'Logins', gifts: 'Gifts created', shares: 'Link shares', voices: 'Gift voices', replies: 'Voice replies', corrected: 'Captions corrected', fixes: 'ASR corrections' };
+const language = $('#language');
+let zh, fields, countries, shortDate, report, updated;
+const translations = {
+  Visitors: '訪客人數', 'Page views': '瀏覽次數', 'New accounts': '新增帳號', Logins: '登入次數',
+  'Gifts created': '建立禮物數', 'Link shares': '連結分享次數', 'Gift voices': '禮物錄音數',
+  'Voice replies': '語音回覆數', 'Captions corrected': '已修改字幕數', 'ASR corrections': '語音辨識修正次數',
+  accounts: '個帳號', gifts: '份禮物', voices: '段錄音', replies: '則回覆', visitors: '位訪客',
+  'Captions checked': '已確認字幕數', 'saved by the speaker': '由錄音者儲存', 'Speaker edits': '錄音者修改的字幕數',
+  'No captions yet': '尚無字幕', 'Saved on TWM': '已同步至 TWM', 'Not on TWM yet': '尚未同步至 TWM',
+  'Retry on the ASR page': '請至語音辨識頁面重試', 'No retries needed': '無需重試',
+  Accounts: '帳號', Name: '姓名', Email: '電子郵件', Joined: '註冊日期', 'Last login': '上次登入', Gifts: '禮物數', Voices: '錄音數',
+  Page: '頁面', Today: '今天', Views: '瀏覽次數', Country: '國家或地區', 'Visitor-days': '累計訪客人次',
+  Device: '裝置', Source: '來源', Date: '日期', Phone: '手機', Tablet: '平板', Computer: '電腦',
+  Home: '首頁', 'Make a gift': '製作禮物', 'Record a voice': '錄音', 'Open a gift': '開啟禮物',
+  'Sample gift': '範例禮物', 'Gift dashboard': '禮物管理', 'Log in': '登入', Profile: '個人檔案',
+  Privacy: '隱私權', Other: '其他', Direct: '直接造訪', 'No tracking': '尚未追蹤',
+  'Account unavailable': '無帳號資料', 'Gift voice': '禮物錄音', 'Voice reply': '語音回覆',
+  'Loading transcripts…': '正在載入逐字稿…', 'No confirmed captions yet.': '尚無已確認的字幕。',
+  'No matches. Check the account or clear the filters.': '找不到符合的資料，請確認帳號或清除篩選條件。',
+  'No word changes in these transcripts.': '這些逐字稿沒有字詞變更。', 'Recording account': '錄音帳號',
+  Original: '原始逐字稿', Corrected: '修正後的逐字稿', Corrections: '修正內容', 'No ASR result': '無語音辨識結果',
+  Unchanged: '未變更', 'Formatting only': '僅調整格式', 'Loading…': '載入中…',
+  'Unable to load report.': '無法載入報表，請稍後再試。', 'Unable to load transcripts.': '無法載入逐字稿，請稍後再試。',
+  'Invalid admin key.': '管理金鑰錯誤。', 'Too many requests. Try again later.': '請求過於頻繁，請稍後再試。'
+};
+const t = label => zh && Object.hasOwn(translations, label) ? translations[label] : label;
+const staticText = [...document.querySelectorAll('[data-en], [data-label-en]')].map(node => ({
+  node, text: node.textContent, label: node.getAttribute('aria-label')
+}));
+
 const number = n => n.toLocaleString('en-US');
 
 function table(selector, labels, rows) {
+  labels = labels.map(t);
   const table = $(selector);
   table.replaceChildren();
   const head = table.createTHead().insertRow();
@@ -25,14 +56,14 @@ function table(selector, labels, rows) {
 // What of the totals is test data (scripts/seed.mjs), so nobody reads it as people.
 function testNote(test = {}) {
   const names = { accounts: 'accounts', gifts: 'gifts', voices: 'voices', replies: 'replies', visitors: 'visitors' };
-  const parts = Object.entries(names).filter(([k]) => test[k]).map(([k, label]) => number(test[k]) + ' ' + label);
+  const parts = Object.entries(names).filter(([k]) => test[k]).map(([k, label]) => number(test[k]) + ' ' + t(label));
   $('#test').hidden = !parts.length;
-  $('#test').textContent = parts.length ? 'Test data · ' + parts.join(' · ') : '';
+  $('#test').textContent = parts.length ? (zh ? '測試資料 · ' : 'Test data · ') + parts.join(' · ') : '';
 }
 
 const percent = (n, of) => of ? Math.round(n / of * 100) + '%' : '–';
 const day = iso => iso ? new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' }) : '–';
-const countries = new Intl.DisplayNames(['en'], { type: 'region' });
+
 
 function cards(selector, items) {
   $(selector).replaceChildren(...items.map(([label, value, note]) => {
@@ -40,8 +71,8 @@ function cards(selector, items) {
     const b = document.createElement('b');
     const small = document.createElement('small');
     b.textContent = value;
-    small.textContent = note;
-    card.append(label, b, small);
+    small.textContent = t(note);
+    card.append(t(label), b, small);
     return card;
   }));
 }
@@ -50,28 +81,58 @@ function details({ captions: c, storage, accounts, kinds, kindsSince }) {
   const used = storage.bytes / storage.limit;
   cards('#training', [
     ['Captions checked', number(c.checked), 'saved by the speaker'],
-    ['Speaker edits', number(c.fixed), c.checked ? percent(c.fixed, c.checked) + ' of checked' : 'No captions yet'],
-    ['Saved on TWM', number(c.synced), 'of ' + number(c.twm) + ' recognised by TWM'],
-    ['Not on TWM yet', number(c.unsynced), c.overrides ? number(c.overrides) + ' more edited by the team' : c.unsynced ? 'Retry on the ASR page' : 'No retries needed']
+    ['Speaker edits', number(c.fixed), c.checked ? (zh ? '占已確認字幕的 ' + percent(c.fixed, c.checked) : percent(c.fixed, c.checked) + ' of checked') : 'No captions yet'],
+    ['Saved on TWM', number(c.synced), zh ? 'TWM 共辨識 ' + number(c.twm) + ' 筆' : 'of ' + number(c.twm) + ' recognised by TWM'],
+    ['Not on TWM yet', number(c.unsynced), c.overrides ? (zh ? '另有 ' + number(c.overrides) + ' 筆由團隊修改' : number(c.overrides) + ' more edited by the team') : c.unsynced ? 'Retry on the ASR page' : 'No retries needed']
   ]);
   const mb = n => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
-  $('#storage').textContent = 'About ' + mb(storage.bytes) + ' of ' + mb(storage.limit) + ' (' + Math.round(used * 100) + '%)';
+  $('#storage').textContent = (zh ? '約 ' : 'About ') + mb(storage.bytes) + (zh ? ' / ' : ' of ') + mb(storage.limit) + ' (' + Math.round(used * 100) + '%)';
   $('#meter').value = Math.min(used, 1);
-  $('#people').textContent = 'Accounts (' + number(accounts.length) + ')';
+  $('#people').textContent = t('Accounts') + ' (' + number(accounts.length) + ')';
   table('#accounts', ['Name', 'Email', 'Joined', 'Last login', 'Gifts', 'Voices'],
     accounts.map(a => [a.name || '–', a.email || '–', day(a.createdAt), day(a.lastLoginAt), a.gifts, a.voices]));
-  const rows = (kind, label = n => n) => kinds[kind].sort((a, b) => b.total - a.total).map(r => [label(r.name), r.today, r.total]);
+  const rows = (kind, label = t) => kinds[kind].sort((a, b) => b.total - a.total).map(r => [label(r.name), r.today, r.total]);
   const country = code => { try { return countries.of(code); } catch { return code; } };
   table('#pages', ['Page', 'Today', 'Views'], rows('page'));
   table('#countries', ['Country', 'Today', 'Visitor-days'], rows('country', country));
   table('#devices', ['Device', 'Today', 'Visitor-days'], rows('device'));
-  $('#kindsSince').textContent = kindsSince ? 'Pages, countries and devices are counted since ' + kindsSince + '.' : 'Nothing counted yet. These fill with the next visits.';
+  $('#kindsSince').textContent = zh
+    ? (kindsSince ? '頁面、國家或地區及裝置自 ' + kindsSince + ' 起統計。' : '尚無資料，待下次造訪後更新。')
+    : kindsSince ? 'Pages, countries and devices are counted since ' + kindsSince + '.' : 'Nothing counted yet. These fill with the next visits.';
 }
 
-const shortDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const metric = $('#metric');
-for (const [key, label] of Object.entries(fields)) metric.add(new Option(label, key));
-metric.value = 'gifts';
+function setLanguage() {
+  const locale = language.value;
+  document.documentElement.lang = locale;
+  zh = locale === 'zh-TW';
+  countries = new Intl.DisplayNames([locale], { type: 'region' });
+  shortDate = new Intl.DateTimeFormat(zh ? locale : 'en-GB', { day: 'numeric', month: zh ? 'numeric' : 'short', timeZone: 'UTC' });
+  for (const { node, text, label } of staticText) {
+    if (label) {
+      const value = zh ? label : node.dataset.labelEn;
+      node.setAttribute('aria-label', value);
+      if (node.hasAttribute('placeholder')) node.placeholder = value;
+    } else node.textContent = zh ? text : node.dataset.en;
+  }
+  const selected = metric.value || 'gifts';
+  fields = Object.fromEntries(Object.entries(fieldNames).map(([key, label]) => [key, t(label)]));
+  metric.replaceChildren(...Object.entries(fields).map(([key, label]) => new Option(label, key)));
+  metric.value = selected;
+  if (report) render(report);
+  for (const node of document.querySelectorAll('[data-message]')) node.textContent = t(node.dataset.message);
+  search.oninput?.();
+}
+
+function message(node, text) {
+  node.dataset.message = text;
+  node.textContent = t(text);
+}
+function failure(status, fallback) {
+  if (status === 401 || status === 403) return 'Invalid admin key.';
+  if (status === 429) return 'Too many requests. Try again later.';
+  return fallback;
+}
 
 function drawChart(days, since) {
   const field = metric.value;
@@ -98,7 +159,7 @@ function drawChart(days, since) {
     bar.style.height = (100 * day[field] / maximum) + '%';
     track.append(bar);
     const value = missing ? '—' : number(day[field]);
-    column.title = date.textContent + ' · ' + (missing ? 'No tracking' : value);
+    column.title = date.textContent + ' · ' + (missing ? t('No tracking') : value);
     column.setAttribute('aria-label', column.title);
     column.append(value, track, date);
     chart.append(column);
@@ -107,15 +168,19 @@ function drawChart(days, since) {
 
 function render(data) {
   const { days, totals, channels, since, test, history } = data;
-  $('#history').textContent = 'Logins include sign-up. Link shares count invite and gift link copies, app taps and completed device shares. Delivery is unconfirmed. '
+  $('#history').textContent = zh
+    ? '登入次數包含首次註冊。連結分享次數包含複製邀請或禮物連結、點選分享應用程式，以及完成裝置分享。無法確認對方是否收到。已納入過去的 ' + number(history.logins) + ' 次登入與 ' + number(history.shares) + ' 次分享，早期重複操作可能未完整記錄。'
+    : 'Logins include sign-up. Link shares count invite and gift link copies, app taps and completed device shares. Delivery is unconfirmed. '
     + 'Totals include ' + number(history.logins) + ' historical logins and ' + number(history.shares) + ' historical shares. Older repeats may be missing.';
   details(data);
-  $('#scope').textContent = number(totals.accounts) + ' organic account' + (totals.accounts === 1 ? '' : 's')
+  $('#scope').textContent = zh
+    ? number(totals.accounts) + ' 個自然用戶帳號 · 已排除 ' + number(data.teamExcluded) + ' 個團隊帳號'
+    : number(totals.accounts) + ' organic account' + (totals.accounts === 1 ? '' : 's')
     + ' · ' + number(data.teamExcluded) + ' team accounts excluded';
   testNote(test);
   const today = days[0];
-  const time = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Taipei' });
-  $('#date').textContent = shortDate.format(new Date(today.date)) + ' · Updated ' + time + ' Taipei';
+  const time = updated.toLocaleTimeString('en-GB', { timeZone: 'Asia/Taipei' });
+  $('#date').textContent = shortDate.format(new Date(today.date)) + (zh ? ' · 台北時間 ' + time + ' 更新' : ' · Updated ' + time + ' Taipei');
   metric.onchange = () => drawChart(days, since);
   $('#cards').replaceChildren();
   const keys = Object.keys(fields);
@@ -124,7 +189,7 @@ function render(data) {
     const value = document.createElement('b');
     const total = document.createElement('small');
     value.textContent = !since && ['visitors', 'views'].includes(key) ? '—' : number(today[key]);
-    total.textContent = number(totals[key]) + (key === 'visitors' ? ' visitor-days' : ' total');
+    total.textContent = zh ? '累計 ' + number(totals[key]) + (key === 'visitors' ? ' 人次' : '') : number(totals[key]) + (key === 'visitors' ? ' visitor-days' : ' total');
     card.append(fields[key], value, total);
     $('#cards').append(card);
   }
@@ -133,8 +198,9 @@ function render(data) {
   ]));
   drawChart(days, since);
   table('#channels', ['Source', 'Today', 'Visitor-days'], channels.sort((a,b) => b.today - a.today || b.total - a.total)
-    .map(c => [c.name, c.today, c.total]));
-  $('#since').textContent = since ? 'First recorded visit on ' + since + '.' : 'No visits recorded yet.';
+    .map(c => [t(c.name), c.today, c.total]));
+  $('#since').textContent = zh ? (since ? '首次造訪日期為 ' + since + '。' : '尚無造訪紀錄。')
+    : since ? 'First recorded visit on ' + since + '.' : 'No visits recorded yet.';
   $('form').hidden = true;
   $('nav').hidden = $('section').hidden = false;
 }
@@ -148,7 +214,7 @@ const search = $('#speakerSearch');
 function speakerCell(row) {
   const cell = document.createElement('div');
   const name = document.createElement('strong');
-  name.textContent = row.account?.name || row.account?.email || 'Account unavailable';
+  name.textContent = row.account?.name || row.account?.email || t('Account unavailable');
   cell.append(name);
   if (row.account?.name && row.account.email) {
     const email = document.createElement('small');
@@ -156,7 +222,7 @@ function speakerCell(row) {
     cell.append(email);
   }
   const note = document.createElement('small');
-  note.textContent = row.type + ' · ' + row.date;
+  note.textContent = t(row.type) + ' · ' + row.date;
   cell.append(note);
   return cell;
 }
@@ -169,22 +235,22 @@ function clearExamples() {
   changesOnly.checked = false;
   $('#comparisonFilter').hidden = true;
   $('#examples').replaceChildren();
-  $('#comparisonStatus').textContent = '';
+  message($('#comparisonStatus'), '');
 }
 transcripts.ontoggle = async () => {
   clearExamples();
   if (!transcripts.open) return;
   const request = pending = new AbortController();
   const status = $('#comparisonStatus');
-  status.textContent = 'Loading transcripts…';
+  message(status, 'Loading transcripts…');
   try {
     const response = await fetch('/api/analytics', {
       headers: { 'X-Admin-Key': key, 'X-Include-Training': '1' },
       signal: request.signal, cache: 'no-store'
     });
-    const { training, error } = await response.json();
+    const { training } = await response.json();
     if (request.signal.aborted) return;
-    if (!response.ok || !training) throw new Error(error || 'Unable to load transcripts.');
+    if (!response.ok || !training) return message(status, failure(response.status, 'Unable to load transcripts.'));
     const changed = training.filter(row => row.corrections.length);
     $('#comparisonFilter').hidden = !training.length;
     function display() {
@@ -192,39 +258,44 @@ transcripts.ontoggle = async () => {
       const rows = (changesOnly.checked ? changed : training).filter(({ account }) =>
         !query || [account?.name, account?.email].some(text => text?.toLowerCase().includes(query)));
       if (!rows.length) {
-        status.textContent = !training.length ? 'No confirmed captions yet.'
-          : query ? 'No matches. Check the account or clear the filters.' : 'No word changes in these transcripts.';
+        message(status, !training.length ? 'No confirmed captions yet.'
+          : query ? 'No matches. Check the account or clear the filters.' : 'No word changes in these transcripts.');
         return $('#examples').replaceChildren();
       }
-      status.textContent = 'Showing ' + rows.length + ' of ' + training.length + ' transcripts · Newest first';
+      delete status.dataset.message;
+      status.textContent = zh ? '顯示 ' + rows.length + ' 筆，共 ' + training.length + ' 筆逐字稿 · 最新在前'
+        : 'Showing ' + rows.length + ' of ' + training.length + ' transcripts · Newest first';
       table('#examples', ['Recording account', 'Original', 'Corrected', 'Corrections'], rows.map(row => [
         speakerCell(row),
-        row.original || 'No ASR result', row.corrected,
-        row.corrections.map(c => !c.from ? 'Added “' + c.to + '”' : !c.to ? 'Removed “' + c.from + '”' : c.from + ' → ' + c.to).join('\n')
-          || (!row.original.trim() ? 'No ASR result' : row.original === row.corrected ? 'Unchanged' : 'Formatting only')
+        row.original || t('No ASR result'), row.corrected,
+        row.corrections.map(c => !c.from ? (zh ? '新增「' + c.to + '」' : 'Added “' + c.to + '”')
+          : !c.to ? (zh ? '刪除「' + c.from + '」' : 'Removed “' + c.from + '”') : c.from + ' → ' + c.to).join('\n')
+          || t(!row.original.trim() ? 'No ASR result' : row.original === row.corrected ? 'Unchanged' : 'Formatting only')
       ]));
     }
     search.oninput = display;
     changesOnly.onchange = display;
     display();
-  } catch (error) {
-    if (!request.signal.aborted) status.textContent = error.message;
+  } catch {
+    if (!request.signal.aborted) message(status, 'Unable to load transcripts.');
   }
 };
 async function refresh(event) {
   event.preventDefault();
   transcripts.open = false;
   clearExamples();
-  $('#status').textContent = 'Loading…';
+  message($('#status'), 'Loading…');
   $('form button').disabled = $('#refresh').disabled = true;
   try {
     const response = await fetch('/api/analytics', { headers: { 'X-Admin-Key': key }, cache: 'no-store' });
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Unable to load report.');
+    if (!response.ok) return message($('#status'), failure(response.status, 'Unable to load report.'));
+    report = data;
+    updated = new Date();
     render(data);
-    $('#status').textContent = '';
-  } catch (error) {
-    $('#status').textContent = error.message;
+    message($('#status'), '');
+  } catch {
+    message($('#status'), 'Unable to load report.');
   } finally {
     $('form button').disabled = $('#refresh').disabled = false;
   }
@@ -236,3 +307,12 @@ $('form').onsubmit = event => {
 };
 $('#refresh').onclick = refresh;
 $('#lock').onclick = () => location.reload();
+
+try {
+  language.value = localStorage.getItem('analytics-language') === 'en' ? 'en' : 'zh-TW';
+} catch { language.value = 'zh-TW'; }
+language.onchange = () => {
+  try { localStorage.setItem('analytics-language', language.value); } catch {}
+  setLanguage();
+};
+setLanguage();

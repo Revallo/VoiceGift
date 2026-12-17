@@ -1,66 +1,70 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-TW">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Analytics · Voice Gift</title>
+<title data-en="Analytics · Voice Gift">數據分析 · Voice Gift</title>
 <link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="/assets/analytics.css">
 <script defer src="/assets/analytics.js"></script>
 </head>
 <body>
 <header><div class="wrap bar">
-  <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 13v4m6-10v16m6-20v24m6-17v10m6-7v4"/></svg>Voice Gift <span>Analytics</span></div>
-  <nav hidden aria-label="Report controls">
-    <button id="refresh"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M17 9a7 7 0 1 0-1 5M17 3v6h-6"/></svg>Refresh</button>
-    <button id="lock">Lock</button>
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 13v4m6-10v16m6-20v24m6-17v10m6-7v4"/></svg>Voice Gift <span data-en="Analytics">數據分析</span></div>
+  <select id="language" data-label-en="Language" aria-label="語言">
+    <option value="zh-TW" lang="zh-TW">繁體中文</option>
+    <option value="en" lang="en">English</option>
+  </select>
+  <nav hidden data-label-en="Report controls" aria-label="報表操作">
+    <button id="refresh"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M17 9a7 7 0 1 0-1 5M17 3v6h-6"/></svg><span data-en="Refresh">重新整理</span></button>
+    <button id="lock" data-en="Lock">鎖定</button>
   </nav>
 </div></header>
 <main class="wrap">
 <form>
-  <h1>Admin access</h1>
-  <p>Enter your key to view Voice Gift activity and transcripts.</p>
-  <label for="admin">Admin key</label>
+  <h1 data-en="Admin access">管理員登入</h1>
+  <p data-en="Enter your key to view Voice Gift activity and transcripts.">請輸入管理金鑰，查看 Voice Gift 的使用情況與逐字稿。</p>
+  <label for="admin" data-en="Admin key">管理金鑰</label>
   <input id="admin" type="password" required autocomplete="off">
-  <button>View report</button>
+  <button data-en="View report">查看報表</button>
 </form>
 <div id="status" role="status"></div>
 <section hidden>
-<div class="links"><a href="#overview">Overview</a><a href="#speech">Training data</a><a href="#people">Accounts</a><a href="#traffic">Traffic</a><a href="#space">Storage</a></div>
-<div class="bar" id="overview"><h1>Today</h1><p id="date"></p></div>
+<div class="links"><a href="#overview" data-en="Overview">總覽</a><a href="#speech" data-en="Training data">訓練資料</a><a href="#people" data-en="Accounts">帳號</a><a href="#traffic" data-en="Traffic">流量</a><a href="#space" data-en="Storage">儲存空間</a></div>
+<div class="bar" id="overview"><h1 data-en="Today">今天</h1><p id="date"></p></div>
 <div id="cards" class="metrics"></div>
 <small id="history"></small>
 <p id="scope"></p>
-<small>Product counts exclude team and test activity. Anonymous traffic and storage include it.</small>
+<small data-en="Product counts exclude team and test activity. Anonymous traffic and storage include it.">產品數據已排除團隊與測試活動。匿名流量與儲存空間仍包含這些活動。</small>
 <small id="test" hidden></small>
 
-<div class="bar trend"><h2>Last 14 days</h2><select id="metric" aria-label="Chart metric"></select></div>
+<div class="bar trend"><h2 data-en="Last 14 days">近 14 天</h2><select id="metric" data-label-en="Chart metric" aria-label="圖表指標"></select></div>
 <div id="chart" role="list"></div>
 <details open>
-  <summary>Daily breakdown</summary>
-  <div class="panel daily" tabindex="0"><table id="daily" aria-label="Daily activity"></table></div>
-  <small>Dates follow Taipei time. Recordings count when the speaker confirms the caption. Older recordings use the upload date. A dash means tracking had not started.</small>
+  <summary data-en="Daily breakdown">每日明細</summary>
+  <div class="panel daily" tabindex="0"><table id="daily" data-label-en="Daily activity" aria-label="每日活動"></table></div>
+  <small data-en="Dates follow Taipei time. Recordings count when the speaker confirms the caption. Older recordings use the upload date. A dash means tracking had not started.">日期以台北時間為準。錄音依錄音者確認字幕的日期計算，舊錄音則依上傳日期計算。破折號表示當時尚未開始追蹤。</small>
 </details>
 
-<div class="bar block" id="speech"><h2>Training data</h2><a href="/admin/asr">ASR details ↗</a></div>
+<div class="bar block" id="speech"><h2 data-en="Training data">訓練資料</h2><a href="/admin/asr" data-en="ASR details ↗">語音辨識詳情 ↗</a></div>
 <div id="training" class="metrics"></div>
-<small>Speaker edits include punctuation. Word corrections count only changes to words or phrases.</small>
+<small data-en="Speaker edits include punctuation. Word corrections count only changes to words or phrases.">錄音者的編輯次數包含標點符號的變更。字詞修正次數只計算字詞或片語的變更。</small>
 <details id="transcripts">
-  <summary>Compare transcripts</summary>
+  <summary data-en="Compare transcripts">比對逐字稿</summary>
   <div class="bar" id="comparisonFilter" hidden>
-    <input type="search" id="speakerSearch" placeholder="Search by name or email" aria-label="Search by name or email" autocomplete="off">
-    <label><input type="checkbox" id="changesOnly"> Word changes only</label>
+    <input type="search" id="speakerSearch" placeholder="搜尋姓名或電子郵件" data-label-en="Search by name or email" aria-label="搜尋姓名或電子郵件" autocomplete="off">
+    <label><input type="checkbox" id="changesOnly"> <span data-en="Word changes only">只顯示字詞變更</span></label>
   </div>
   <small id="comparisonStatus" role="status"></small>
-  <div class="panel"><table id="examples" aria-label="Original and corrected transcripts"></table></div>
+  <div class="panel"><table id="examples" data-label-en="Original and corrected transcripts" aria-label="原始與修正後的逐字稿"></table></div>
 </details>
 
-<h2 class="block" id="people">Accounts</h2>
-<div class="panel" tabindex="0"><table id="accounts" aria-label="Organic accounts"></table></div>
-<small>Only organic accounts appear here. Keep account details and transcripts within the team.</small>
+<h2 class="block" id="people" data-en="Accounts">帳號</h2>
+<div class="panel" tabindex="0"><table id="accounts" data-label-en="Organic accounts" aria-label="自然用戶帳號"></table></div>
+<small data-en="Only organic accounts appear here. Keep account details and transcripts within the team.">這裡只列出自然用戶的帳號。帳號資料與逐字稿僅供團隊內部使用。</small>
 
-<h2 class="block" id="traffic">Website traffic</h2>
+<h2 class="block" id="traffic" data-en="Website traffic">網站流量</h2>
 <p id="since"></p>
 <div class="pair">
   <div class="panel"><table id="channels"></table></div>
@@ -68,11 +72,11 @@
   <div class="panel"><table id="countries"></table></div>
   <div class="panel"><table id="devices"></table></div>
 </div>
-<small>Each browser counts once per Taipei day under its first source. Direct includes unknown sources. Page views include refreshes.</small>
+<small data-en="Each browser counts once per Taipei day under its first source. Direct includes unknown sources. Page views include refreshes.">每個瀏覽器每天依台北時間計算一次，歸入當天首次造訪的來源。直接造訪包含未知來源。重新整理也會計入瀏覽次數。</small>
 <small id="kindsSince"></small>
-<div class="bar block" id="space"><h2>Storage</h2><p id="storage"></p></div>
+<div class="bar block" id="space"><h2 data-en="Storage">儲存空間</h2><p id="storage"></p></div>
 <progress id="meter" max="1" value="0" aria-labelledby="storage"></progress>
-<small>Estimated from recording length. Check Upstash for exact usage.</small>
+<small data-en="Estimated from recording length. Check Upstash for exact usage.">依錄音長度估算。實際用量請至 Upstash 查看。</small>
 </section>
 </main>
 </body>

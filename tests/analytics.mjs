@@ -110,6 +110,8 @@ try {
     assert.equal((await get()).totals.visitors,2);
     assert.equal((await get()).channels.find(c=>c.name==='TikTok').today,1);
     await page.goto(base+'/admin/analytics');
+    assert.equal(await page.locator('form h1').innerText(),'管理員登入');
+    assert.equal(await page.locator('html').getAttribute('lang'),'zh-TW');
     await page.fill('input', process.env.ADMIN_KEY);
     await page.click('form button');
     await page.waitForSelector('article');
@@ -117,6 +119,9 @@ try {
     assert.equal(await page.locator('#cards b').last().innerText(),'3');
     assert.equal(await page.locator('#training b').nth(1).innerText(),'1');
     assert.equal(await page.locator('#accounts tbody tr').count(),1);
+    assert.match(await page.locator('#cards').innerText(),/登入次數/);
+    assert.match(await page.locator('#countries').innerText(),/印尼/);
+    await page.selectOption('#language','en');
     assert.equal(await page.locator('#scope').innerText(),'1 organic account · 0 team accounts excluded');
     assert.match(await page.locator('#countries').innerText(),/Indonesia/);
     await page.click('#transcripts summary');
@@ -126,6 +131,13 @@ try {
     await page.fill('#speakerSearch','ANA@');
     assert.equal(await page.locator('#examples tbody tr').count(),1);
     assert.match(await page.locator('#examples').innerText(), /ana@example.com/);
+    await page.selectOption('#metric','shares');
+    await page.selectOption('#language','zh-TW');
+    assert.equal(await page.locator('#metric').inputValue(),'shares');
+    assert.equal(await page.locator('#speakerSearch').inputValue(),'ANA@');
+    assert.equal(await page.locator('#examples tbody tr').count(),1);
+    assert.match(await page.locator('#examples').textContent(), /原始逐字稿/);
+    await page.selectOption('#language','en');
     await page.fill('#speakerSearch','nobody');
     assert.equal(await page.locator('#examples tbody tr').count(),0);
     await page.fill('#speakerSearch','');
@@ -141,14 +153,19 @@ try {
       assert.equal(await page.locator('#chart .column').count(),14);
       assert.equal(await page.locator('#daily th:visible').count(), width < 620 ? 2 : 11);
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      await page.selectOption('#language','zh-TW');
+      assert.equal(await page.locator('#daily th.active').innerText(),'瀏覽次數');
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       await page.selectOption('#metric', 'gifts');
       await page.locator('#daily').scrollIntoViewIfNeeded();
       if (process.env.SHOTS) await page.screenshot({path:join(process.env.SHOTS,`analytics-${width}.png`),fullPage:true});
+      await page.selectOption('#language','en');
     }
     await page.click('#transcripts summary');
     await page.waitForSelector('#examples tbody tr', {state:'detached'});
     await page.click('#lock');
     await page.waitForSelector('input');
+    assert.equal(await page.locator('form h1').innerText(),'Admin access');
     assert.deepEqual(await page.evaluate(async () => {
       const { shareRow } = await import('/assets/share.js');
       let calls = 0, cancel = true;

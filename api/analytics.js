@@ -3,12 +3,14 @@
 //      speakers fixed and how many reached TWM, the accounts (name, email, dates), and about how full the storage is.
 //      Transcript text is only returned on explicit admin request.
 // POST /api/analytics { id, source, page? } → counts one page load (assets/visit.js)
+// POST /api/analytics { action: "move-audio" } (header X-Admin-Key) → moves recordings from Redis to R2 for ~35 s,
+//      → { moved, left, failed } (the Storage block's button calls it again until nothing is left)
 import { priorLogins, priorShare } from '../lib/activity.js';
 import { isTeam } from '../lib/analytics-team.js';
 import { computeWordDiffs } from '../public/assets/word-diff.js';
 import { createHash } from 'node:crypto';
 import { HttpError, jsonBody, requireAdmin, route, send } from '../lib/http.js';
-import { addView, trafficCounts, trafficKinds, jsonRecords, listPaths } from '../lib/store.js';
+import { addView, trafficCounts, trafficKinds, jsonRecords, listPaths, audioInR2, moveAudioToR2, useR2 } from '../lib/store.js';
 
 const calendar = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Taipei' });
 const dayOf = timestamp => calendar.format(new Date(timestamp));
@@ -21,6 +23,7 @@ function deviceOf(agent) {
 }
 // What one stored file takes: storage keeps it as base64 (lib/store.js), and a voice is 16 kHz mono 16-bit WAV.
 const STORAGE_LIMIT = 256 * 1024 * 1024; // Upstash's free plan
+const R2_LIMIT = 10 * 1024 ** 3; // Cloudflare R2's free 10 GB (recordings, 2026-12-18)
 const base64 = (bytes) => Math.ceil(bytes / 3) * 4;
 const empty = () => ({ views: 0, visitors: 0, accounts: 0, logins: 0, shares: 0, gifts: 0, voices: 0, replies: 0, corrected: 0, fixes: 0 });
 
@@ -69,10 +72,14 @@ async function report(includeTraining) {
   const accounts = new Map();
   const owners = new Map();
   const excluded = new Set();
-  let bytes = 0;
+  let bytes = 0, waiting = 0;
+  const r2 = includeTraining ? null : await audioInR2(); // the recordings already in R2 are not in Redis any more
   function size(data) {
     bytes += base64(Buffer.byteLength(JSON.stringify(data)));
-    if (data.audioPath) bytes += base64(44 + (data.durationSec || 0) * 32000);
+    if (data.audioPath && !r2?.has(data.audioPath)) {
+      bytes += base64(44 + (data.durationSec || 0) * 32000);
+      waiting++;
+    }
   }
   // Resolve ownership before counting any messages, including old gift indexes.
   for (const p of users) {
@@ -167,7 +174,8 @@ async function report(includeTraining) {
   const people = [...accounts.values()].sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   const listed = Object.fromEntries(Object.entries(kinds).map(([k, rows]) => [k, Object.values(rows)]));
   return { days, totals, history, channels, since, test, kinds: listed, kindsSince, captions, accounts: people,
-    teamExcluded: [...excluded].filter(isTeam).length, storage: { bytes, limit: STORAGE_LIMIT } };
+    teamExcluded: [...excluded].filter(isTeam).length, storage: { bytes, limit: STORAGE_LIMIT,
+      r2: useR2 ? { on: Boolean(r2), bytes: r2 ? [...r2.values()].reduce((a, b) => a + b, 0) : 0, files: r2?.size || 0, limit: R2_LIMIT, waiting } : null } };
 }
 
 export default route({
@@ -177,6 +185,12 @@ export default route({
     send(res, 200, await report(req.headers['x-include-training'] === '1'));
   },
   async POST(req, res) {
+    if (req.headers['x-admin-key']) {
+      requireAdmin(req, 'Analytics');
+      const { action } = (await jsonBody(req)) || {};
+      if (action !== 'move-audio') throw new HttpError(400, 'Unknown action');
+      return send(res, 200, await moveAudioToR2({ budgetMs: 35000 }));
+    }
     if (!req.headers['content-type']?.startsWith('application/json') || Number(req.headers['content-length']) > 512)
       throw new HttpError(400, 'Invalid event');
     if (/bot|spider|crawler|facebookexternalhit|preview|lighthouse/i.test(req.headers['user-agent'] || '')) return send(res, 204);

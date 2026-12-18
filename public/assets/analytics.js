@@ -23,7 +23,7 @@ const translations = {
   Original: '原始逐字稿', Corrected: '修正後的逐字稿', Corrections: '修正內容', 'No ASR result': '無語音辨識結果',
   Unchanged: '未變更', 'Formatting only': '僅調整格式', 'Loading…': '載入中…',
   'Unable to load report.': '無法載入報表，請稍後再試。', 'Unable to load transcripts.': '無法載入逐字稿，請稍後再試。',
-  'Invalid admin key.': '管理金鑰錯誤。', 'Too many requests. Try again later.': '請求過於頻繁，請稍後再試。'
+  'Invalid admin key.': '管理金鑰錯誤。', 'Moving failed.': '移動失敗。', 'Too many requests. Try again later.': '請求過於頻繁，請稍後再試。'
 };
 const t = label => zh && Object.hasOwn(translations, label) ? translations[label] : label;
 const staticText = [...document.querySelectorAll('[data-en], [data-label-en]')].map(node => ({
@@ -88,6 +88,16 @@ function details({ captions: c, storage, accounts, kinds, kindsSince }) {
   const mb = n => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
   $('#storage').textContent = (zh ? '約 ' : 'About ') + mb(storage.bytes) + (zh ? ' / ' : ' of ') + mb(storage.limit) + ' (' + Math.round(used * 100) + '%)';
   $('#meter').value = Math.min(used, 1);
+  const r2 = storage.r2;
+  $('#r2box').hidden = !r2;
+  if (r2) {
+    const gb = n => (n / 1073741824).toFixed(0) + ' GB';
+    $('#r2').textContent = !r2.on ? (zh ? '目前無法連線至 Cloudflare R2，錄音暫存於 Upstash。' : 'Cloudflare R2 can’t be reached just now. Recordings are kept in Upstash meanwhile.')
+      : 'Cloudflare R2: ' + mb(r2.bytes) + (zh ? ' / ' : ' of ') + gb(r2.limit) + ' · ' + number(r2.files) + (zh ? ' 段錄音' : ' recordings');
+    $('#r2meter').value = Math.min(r2.bytes / r2.limit, 1);
+    $('#move').hidden = !r2.on || !r2.waiting;
+    $('#move').textContent = zh ? '將 ' + number(r2.waiting) + ' 段錄音移至 R2' : 'Move ' + number(r2.waiting) + ' recordings to R2';
+  }
   $('#people').textContent = t('Accounts') + ' (' + number(accounts.length) + ')';
   table('#accounts', ['Name', 'Email', 'Joined', 'Last login', 'Gifts', 'Voices'],
     accounts.map(a => [a.name || '–', a.email || '–', day(a.createdAt), day(a.lastLoginAt), a.gifts, a.voices]));
@@ -306,6 +316,31 @@ $('form').onsubmit = event => {
   refresh(event);
 };
 $('#refresh').onclick = refresh;
+// Copies, checks and only then removes from Upstash, ~35 s a call, until nothing is left (or a call moves nothing).
+$('#move').onclick = async event => {
+  const button = $('#move'), note = $('#moved');
+  button.disabled = true;
+  let total = 0;
+  try {
+    for (;;) {
+      note.textContent = (zh ? '移動中… 已完成 ' : 'Moving… done ') + number(total);
+      const response = await fetch('/api/analytics', { method: 'POST', headers: { 'X-Admin-Key': key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'move-audio' }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(t(failure(response.status, 'Moving failed.')));
+      total += data.moved;
+      if (!data.left || !data.moved) {
+        note.textContent = zh ? '已移動 ' + number(total) + ' 段' + (data.left ? '，' + number(data.left) + ' 段無法移動，仍留在 Upstash' : '')
+          : number(total) + ' moved' + (data.left ? ', ' + number(data.left) + ' could not be moved and stay in Upstash' : '');
+        break;
+      }
+    }
+  } catch (error) {
+    note.textContent = error.message;
+  }
+  button.disabled = false;
+  await refresh(event);
+};
 $('#lock').onclick = () => location.reload();
 
 try {

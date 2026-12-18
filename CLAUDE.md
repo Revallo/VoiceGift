@@ -16,7 +16,13 @@ the data is the side effect. This is a **prototype**: keep it simple and readabl
 - **Visitors (2026-12-14):** Vercel Web Analytics (Vercel → project → Analytics), loaded by `vt.js` on every page (not on localhost, not in the Mobile view shell, a prerendered page only once shown); cookieless, named on `/privacy`. **Both counters stay (2026-12-16, decided by Revallo):** our own too, `visit.js` on every page → `POST /api/analytics` (a random id per Taipei day in localStorage `vg-visit`, the source from `utm_source` or the referrer, skipped with GPC / Do Not Track; only daily counts kept, `addView()` in `lib/store.js`), read on `/admin/analytics` (ADMIN_KEY). **That page is the team's one link (2026-12-16, asked by Revallo):** also captions checked / fixed / saved on TWM (the rules of `api/asr.js`), the accounts with email and last login (test accounts left out), storage used (estimated from the voices' lengths, of 256 MB), and pages / countries / devices (own hash `vg:{traffic}:kinds`, `trafficKinds()`; the kind of page only, never a gift's address; country from Vercel's `x-vercel-ip-country`). Test: `node tests/analytics.mjs --browser`. `api/` is now at Vercel Hobby's 12 functions. Accounts: `/api/users?key=ADMIN_KEY`.
 - Storage: **Upstash Redis** (Vercel Marketplace, free: 256 MB, 500k commands/month; env `KV_REST_API_URL` + `KV_REST_API_TOKEN`),
   since 2026-11-19 when the account's Vercel Blob Hobby quota ran out (Blob code is kept as a fallback). Locally a `.data/` folder
-  with the same interface (`lib/store.js`).
+  with the same interface (`lib/store.js`). **Recordings in Cloudflare R2 (2026-12-18, asked by Revallo: the 256 MB filled with audio):**
+  every `gifts/<slug>/audio|thanks-audio/<id>.wav` goes to a private R2 bucket (free 10 GB, no egress fees; `lib/r2.js`, S3 API signed
+  with SigV4 by hand, no dependency; env `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, a token with
+  **Object Read & Write** on that bucket) when the store is Redis (never locally). Redis keeps the pathname in `vg:paths`, so listing and
+  deleting a gift are unchanged; a voice not in R2 is read from Redis; one R2 refuses is kept in Redis. The voices from before are moved by
+  the button in `/admin/analytics` → Storage (`POST /api/analytics {action: "move-audio"}`, `moveAudioToR2()`: copied, read back and
+  compared, only then deleted from Redis, ~35 s a call). Test: `node tests/r2.mjs` (fake Upstash + fake R2).
 - Frontend: plain HTML + ES modules, **no build step, no framework**. Fonts: **Archivo** (wide 125, 900, caps: display + titles) + **Inter**
   (everything else); Montserrat is gone. The look is **orange & black** (2026-12-02, replacing "Soft"): one dark theme for every page
   and occasion. Tokens: ink #0B0A09, ink-2 #161412, ink-3 #24201C, paper #F4EFE8, mute #A39C93, orange #FF5A1F, amber #FFB020,
@@ -37,7 +43,7 @@ the data is the side effect. This is a **prototype**: keep it simple and readabl
 - **Recordings: up to 90 seconds** (2026-11-28, was 15): `MAX_RECORDING_SEC` in `recorder.js` (friends and the recipient's thank-you)
   and `lib/gifts.js` (`api/message.js`, `api/thanks.js` refuse > 92 s, < 0.8 s). 90 s of WAV ≈ 2.9 MB (upload limit 4 MB in `lib/http.js`,
   Vercel 4.5 MB). Times read m:ss (`clock()`). A long caption (> 40 words) on the recipient's page scrolls in its own box, following the voice.
-  Storage: audio is base64 in Redis, so one 90 s voice ≈ 3.9 MB of the free 256 MB.
+  Storage: audio is raw WAV in R2 (≈ 2.9 MB per 90 s voice of the free 10 GB); in Redis (before 2026-12-18, or a fallback) it is base64, ≈ 3.9 MB of the free 256 MB.
   **Never capitals for captions, inputs or what people typed** (CSS `text-transform` only, strings unchanged).
   Icons: `assets/icons.js` (chunky two-tone SVG, fill = `--ico-fill`, now a dark tint, plus one-colour `line()` icons: `trashLine`, `mood*`), re-exported as `icon` from `common.js`;
   Shared page pieces (look.css "Pages v2", 2026-12-04): `.page-head` (eyebrow + `.page-title`, the name in orange `em`), `.glow-stage` + `.glow-rings` (the home's dot grid + orange rings behind a gift; the home's `.acc-*` accents moved to look.css), and on desktop the content centred in the screen. `record-focus.css` is gone and record.html no longer loads `birthday-reveal.css`. Beware: `place-items` on a block container shrinks its children in Chrome (justify-self in block layout); `.kinds-stage` resets it.

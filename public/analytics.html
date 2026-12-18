@@ -76,7 +76,12 @@
 <small id="kindsSince"></small>
 <div class="bar block" id="space"><h2 data-en="Storage">儲存空間</h2><p id="storage"></p></div>
 <progress id="meter" max="1" value="0" aria-labelledby="storage"></progress>
-<small data-en="Estimated from recording length. Check Upstash for exact usage.">依錄音長度估算。實際用量請至 Upstash 查看。</small>
+<div id="r2box" hidden>
+<p id="r2"></p>
+<progress id="r2meter" max="1" value="0" aria-labelledby="r2"></progress>
+<p><button id="move" hidden></button> <span id="moved"></span></p>
+</div>
+<small data-en="Upstash is estimated from the length of the recordings still kept there; check Upstash for exact usage. Recordings go to Cloudflare R2 (free 10 GB), counted exactly.">Upstash 依仍存放在其中的錄音長度估算，實際用量請至 Upstash 查看。錄音改存於 Cloudflare R2（免費 10 GB），為實際用量。</small>
 </section>
 </main>
 </body>

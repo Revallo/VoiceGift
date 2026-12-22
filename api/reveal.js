@@ -8,7 +8,7 @@
 //      (2026-12-05: a written note for some). to = [friendKey]: only these friends (picked on the page); without it, all of them.
 //      A friend gets their own voice, else the one for everyone, else their own note, else the text.
 import { route, send, query, jsonBody, cleanText, HttpError } from '../lib/http.js';
-import { loadGift, saveGift, publicGift, canOpen, tookBack, checkVerifyPin, loadMessages, loadThanksVoices, deleteThanksVoice, friendsOf, thanksTo } from '../lib/gifts.js';
+import { loadGift, saveGift, publicGift, openWith, tookBack, loadMessages, loadThanksVoices, deleteThanksVoice, friendsOf, thanksTo } from '../lib/gifts.js';
 import { requireUser, addThanks, loadUser } from '../lib/accounts.js';
 import { evenWords } from '../lib/asr.js';
 import { notify } from '../lib/push.js';
@@ -45,10 +45,9 @@ export default route({
     const gift = await loadGift(slug);
     // before the PIN: a right and a wrong PIN must answer the same to the account it was taken back from
     if (tookBack(gift, user)) throw new HttpError(403, `This gift went to someone else. Ask ${gift.organizer} about it.`);
-    if (k && k === gift.openKey && pin && !checkVerifyPin(gift, pin)) {
-      throw new HttpError(403, 'That PIN isn’t right. Please try again.');
-    }
-    if (!canOpen(gift, k, { pin })) {
+    // the tries at the PIN are counted (429 while the limit is spent, lib/limits.js)
+    if (!(await openWith(gift, user, k, pin))) {
+      if (k && k === gift.openKey && pin) throw new HttpError(403, 'That PIN isn’t right. Please try again.');
       throw new HttpError(403, `This link isn’t complete. Ask ${gift.organizer} for the link or PIN to the gift.`);
     }
     if (isOrganizer(gift, user)) throw new HttpError(403, `This gift is for ${gift.recipient}. Only they can open it.`);
@@ -56,12 +55,15 @@ export default route({
     // …and the one who opened it and the one who made it are friends from now on (2026-12-09, once per account; never
     // across a block): the next gift for that person, or an invite to record, is a tap on their chip
     const firstOpen = !gift.openedAt, newOpener = !(gift.openedBy || []).includes(user.id);
+    // …and this account opened it with the PIN as it is now: from here its PIN is no longer counted (openWith)
+    const newPinOk = Boolean(gift.verifyPin) && !(gift.pinOk || []).includes(user.id);
+    if (newPinOk) gift.pinOk = [...(gift.pinOk || []), user.id].slice(-20);
     if (firstOpen) gift.openedAt = new Date().toISOString();
     if (newOpener) {
       if (gift.ownerId) await connect(gift.ownerId, user.id).catch((e) => console.error(e));
       gift.openedBy = [...(gift.openedBy || []), user.id].slice(-20);
     }
-    if (firstOpen || newOpener) await saveGift(gift).catch(() => {});
+    if (firstOpen || newOpener || newPinOk) await saveGift(gift).catch(() => {});
     const all = await loadMessages(gift.slug, gift);
     const messages = all
       .filter((m) => m.finalText || m.asrText) // skip recordings abandoned before the caption step
@@ -80,7 +82,7 @@ export default route({
     const user = await requireUser(req);
     const b = await jsonBody(req);
     const gift = await loadGift(b.slug);
-    if (!canOpen(gift, b.k, { pin: b.pin }) || isOrganizer(gift, user) || tookBack(gift, user)) throw new HttpError(403, 'Only the person who received this gift can send the thank-you.');
+    if (isOrganizer(gift, user) || tookBack(gift, user) || !(await openWith(gift, user, b.k, b.pin))) throw new HttpError(403, 'Only the person who received this gift can send the thank-you.');
     const sentTo = thanksTo(gift);
     if (!sentTo) throw new HttpError(409, 'You already sent your thank-you.');
     const text = cleanText(b.text, 200);

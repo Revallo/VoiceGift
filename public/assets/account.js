@@ -176,7 +176,13 @@ else me().then((user) => {
   return page ? showAccount(user) : goOn();
 });
 
-// Once logged in, go to ?next= (same site only) or to the home page.
+// Once logged in, go to ?next= (same site only) or to the home page. The address is read the way the browser will read
+// it (2026-12-22): a pattern on the text let "/<tab>/evil.com" through, which the browser opens as //evil.com.
 function goOn(next = new URLSearchParams(location.search).get('next') || '') {
-  location.replace(/^\/(?![/\\])/.test(next) ? next : '/');
+  let to = '/';
+  try {
+    const u = new URL(next, location.origin);
+    if (next.startsWith('/') && u.origin === location.origin) to = u.href;
+  } catch { /* not an address: home */ }
+  location.replace(to);
 }

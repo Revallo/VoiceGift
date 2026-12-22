@@ -874,7 +874,12 @@ if (editSlug && editKey) {
     $('#createBtn span').textContent = 'Save changes';
     $('#whoPill').textContent = 'Edit gift';
     go('decorate');
-  }).catch(() => {});
+  }).catch((e) => {
+    // gone (deleted elsewhere, an old link) or not read: never an empty "new gift" under an edit address, where
+    // Continue would make a second gift
+    toast(e.status === 404 || e.status === 403 ? 'That gift is gone.' : e.message);
+    setTimeout(() => location.replace('/#gifts'), 1600);
+  });
 } else if (makingSlug) {
   read(makingSlug).then(({ gift, messages }) => {
     if (!gift.making) return location.replace(`/m/${gift.slug}?k=${editKey}`); // made already (another tab): its page

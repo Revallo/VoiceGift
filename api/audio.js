@@ -1,7 +1,7 @@
 // GET /api/audio?slug=…&id=…&k=…  or  …&token=…
 // Streams one recording: to the logged-in recipient (k = the recipient's key + pin), to the person who recorded it (token). Never to the organizer.
 import { route, send, query, HttpError } from '../lib/http.js';
-import { loadGift, canOpen, tookBack, findMessage, loadAudio } from '../lib/gifts.js';
+import { loadGift, openWith, tookBack, findMessage, loadAudio } from '../lib/gifts.js';
 import { currentUser } from '../lib/accounts.js';
 import { SAMPLE_SLUG, sampleMessages, demoAudio } from '../lib/demo.js';
 
@@ -18,8 +18,8 @@ export default route({
       const { msg } = await findMessage(gift.slug, String(q.id || ''), gift);
       const own = q.token && q.token === msg.token;
       const user = await currentUser(req);
-      if (!own && (tookBack(gift, user) || !(user && canOpen(gift, q.k, { pin: q.pin })))) throw new HttpError(403, 'Not allowed');
       if (!own && gift.ownerId && user?.id === gift.ownerId) throw new HttpError(403, 'Friends’ voices are only for the recipient');
+      if (!own && (!user || tookBack(gift, user) || !(await openWith(gift, user, q.k, q.pin)))) throw new HttpError(403, 'Not allowed');
       buf = await loadAudio(msg);
     }
     if (!buf) throw new HttpError(404, 'Recording not found');

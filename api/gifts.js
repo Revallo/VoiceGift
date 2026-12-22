@@ -6,14 +6,18 @@
 //                   At "Continue" a gift saved before its name was typed moves to a slug with the name (slug changes).
 //                   An edit never changes the PIN: a verifyPin in its body is ignored.
 import { route, send, jsonBody, cleanText, HttpError } from '../lib/http.js';
-import { createGift, loadGift, saveGift, deleteGift, loadMessages, slugForName, OCCASIONS, GIFT_FAMILIES, familyOf } from '../lib/gifts.js';
+import { createGift, loadGift, saveGift, saveUnderName, deleteGift, loadMessages, OCCASIONS, GIFT_FAMILIES, familyOf } from '../lib/gifts.js';
 import { LOCAL_KEYS } from '../public/assets/item-options.js';
 import { requireUser, addGift, forgetGift } from '../lib/accounts.js';
 import { countGift } from '../lib/limits.js';
 
 // cake = the gift and its decoration: { family, flavor, shape (its style), name, dots: [[x, y, colour]], stickers: [[emoji, x, y]] }
-function cleanCake(cake = {}) {
-  const flavor = /^[a-z]{2,16}$/.test(cake.flavor) ? cake.flavor : 'strawberry'; // the page falls back if unknown
+function cleanCake(cake) {
+  if (!cake || typeof cake !== 'object') cake = {};
+  // keys of the scene's lists; '' or unknown = the default. Strings only: an array like ["rose"] passes a regex as "rose"
+  // …and never a name every object has ("constructor"): the pages look these up in their lists
+  const key = (v) => (typeof v === 'string' && /^[a-z]{2,16}$/.test(v) && !(v in {}) ? v : '');
+  const flavor = key(cake.flavor) || 'strawberry'; // the page falls back if unknown
   const name = cleanText(cake.name, 30); // cake 14, bouquet 18, lantern words 30
   const inStage = ([, x, y]) => x >= 0 && x <= 390 && y >= 0 && y <= 400;
   const dots = Array.isArray(cake.dots)
@@ -26,9 +30,8 @@ function cleanCake(cake = {}) {
         .map(([e, x, y]) => [cleanText(e, 8), Math.round(+x) || 0, Math.round(+y) || 0])
         .filter((s) => s[0] && inStage(s))
     : [];
-  const shape = /^[a-z]{2,16}$/.test(cake.shape) ? cake.shape : ''; // a key of the scene's SHAPES; '' = the classic one
-  const font = /^[a-z]{2,16}$/.test(cake.font) ? cake.font : ''; // a key of NAME_FONTS (stage.js); '' = the default
-  const key = (v) => (/^[a-z]{2,16}$/.test(v) ? v : ''); // keys of the scene's lists; '' or unknown = the default
+  const shape = key(cake.shape); // a key of the scene's SHAPES; '' = the classic one
+  const font = key(cake.font); // a key of NAME_FONTS (stage.js); '' = the default
   const age = Math.max(0, Math.min(120, Math.round(+cake.age) || 0));
   const family = GIFT_FAMILIES.includes(cake.family) ? cake.family : ''; // '' = older pages: the occasion decides
   return { family, flavor, shape, font, name, dots, stickers, accent: key(cake.accent), pattern: key(cake.pattern), topper: key(cake.topper), greens: key(cake.greens), backdrop: key(cake.backdrop), music: key(cake.music), local: LOCAL_KEYS.includes(cake.local) ? cake.local : '', age };
@@ -44,8 +47,9 @@ function readGift(b, keepTitle = '', draft = false) {
   // "Other": the occasion in the organizer's own words (shown as the gift's title)
   const customTitle = occasion === 'custom' ? cleanText(b.customTitle, 60) || keepTitle : ''; // an edit without it keeps the title
   if (occasion === 'custom' && !customTitle && !draft) throw new HttpError(400, 'Please type what the gift is for.');
-  const rawPin = String(b.verifyPin || b.verifyAnswer || '1234').replace(/\D/g, '').slice(0, 4);
-  const verifyPin = rawPin.length === 4 ? rawPin : '1234';
+  // none, or not four digits: createGift makes a random one (never "1234", the first PIN anybody would try)
+  const rawPin = String(b.verifyPin || b.verifyAnswer || '').replace(/\D/g, '').slice(0, 4);
+  const verifyPin = rawPin.length === 4 ? rawPin : '';
   return { recipient, organizer, occasion, customTitle, verifyPin, cake: cleanCake(b.cake) };
 }
 
@@ -76,12 +80,15 @@ export default route({
     }
     Object.assign(gift, updates, { updatedAt: new Date().toISOString() });
     const was = gift.slug;
+    let moved = null;
     if (done && gift.making) {
       delete gift.making;
-      gift.slug = slugForName(was, gift.recipient) || was; // its link takes the name (nobody has it yet)
+      // its link takes the name (nobody has it yet): created under a slug nothing has, never over another gift
+      moved = await saveUnderName(gift);
+      if (moved) gift.slug = moved;
     }
-    await saveGift(gift);
-    if (gift.slug !== was) { // moved: the new one is saved first, so the gift is never missing
+    if (!moved) await saveGift(gift);
+    else { // moved: the new one is saved first, so the gift is never missing
       if (gift.ownerId) { await addGift(gift.ownerId, gift.slug); await forgetGift(gift.ownerId, was); }
       await deleteGift(was);
     }

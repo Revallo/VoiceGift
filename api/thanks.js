@@ -8,7 +8,7 @@
 //                                                          (or to the recipient who recorded it), and only until the note expires
 // Sending them is POST /api/reveal (with `voices`).
 import { route, send, query, rawBody, jsonBody, cleanText, HttpError } from '../lib/http.js';
-import { loadGift, canOpen, tookBack, analyzeWav, CONSENT_VERSION, createThanksVoice, findThanksVoice, deleteThanksVoice, MAX_RECORDING_SEC, thanksTo, cleanLang } from '../lib/gifts.js';
+import { loadGift, openWith, tookBack, analyzeWav, CONSENT_VERSION, createThanksVoice, findThanksVoice, deleteThanksVoice, MAX_RECORDING_SEC, thanksTo, cleanLang } from '../lib/gifts.js';
 import { requireUser, findThanksNote } from '../lib/accounts.js';
 import { getObject, putJSON } from '../lib/store.js';
 import { transcribe, asrProvider, evenWords, computeCorrections, syncCorrection } from '../lib/asr.js';
@@ -39,7 +39,7 @@ async function liveWords(q, durationSec, speechStartSec, speechEndSec) {
 async function recipientOf(req, { slug, k, pin }) {
   const user = await requireUser(req, 'Please log in first.');
   const gift = await loadGift(slug);
-  if (!canOpen(gift, k, { pin }) || (gift.ownerId && gift.ownerId === user.id) || tookBack(gift, user)) throw new HttpError(403, 'Only the person who received this gift can do this.');
+  if ((gift.ownerId && gift.ownerId === user.id) || tookBack(gift, user) || !(await openWith(gift, user, k, pin))) throw new HttpError(403, 'Only the person who received this gift can do this.');
   if (!thanksTo(gift)) throw new HttpError(409, 'You already sent your thank-you.'); // sent to everyone at once (before 2026-12-07)
   return { user, gift };
 }

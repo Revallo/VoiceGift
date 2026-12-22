@@ -128,6 +128,18 @@
 (() => {
   if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || document.getElementById('viewFrame')) return;
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  // Never a gift's address or its key (2026-12-22): the script sends the whole address, so /m/<slug>?k=<the dashboard
+  // key> and /r/<slug>?k=<the recipient's key> went into the visit counts. Only the kind of page leaves, like our own
+  // counter (visit.js): the slug reads "gift", and of the query only utm_* stays (where the visitor came from).
+  window.va('beforeSend', (event) => {
+    try {
+      const u = new URL(event.url);
+      u.pathname = u.pathname.replace(/^\/(g|r|m)\/(?!sample(?:\/|$))[^/]+/, '/$1/gift');
+      u.search = new URLSearchParams([...u.searchParams].filter(([k]) => k.startsWith('utm_'))).toString();
+      u.hash = '';
+      return { ...event, url: u.href };
+    } catch { return null; } // not an address: nothing is sent
+  });
   const load = () => {
     const s = document.createElement('script');
     s.defer = true;

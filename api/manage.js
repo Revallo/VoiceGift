@@ -23,7 +23,7 @@ import crypto from 'node:crypto';
 import { priorShare, recordActivity } from '../lib/activity.js';
 import { isTeam } from '../lib/analytics-team.js';
 import { route, send, query, jsonBody, HttpError } from '../lib/http.js';
-import { loadGift, saveGift, publicGift, loadMessages, findMessage, deleteMessage, deleteGift } from '../lib/gifts.js';
+import { loadGift, saveGift, publicGift, pinChanged, loadMessages, findMessage, deleteMessage, deleteGift } from '../lib/gifts.js';
 import { isDemoId } from '../lib/demo.js';
 import { forgetGift, currentUser, requireUser, loadUser, publicPerson, userByUsername, normUsername, canonEmail } from '../lib/accounts.js';
 import { reach, befriend, deliver, holdFor, unhold, dismissInbox, inboxItem, refresh, isBlockedBy } from '../lib/social.js';
@@ -120,6 +120,7 @@ async function sendTo(gift, me, who, origin) {
     await dismissInbox(before, 'gift', gift.slug);
     const old = gift.verifyPin;
     while (gift.verifyPin === old) gift.verifyPin = String(crypto.randomInt(10000)).padStart(4, '0');
+    pinChanged(gift);
     gift.unsent = [...new Set([...(gift.unsent || []), before])];
   }
   gift.priorShareAt = priorShare(gift);
@@ -234,8 +235,11 @@ export default route({
     const b = await jsonBody(req);
     const gift = await authed(b.slug, b.key);
     if (b.action === 'update-delivery') {
-      const rawPin = String(b.verifyPin || b.verifyAnswer || '1234').replace(/\D/g, '').slice(0, 4);
-      gift.verifyPin = rawPin.length === 4 ? rawPin : '1234';
+      // four digits or nothing changes (it used to become "1234", the first PIN anybody would try)
+      const rawPin = String(b.verifyPin ?? b.verifyAnswer ?? '');
+      if (!/^\d{4}$/.test(rawPin)) throw new HttpError(400, 'The PIN needs 4 digits.');
+      if (rawPin !== gift.verifyPin) pinChanged(gift);
+      gift.verifyPin = rawPin;
       gift.updatedAt = new Date().toISOString();
       await saveGift(gift);
       if (gift.sentToId) { // sent in the app: the item on the recipient's home carries the PIN; it gets the new one quietly

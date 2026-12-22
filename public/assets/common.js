@@ -67,7 +67,8 @@ export function showScreen(name) {
 }
 
 export function slugFromPath() {
-  return decodeURIComponent(location.pathname.split('/').filter(Boolean)[1] || '');
+  const part = location.pathname.split('/').filter(Boolean)[1] || '';
+  try { return decodeURIComponent(part); } catch { return ''; } // a broken %-code: no gift, so the page says so
 }
 
 export function fmtAgo(iso) {

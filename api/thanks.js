@@ -13,7 +13,7 @@ import { requireUser, findThanksNote } from '../lib/accounts.js';
 import { getObject, putJSON } from '../lib/store.js';
 import { transcribe, asrProvider, evenWords, computeCorrections, syncCorrection } from '../lib/asr.js';
 import { countRecording, countLive } from '../lib/limits.js';
-import { twmConfigured, twmLiveUrl, twmTaskText } from '../lib/twm-asr.js';
+import { twmConfigured, twmLiveUrl, twmTaskText, pickLiveWords } from '../lib/twm-asr.js';
 
 // TWM can be slow or half down (2026-12-07: its gateway answered "degraded" and 502s, the ASR server ran ~10 s behind),
 // and a thank-you of five words sat on "Writing it down" for over a minute, then failed (the upload waited for the live
@@ -22,17 +22,18 @@ import { twmConfigured, twmLiveUrl, twmTaskText } from '../lib/twm-asr.js';
 const LIVE_READ_MS = 4000, RECOGNISE_MS = 15000, SYNC_MS = 5000;
 const within = (p, ms, fallback) => Promise.race([p, new Promise((r) => setTimeout(() => r(fallback), ms))]);
 
-// The words of a live stream (2026-12-05: the thank-you records like a friend's voice, assets/live-asr.js): read back from TWM,
-// so the label is TWM's; the page's copy if TWM has not written it yet or is slow. A stream TWM had not finished when the
-// page stopped waiting (livePart=1) keeps its task and the words so far: recognising the WAV again would ask the same busy
-// TWM. A copy of api/message.js liveWords, kept apart on purpose: the friends' recording is not touched by the thank-you.
+// The words of a live stream (2026-12-05: the thank-you records like a friend's voice, assets/live-asr.js). The page names
+// the task, so TWM's words for it are only taken when they are the ones the page heard (pickLiveWords); the page's copy if
+// TWM has not written it yet or is slow. A stream TWM had not finished when the page stopped waiting (livePart=1) keeps
+// its task and the words so far: recognising the WAV again would ask the same busy TWM.
+// A copy of api/message.js liveWords, kept apart on purpose: the friends' recording is not touched by the thank-you.
 async function liveWords(q, durationSec, speechStartSec, speechEndSec) {
   if (asrProvider !== 'twm' || !/^[0-9]{1,20}$/.test(String(q.liveTask || ''))) return null;
+  const heard = cleanText(q.liveText, 2000), partial = q.livePart === '1' || undefined;
+  if (!heard && !partial) return null;
   // a stream TWM had not finished is not read back: TWM is busy, and what it stored so far is what the page has
-  const read = q.livePart === '1' ? Promise.resolve('') : twmTaskText(q.liveTask).catch((e) => { console.error(e); return ''; });
-  const text = (await within(read, LIVE_READ_MS, '')) || cleanText(q.liveText, 2000);
-  if (!text && q.livePart !== '1') return null;
-  return { text, words: evenWords(text, durationSec, new Set(), speechStartSec, speechEndSec), typos: [], taskId: String(q.liveTask), live: true, partial: q.livePart === '1' || undefined };
+  const live = partial ? { text: heard } : pickLiveWords(await within(twmTaskText(q.liveTask).catch((e) => { console.error(e); return ''; }), LIVE_READ_MS, ''), heard);
+  return live && { text: live.text, words: evenWords(live.text, durationSec, new Set(), speechStartSec, speechEndSec), typos: [], taskId: String(q.liveTask), live: true, own: live.own, partial };
 }
 
 // Only the recipient (key + PIN, logged in, not the organizer); friends still without a thank-you are checked when it is sent.
@@ -91,6 +92,7 @@ export default route({
       asrTypos: asr.typos || [],
       asrTaskId: asr.taskId ?? null, // the task on the ASR side (TWM), where the correction is written back
       asrLive: asr.live || undefined, // recognised live while recording (the page streamed to TWM)
+      asrTaskOwn: asr.own || undefined, // TWM's words for that task were seen to be this voice's (else looked at again on save)
       asrLivePartial: asr.partial, // TWM had not finished the stream when the page stopped waiting: asrText may miss the end
       asrError: asr.error || undefined,
       asrLiveNote: cleanText(q.liveNote, 300) || undefined, // how the live stream went, for /admin/asr

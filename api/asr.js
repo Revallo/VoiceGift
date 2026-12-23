@@ -135,7 +135,8 @@ async function editSubtitle(body, item, path) {
     throw new HttpError(400, 'Enter 1–2,000 characters.');
   try {
     if (operation === 'publish' && text === item.finalText) {
-      item.asrSync = await syncCorrection({ ...item, asrSync: null }, text);
+      // asrTaskOwn: the team picked this task and confirmed, so TWM's words for it (maybe the team's own edit) are not compared
+      item.asrSync = await syncCorrection({ ...item, asrSync: null, asrTaskOwn: true }, text);
       if (!item.asrSync?.ok) throw new Error('Save failed');
     } else if (operation === 'draft' || operation === 'publish') {
       await twmSaveCorrection(task, text, {

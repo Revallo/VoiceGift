@@ -10,7 +10,7 @@ import { requireUser } from '../lib/accounts.js';
 import { dismissInbox, connect } from '../lib/social.js';
 import { notify } from '../lib/push.js';
 import { LIMITS, countRecording, countLive } from '../lib/limits.js';
-import { twmConfigured, twmLiveUrl, twmTaskText } from '../lib/twm-asr.js';
+import { twmConfigured, twmLiveUrl, twmTaskText, pickLiveWords } from '../lib/twm-asr.js';
 import { cleanFlower, cleanLantern, cleanDish, cleanItem, cleanLang } from '../lib/gifts.js';
 
 async function authorized(body) {
@@ -20,15 +20,16 @@ async function authorized(body) {
   return found;
 }
 
-// The words of a live stream (the page streamed to TWM while recording, assets/live-asr.js): read back from TWM, so the
-// label is TWM's and not the page's; the page's copy only if TWM has not written it yet. No words: null (the WAV is recognised as usual).
+// The words of a live stream (the page streamed to TWM while recording, assets/live-asr.js). The page names the task, so
+// TWM's words for it are only taken when they are the ones the page heard (pickLiveWords: someone else's number gives
+// nothing away); the page's copy while TWM has not written it yet. No words, or another voice's: null (the WAV is
+// recognised as usual).
 async function liveWords(q, durationSec, speechStartSec, speechEndSec) {
   if (asrProvider !== 'twm' || !/^[0-9]{1,20}$/.test(String(q.liveTask || ''))) return null;
-  let text = '';
-  try { text = await twmTaskText(q.liveTask); } catch (e) { console.error(e); }
-  if (!text) text = cleanText(q.liveText, 2000);
-  if (!text) return null;
-  return { text, words: evenWords(text, durationSec, new Set(), speechStartSec, speechEndSec), typos: [], taskId: String(q.liveTask), live: true };
+  const heard = cleanText(q.liveText, 2000);
+  if (!heard) return null;
+  const live = pickLiveWords(await twmTaskText(q.liveTask).catch((e) => { console.error(e); return ''; }), heard);
+  return live && { text: live.text, words: evenWords(live.text, durationSec, new Set(), speechStartSec, speechEndSec), typos: [], taskId: String(q.liveTask), live: true, own: live.own };
 }
 
 export default route({
@@ -98,6 +99,7 @@ export default route({
       asrTypos: asr.typos || [],
       asrTaskId: asr.taskId ?? null, // the task on the ASR side (TWM), where the correction is written back
       asrLive: asr.live || undefined, // recognised live while recording (the page streamed to TWM)
+      asrTaskOwn: asr.own || undefined, // TWM's words for that task were seen to be this voice's (else looked at again on save)
       asrLiveNote: cleanText(q.liveNote, 300) || undefined, // how the live stream went ("codes 100 180 · 12 partial · 3 final…"), for /admin/asr
       asrError: asr.text ? undefined : asr.error || 'no words', // why the speaker got an empty box (shown on /admin/asr)
       finalText: null,

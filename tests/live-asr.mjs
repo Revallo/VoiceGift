@@ -16,7 +16,7 @@ const { WebSocketServer } = require('ws');
 const errors = [];
 const TWM = 3999, APP = 3101, BASE = `http://localhost:${APP}`;
 const TASK = '777001';
-const got = { bytes: 0, eos: false, put: null, tickets: 0, slow: false, lang: 'id' }; // slow: TWM never says done and its HTTP API hangs (2026-12-07)
+const got = { bytes: 0, eos: false, put: null, tickets: 0, slow: false, lang: 'id', words: '' }; // slow: TWM never says done and its HTTP API hangs (2026-12-07)
 
 // ---- the fake TWM ----
 const fake = http.createServer((req, res) => {
@@ -26,7 +26,7 @@ const fake = http.createServer((req, res) => {
   if (req.url.includes(`/subtitle/tasks/${TASK}/subtitle-json`)) {
     if (got.slow) return; // never answers
     if (req.method === 'PUT') { let b = ''; req.on('data', (c) => (b += c)); return req.on('end', () => { got.put = JSON.parse(b); json({ code: 200 }); }); }
-    return json({ code: 200, data: { subtitle: [{ speaker: 'speaker_1', startTime: '00:00:00.200', endTime: '00:00:02.000', text: 'halo selamat ulang tahun dimas' }], speakers: [] } });
+    return json({ code: 200, data: { subtitle: [{ speaker: 'speaker_1', startTime: '00:00:00.200', endTime: '00:00:02.000', text: got.words }], speakers: [] } });
   }
   json({ code: 404, error: 'nope' });
 });
@@ -43,6 +43,7 @@ wss.on('connection', (ws, req) => {
     if (!isBinary) {
       if (String(data) === 'EOS') {
         got.eos = true;
+        got.words = got.slow ? 'makasih semua' : 'halo selamat ulang tahun dimas'; // what TWM keeps for the task: this stream's words (2026-12-23: they are compared)
         if (got.slow) { ws.send(JSON.stringify({ code: 200, end: 0, result: [{ segment: 0, transcript: 'makasih semua', final: 1 }] })); return; } // and no 204
         ws.send(JSON.stringify({ code: 200, end: 0, result: [{ segment: 0, transcript: 'halo selamat ulang tahun', final: 1 }, { segment: 1, transcript: 'dimas', final: 1 }] }));
         setTimeout(() => { ws.send(JSON.stringify({ code: 204 })); ws.close(); }, 100);

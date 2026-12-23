@@ -16,6 +16,18 @@ export function model({ THREE, root, opts, tex, redraw }) {
   let seed = 5;
   const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const radiusAt = (y) => { const sh = SHAPES[st.shape]; return Math.max(0, (sh.hw * (y - TOP)) / (BASE - TOP)) * K; }; // y in stage px
+  // The branches' real surface (2026-12-23): how far from the trunk the outermost tier is at a height (world y) and an
+  // angle (0 = the front), waves and all. The lights lie on this, so no tier swallows them.
+  const tiers = () => { const T = SHAPES[st.shape].tiers; return Array.from({ length: T }, (_, k) => {
+    const top = k === 0 ? TOP : TOP + ((BASE - TOP) * k) / T - 34, bot = TOP + ((BASE - TOP) * (k + 1)) / T;
+    return { top, bot, r: radiusAt(bot) + (T > 1 ? 6 * K : 0), h: (bot - top) * K };
+  }); };
+  function surfaceAt(y, angle, list) {
+    const wave = Math.sin((Math.PI / 2 - angle) * SHAPES[st.shape].bumps * 2.2);
+    let out = 0;
+    for (const t of list) { const f = (Y(t.top) - y) / t.h; if (f > 0 && f < 1.05) out = Math.max(out, t.r * Math.min(1, f) * (1.03 + 0.06 * f * wave)); }
+    return out;
+  }
 
   // ---------- needles ----------
   const needles = (hex, snow) => tex.once(`needles${hex}${snow}`, () => tex.canvas(512, 256, (g, w, h) => {
@@ -30,10 +42,7 @@ export function model({ THREE, root, opts, tex, redraw }) {
     const f = FLAVORS[st.flavor], sh = SHAPES[st.shape];
     const map = needles(f.tree, f.snow);
     const mat = new THREE.MeshStandardMaterial({ map, color: '#b8c8b8', roughness: 0.95, bumpMap: map, bumpScale: 0.03, envMapIntensity: 0.35 });
-    const T = sh.tiers;
-    for (let k = 0; k < T; k++) {
-      const ytTop = k === 0 ? TOP : TOP + ((BASE - TOP) * k) / T - 34, ytBot = TOP + ((BASE - TOP) * (k + 1)) / T;
-      const r = radiusAt(ytBot) + (T > 1 ? 6 * K : 0), h = (ytBot - ytTop) * K;
+    for (const { bot: ytBot, r, h } of tiers()) {
       const geo = new THREE.ConeGeometry(r, h, 72, 6, true);
       const pos = geo.attributes.position, v = new THREE.Vector3();
       for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); const a = Math.atan2(v.z, v.x), bottom = (h / 2 - v.y) / h; const k2 = 1 + 0.06 * bottom * Math.sin(a * sh.bumps * 2.2) + 0.03 * Math.sin(a * 37 + v.y * 20); pos.setXYZ(i, v.x * k2, v.y - (bottom > 0.97 ? 0.04 * Math.abs(Math.sin(a * sh.bumps * 2.2)) : 0), v.z * k2); }
@@ -107,26 +116,46 @@ export function model({ THREE, root, opts, tex, redraw }) {
   const socketMat = new THREE.MeshStandardMaterial({ color: '#2B3A2A', roughness: 0.6 });
   const wireMat = new THREE.MeshStandardMaterial({ color: '#1E2A1C', roughness: 0.7 });
   let list = [], layout = { n: 0, spots: 0, items: [] }, starlit = false;
+  // a lit bulb's colour goes pale: a deeper glass keeps it readable against the green
+  const deep = (hex) => { const c = new THREE.Color(hex), q = {}; c.getHSL(q); return c.setHSL(q.h, Math.min(1, q.s), q.l * (q.l > 0.8 ? 0.95 : 0.84)); };
   function buildLights() {
     lights.clear();
     const total = Math.min(40, Math.max(layout.n, layout.spots, 12));
     const sp = bulbSpots(total, st.shape);
     const size = sp[0]?.size || 30;
     const scale = size / 30;
-    const pts = sp.map((p) => { const r = radiusAt(p.y) * 1.02, x = X(p.x); const z = Math.sqrt(Math.max(0, r * r - x * x)) + 0.02; return new THREE.Vector3(x, Y(p.y), z); });
-    if (pts.length > 1) lights.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 6, 0.008, 5), wireMat));
+    // Every bulb hangs outside the branches: leaning with their slope, pushed out until its whole glass is clear of them.
+    const ts = tiers(), big = scale * 1.35, glassR = 0.085 * big, lean = Math.atan((SHAPES[st.shape].hw) / (BASE - TOP)) * 0.55;
+    const hang = sp.map((p) => {
+      const y = Y(p.y), a = Math.asin(Math.max(-0.88, Math.min(0.88, X(p.x) / (radiusAt(p.y) || 1))));
+      let d = surfaceAt(y, a, ts) + 0.02;
+      for (let k = -1; k <= 6; k++) { const down = (k / 6) * 0.17 * big; d = Math.max(d, surfaceAt(y - down * Math.cos(lean), a, ts) + glassR * 0.8 - down * Math.sin(lean)); }
+      return { y, a, d };
+    });
+    const at = (y, a, d) => new THREE.Vector3(Math.sin(a) * d, y, Math.cos(a) * d);
+    const pts = hang.map((q) => at(q.y, q.a, q.d));
+    if (pts.length > 1) {
+      // the wire runs from bulb to bulb over the branches between them
+      const way = [];
+      hang.forEach((q, i) => {
+        way.push(pts[i]);
+        const n = hang[i + 1];
+        if (n) for (let k = 1; k < 5; k++) { const t = k / 5, y = q.y + (n.y - q.y) * t - 0.05 * big * 4 * t * (1 - t), a = q.a + (n.a - q.a) * t; way.push(at(y, a, Math.max(surfaceAt(y, a, ts) + 0.025, (q.d + (n.d - q.d) * t) * 0.97))); }
+      });
+      const wire = add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(way), way.length * 4, 0.011, 6), wireMat), lights); wire.receiveShadow = false;
+    }
     list = sp.map((p, i) => {
       const g = new THREE.Group(); g.position.copy(pts[i]);
       const own = bulbOwner(i, layout.n); // an echo looks like the voice it repeats
       const k = bulbKey(layout.items[own], own);
-      const hex = ITEM_COLORS[k.color]?.hex || '#F9B949';
-      const mat = new THREE.MeshPhysicalMaterial({ color: hex, roughness: 0.15, clearcoat: 1, transmission: 0.25, thickness: 0.1, emissive: hex, emissiveIntensity: 0 });
+      const hex = `#${deep(ITEM_COLORS[k.color]?.hex || '#F9B949').getHexString()}`;
+      const mat = new THREE.MeshPhysicalMaterial({ color: hex, roughness: 0.15, clearcoat: 1, emissive: hex, emissiveIntensity: 0 });
       const socket = add(new THREE.Mesh(socketGeo, socketMat), g); socket.position.y = 0.02;
       const glass = new THREE.Mesh(glassGeo(k.type), mat); glass.position.y = k.type === 'drop' ? -0.01 : -0.07; glass.castShadow = true;
       g.add(glass);
-      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex.glow('rgba(255,255,255,.75)', 'rgba(255,255,255,0)'), color: hex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); halo.scale.set(0.42, 0.42, 1); halo.position.y = -0.07; g.add(halo);
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex.glow('rgba(255,255,255,.75)', 'rgba(255,255,255,0)'), color: hex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); halo.scale.set(0.36, 0.36, 1); halo.position.y = -0.07; g.add(halo);
       g.scale.setScalar(scale * 1.35);
-      g.rotation.z = (i % 2 ? 1 : -1) * 0.25;
+      g.rotation.set(-lean, hang[i].a, (i % 2 ? 1 : -1) * 0.14, 'YXZ'); // faces outwards, lies along the slope
       const anchor = new THREE.Object3D(); anchor.position.y = -0.05; g.add(anchor);
       lights.add(g);
       return { g, glass, mat, halo, anchor, lit: false, active: false, lvl: 0, spot: false, i };
@@ -185,7 +214,7 @@ export function model({ THREE, root, opts, tex, redraw }) {
         l.glass.visible = !s.spot;
         if (l.lit) lit++;
       });
-      lamp.intensity = Math.min(16, lit * 0.6);
+      lamp.intensity = Math.min(6, lit * 0.35);
     },
     event(name) {
       if (name === 'finaleStart') starlit = true;
@@ -195,11 +224,11 @@ export function model({ THREE, root, opts, tex, redraw }) {
       let moving = false;
       for (const l of list) {
         const chase = starlit ? 0.5 + 0.5 * Math.sin(t * 6 - l.i * 0.45) : 1;
-        const on = l.lit ? (l.active ? 2.6 : 1.5) * chase + l.lvl * 1.5 : 0;
+        const on = l.lit ? (l.active ? 1.7 : 0.8) * chase + l.lvl * 1.5 : 0;
         l.mat.emissiveIntensity = on;
         l.mat.color.set(l.mat.emissive).multiplyScalar(l.lit ? 1 : 0.28);
         l.halo.visible = l.lit;
-        l.halo.material.opacity = Math.min(1, on / 2);
+        l.halo.material.opacity = Math.min(1, on * 0.6);
         if (starlit && l.lit) moving = true;
       }
       if (starMat) { starMat.emissiveIntensity = starlit ? 2.2 : 0.15; starGlow.material.opacity = starlit ? 0.9 : 0; }

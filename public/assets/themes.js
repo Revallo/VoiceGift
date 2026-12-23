@@ -641,6 +641,9 @@ const GIFT_STYLE = { tree: 'slim' };
 export const usualStyle = (occasion, family) => OCCASIONS[occasion]?.prefer?.[family] || GIFT_STYLE[family] || 'classic';
 
 export const TEMPLATES = [
+  // `season`: only on the home while that season is on (season.js), and first
+  { id: 'christmas', season: 'christmas', occasion: 'christmas', gift: 'tree', style: 'slim', label: 'Christmas tree',
+    look: { flavor: 'pine', accent: 'red', pattern: 'plain', topper: 'star' } },
   { id: 'birthday', occasion: 'birthday', gift: 'cake', style: 'tower', label: 'Birthday cake',
     look: { flavor: 'strawberry', accent: 'white', pattern: 'sprinkles', topper: 'age', age: 17 } },
   { id: 'graduation', occasion: 'graduation', gift: 'bouquet', style: 'box', label: 'Graduation bouquet',

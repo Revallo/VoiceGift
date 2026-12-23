@@ -24,7 +24,7 @@ async function open(w, h, { user = null, motion = true } = {}) {
   return { c, p };
 }
 const visible = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); return Boolean(e && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden'); }, sel);
-const home = async (p) => { await p.goto(`${BASE}/`); await p.waitForSelector('[data-screen="home"]:not([hidden])'); await p.waitForSelector('.flip-card .mini > *', { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(400); };
+const home = async (p, season = 'off') => { await p.goto(`${BASE}/?season=${season}`); await p.waitForSelector('[data-screen="home"]:not([hidden])'); await p.waitForSelector('.flip-card .mini > *', { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(400); };
 const sideways = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 try {
@@ -54,6 +54,23 @@ try {
     await p.click('#scrollHint'); await p.waitForTimeout(1200);
     check(Math.abs(await p.$eval('#howSec', (e) => e.getBoundingClientRect().top)) <= 2, `the guest hint does not bring How it works up (${await p.$eval('#howSec', (e) => e.getBoundingClientRect().top)})`);
     await c.close();
+  }
+  // Christmas (season.js, 2026-12-23): on by the date alone, the dressed box, the link and the first card
+  {
+    const { season } = await import('../public/assets/season.js');
+    for (const [d, want] of [['2026-11-30', null], ['2026-12-01', 'christmas'], ['2026-12-26', 'christmas'], ['2026-12-27', null], ['2027-01-02', null]]) check(season(new Date(`${d}T12:00`), '') === want, `season on ${d}: ${season(new Date(`${d}T12:00`), '')}`);
+    for (const [w, ht] of [[390, 844], [360, 640], [1280, 800]]) {
+      const { c, p } = await open(w, ht);
+      await home(p, 'christmas');
+      await p.waitForSelector('.hero-gift.hg-3d', { timeout: 20000 }).catch(() => errors.push(`christmas ${w}: the box is not dressed`));
+      check((await p.$$eval('.flip-card', (x) => x.map((e) => e.dataset.tpl).join())) === 'christmas,birthday,graduation,wedding,lebaran,imlek', `christmas ${w}: cards`);
+      check(await p.$$eval('.flip-label', (ls) => ls.every((l) => l.scrollWidth <= l.clientWidth)), `christmas ${w}: a card's name is cut off`);
+      check((await p.$eval('#heroSec', (e) => e.offsetHeight)) <= ht + 1, `christmas ${w}: the hero is taller than the screen (${await p.$eval('#heroSec', (e) => e.offsetHeight)})`);
+      check((await sideways(p)) <= 0, `christmas ${w}: scrolls sideways`);
+      await p.click('#heroSeason');
+      check(norm(await p.textContent('.login-why', { timeout: 8000 }).catch(() => '')) === 'log in to make your christmas tree.', `christmas ${w}: the link does not ask to log in`);
+      await c.close();
+    }
   }
   // guest, laptop
   {

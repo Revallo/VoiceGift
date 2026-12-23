@@ -216,7 +216,7 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 .flip-dots button::before { content: ''; display: block; width: 8px; height: 8px; border-radius: 4px; background: var(--ring); transition: width 0.2s ease, background 0.2s ease; }
 .flip-dots button.on::before { width: 24px; background: var(--orange); }
 @media (min-width: 900px) {
-  .flip-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s4); overflow: visible; margin: 0; padding: 0; }
+  .flip-row { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: var(--s4); overflow: visible; margin: 0; padding: 0; }
   .flip-card, .flip-card:not(.on) { transform: none; opacity: 1; }
   .flip-card:hover { transform: translateY(-8px); }
   .flip-card:hover .flip-front { box-shadow: inset 0 0 0 1.5px var(--orange); }
@@ -363,6 +363,18 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 .hero-sample:hover { color: var(--paper); }
 .hero-sample:hover i { background: var(--orange); color: var(--ink); box-shadow: none; }
 @media (max-width: 899px) { .hero-sample { align-self: center; } }
+.hero-links { order: 6; display: flex; flex-wrap: wrap; column-gap: var(--s5); }
+@media (max-width: 899px) { .hero-links { justify-content: center; column-gap: var(--s4); } }
+#heroSeason { color: var(--paper); }
+#heroSeason[hidden] { display: none; }
+#heroSeason svg { margin: 0; }
+/* a phone: both links on one line, so the hero stays one screen */
+@media (max-width: 899px) {
+  #heroSeason:not([hidden]) i { display: none; }
+  #heroSeason:not([hidden]) ~ .hero-sample { gap: 6px; }
+  .hero-links:has(#heroSeason:not([hidden])) { flex-wrap: nowrap; white-space: nowrap; }
+}
+@media (max-width: 380px) { .hero-links:has(#heroSeason:not([hidden])) .hero-sample { font-size: 12px; } }
 /* A draft (2026-12-10): a gift still being made, kept in this browser. Same row, the word "Draft", an × to delete it. */
 .draft-item { position: relative; min-width: 0; }
 .draft-item .mine-card { height: 100%; padding-right: 52px; }
@@ -376,3 +388,16 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 .mine-group span { color: var(--mute); font-feature-settings: "tnum"; }
 .mine-go { color: var(--mute); display: grid; place-items: center; }
 .mine-text small.good { color: var(--orange); }
+
+/* ---------- the box at Christmas (2026-12-23, hero-season.js): drawn in .hg-gl over the CSS box, which stays (hidden)
+   as the measure for what flies out ---------- */
+.hg-gl { position: absolute; left: 50%; top: -130px; width: 480px; height: 560px; margin-left: -240px; pointer-events: none; opacity: 0; transition: opacity 0.35s ease; }
+.hg-3d .hg-gl { opacity: 1; }
+.hg-3d .hg-rig { opacity: 0; }
+@media (max-width: 899px) { .hg-3d .hg-rig { top: 254px; scale: 0.8; } } /* the hat stays under the bar when the lid jumps up */
+.hero-snow { position: absolute; inset: 0; overflow: hidden; }
+.hero-snow > i { position: absolute; top: -12px; border-radius: 50%; background: #fff; animation: hero-snow linear infinite, hero-snow-sway ease-in-out infinite alternate; }
+html[data-mode="light"] .hero-snow > i { background: #A9C0CC; }
+@keyframes hero-snow { to { top: 102%; } }
+@keyframes hero-snow-sway { from { transform: translateX(calc(-1 * var(--dx))); } to { transform: translateX(var(--dx)); } }
+@media (prefers-reduced-motion: reduce) { .hero-snow { display: none; } }

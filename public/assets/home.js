@@ -8,6 +8,7 @@ import { firstName } from './themes.js';
 import { heroGift3d } from './hero-gift.js';
 import { howItWorks } from './home-how.js';
 import { addFriend } from './friends.js';
+import { season } from './season.js';
 import { drawCards, startFlips } from './home-cards.js';
 
 const GUEST_NAME = 'Dimas';
@@ -114,7 +115,13 @@ function placeAccents() {
 }
 
 showScreen('home');
-heroGift3d($('#heroGift'));
+const hero = heroGift3d($('#heroGift'));
+// Christmas (season.js): the box wears a hat, lights and snow, and a link goes straight to a tree
+if (season() === 'christmas') {
+  $('#heroSeason').hidden = false;
+  $('#heroSeason').addEventListener('click', (e) => { e.preventDefault(); go(e.currentTarget.getAttribute('href'), { why: 'Log in to make your Christmas tree.' }); });
+  import('./hero-season.js').then((m) => m.dressForChristmas(hero, $('#heroSec'))).catch(() => {}); // the plain box stays
+}
 renderAuth(user); // not waited for: the buttons below work at once, the lists fill in as they arrive
 addEventListener('resize', placeAccents);
 if (!user && location.hash === '#gifts') {

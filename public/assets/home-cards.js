@@ -5,7 +5,10 @@
 // No arrow and no icon on a card (2026-12-05): the whole card is the button. Front = the gift and its name; back = words
 // only on orange: the gift's name small at the top, "For" and the occasion big at the bottom.
 import { h } from './common.js';
+import { season } from './season.js';
 import { theme, createScene, TEMPLATES, OCCASIONS, OCCASION_KEYS, GIFT_INFO } from './themes.js';
+
+const CARDS = TEMPLATES.filter((t) => !t.season || t.season === season());
 
 // the occasions a card can turn to: the live ones, not "Other"
 export const FLIP_TO = OCCASION_KEYS.filter((k) => !OCCASIONS[k].retired && k !== 'custom');
@@ -35,7 +38,7 @@ let refit = null; // the row on screen now fits its names again when the window 
 addEventListener('resize', () => refit?.());
 
 const label = (card) => {
-  const tp = TEMPLATES[card.dataset.i];
+  const tp = CARDS[card.dataset.i];
   return card.classList.contains('flipped')
     ? `Make a ${giftName(tp).toLowerCase()} for ${OCCASIONS[card.dataset.back].label}`
     : `Make a ${giftName(tp).toLowerCase()}`;
@@ -50,13 +53,13 @@ export function setBack(card, occ) {
 
 // the link a card opens now: its own occasion on the front, the back's while it is turned
 export function hrefFor(card) {
-  const tp = TEMPLATES[card.dataset.i];
+  const tp = CARDS[card.dataset.i];
   const occ = card.classList.contains('flipped') ? card.dataset.back : tp.occasion;
   return `/new?${new URLSearchParams({ occasion: occ, gift: tp.gift, ...(tp.style ? { style: tp.style } : {}), tpl: tp.id })}`;
 }
 
 export function drawCards(row, dots, { name, onOpen }) {
-  row.replaceChildren(...TEMPLATES.map((tp, i) => {
+  row.replaceChildren(...CARDS.map((tp, i) => {
     const mini = h('div', { class: 'mini', inert: true });
     const front = h('span', { class: 'flip-face flip-front' },
       h('span', { class: 'flip-art' }, mini),
@@ -76,12 +79,13 @@ export function drawCards(row, dots, { name, onOpen }) {
     for (const el of names) fitName(el, el.textContent, 22, el.clientWidth);
     const size = Math.min(...names.map((el) => parseFloat(el.style.fontSize)));
     for (const el of names) el.style.fontSize = size + 'px';
-    for (const card of row.children) setBack(card, card.dataset.back || FLIP_TO.find((k) => k !== TEMPLATES[card.dataset.i].occasion));
+    for (const card of row.children) setBack(card, card.dataset.back || FLIP_TO.find((k) => k !== CARDS[card.dataset.i].occasion));
   };
   fit();
   document.fonts?.ready.then(fit); // the wide display font measures wider than the fallback
   refit = fit;
-  dots.replaceChildren(...TEMPLATES.map((tp, i) => h('button', { type: 'button', class: i === 0 ? 'on' : '', 'aria-label': tp.label, onclick: () => {
+  row.style.setProperty('--n', CARDS.length);
+  dots.replaceChildren(...CARDS.map((tp, i) => h('button', { type: 'button', class: i === 0 ? 'on' : '', 'aria-label': tp.label, onclick: () => {
     const c = row.children[i];
     row.scrollTo({ left: c.offsetLeft - (row.clientWidth - c.offsetWidth) / 2, behavior: 'smooth' });
   } })));

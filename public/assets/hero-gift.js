@@ -43,6 +43,7 @@ export function heroGift3d(host) {
   host.replaceChildren(stage);
 
   // ---- sway + drag ----
+  const api = { stage, rig, onPose: null };
   let dragX = 0, dragY = 0, drag = null, moved = 0, raf = 0, running = false;
   const t0 = performance.now();
   const frame = (now) => {
@@ -54,6 +55,7 @@ export function heroGift3d(host) {
     rig.style.transform = `translateY(${fy}px) rotateX(${rx}deg) rotateY(${ry}deg)`;
     floor.style.transform = `scale(${1 - fy / 60})`;
     floor.style.opacity = String(0.75 + fy / 40);
+    api.onPose?.({ rx, ry, fy, now }); // hero-season.js draws the box itself
     raf = requestAnimationFrame(frame);
   };
 
@@ -105,7 +107,8 @@ export function heroGift3d(host) {
   // where the box's mouth is on screen right now, in stage coordinates
   const mouthPoint = () => {
     const r = mouth.getBoundingClientRect(), s = stage.getBoundingClientRect();
-    return { x: r.left + r.width / 2 - s.left, y: r.top + r.height / 2 - s.top };
+    const z = s.width / parseFloat(getComputedStyle(stage).width) || 1; // a short phone shows the box zoomed out (home.css)
+    return { x: (r.left + r.width / 2 - s.left) / z, y: (r.top + r.height / 2 - s.top) / z };
   };
   let who = 0;
   function emit(n, big) {
@@ -184,5 +187,5 @@ export function heroGift3d(host) {
     io?.disconnect();
     document.removeEventListener('visibilitychange', sync);
   };
-  return { open, stop };
+  return Object.assign(api, { open, stop });
 }

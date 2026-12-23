@@ -37,15 +37,29 @@ try {
     const few = createXmasTree(add('classic, 3 of 12'), { name: 'Maria' });
     few.setCandles(3, { spots: 12, items: [{ type: 'round', color: 'gold' }, { type: 'star', color: 'pink' }, { type: 'heart', color: 'blue' }] });
     check(document.querySelectorAll('section:last-child .bulb').length === 12, 'classic: 12 sockets');
-    check(document.querySelectorAll('section:last-child .bulb.spot').length === 9, 'classic: 9 empty sockets');
+    check(document.querySelectorAll('section:last-child .bulb.echo').length === 9 && !document.querySelector('section:last-child .bulb.spot'), 'classic: 3 voices, 9 echoes, no empty socket');
     few.lightAll();
     few.setShape('slim');
-    check(document.querySelectorAll('section:last-child .bulb.lit').length === 3, 'setShape keeps the lit bulbs');
-    // the reveal and the record page pass no spots: a small tree must still show its empty sockets (final review)
+    check(document.querySelectorAll('section:last-child .bulb.lit').length === 12, 'setShape keeps the lit bulbs');
+    // the reveal and the record page pass no spots: one voice still fills the whole string
     const one = createXmasTree(add('classic, 1, no spots given'), {});
-    one.setCandles(1, { items: [{ type: 'round', color: 'gold' }] });
-    check(document.querySelectorAll('section:last-child .bulb').length >= 12, 'one voice: the string keeps its empty sockets');
-    check(document.querySelectorAll('section:last-child .bulb:not(.spot)').length === 1, 'one voice: one real bulb');
+    let tapped = null;
+    one.setCandles(1, { items: [{ type: 'round', color: 'gold' }], onTap: (i) => { tapped = i; } });
+    check(document.querySelectorAll('section:last-child .bulb').length >= 12, 'one voice: the whole string');
+    const all = [...document.querySelectorAll('section:last-child .bulb')], hues = () => new Set(all.map((el) => el.style.getPropertyValue('--c') + el.querySelector('.b-glass').tagName));
+    check(hues().size === 1, 'one voice: every bulb is the picked one');
+    const before = [...hues()][0];
+    one.setItemStyle(0, { type: 'star', color: 'pink' });
+    check(hues().size === 1 && [...hues()][0] !== before, 'one voice: a new pick changes every bulb');
+    one.light(0);
+    check(all.every((el) => el.classList.contains('lit')), 'one voice: lighting it lights the tree');
+    all[7].click();
+    check(tapped === 0, 'an echo plays its voice');
+    const two = createXmasTree(document.createElement('div'), {}); two.setCandles(2, { items: [{ type: 'round', color: 'gold' }, { type: 'star', color: 'pink' }] });
+    two.setItemStyle(1, { type: 'heart', color: 'blue' }); two.light(1);
+    check(two.candles.filter((el) => el.classList.contains('lit')).length === 6 && !two.candles[0].classList.contains('lit'), 'two voices: the second has every other bulb, the first is untouched');
+    const none = createXmasTree(document.createElement('div'), {}); none.setCandles(0, {});
+    check(none.candles.every((el) => el.classList.contains('spot')), 'no voice: empty sockets');
     const shapes = ['round', 'drop', 'star', 'heart'], colors = ['gold', 'pink', 'mint', 'blue', 'lilac', 'coral', 'white'];
     const items = (n) => Array.from({ length: n }, (_, i) => ({ type: shapes[i % 4], color: colors[i % 7] }));
     const big = createXmasTree(add('slim, 40'), { shape: 'slim', name: 'Selamat Natal', flavor: 'frosted' }); big.setCandles(40, { items: items(40) }); big.lightAll();

@@ -2,7 +2,7 @@
 // lights winding round it where every voice is one bulb (shape + colour, message.item). Bulbs sit where xmas-tree.js
 // puts them (bulbSpots), pushed onto the tree's front surface. Finale (.starlit): the star blazes, a twinkle chases up
 // the string and snow falls.
-import { FLAVORS, SHAPES, ACCENTS, PATTERNS, TOPPERS, bulbSpots, bulbKey } from './xmas-tree.js';
+import { FLAVORS, SHAPES, ACCENTS, PATTERNS, TOPPERS, bulbSpots, bulbKey, bulbOwner } from './xmas-tree.js';
 import { ITEM_COLORS } from './item-options.js';
 import { motifPattern } from './local.js';
 import { NAME_FONTS } from './stage.js';
@@ -117,7 +117,8 @@ export function model({ THREE, root, opts, tex, redraw }) {
     if (pts.length > 1) lights.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 6, 0.008, 5), wireMat));
     list = sp.map((p, i) => {
       const g = new THREE.Group(); g.position.copy(pts[i]);
-      const k = bulbKey(layout.items[i], i);
+      const own = bulbOwner(i, layout.n); // an echo looks like the voice it repeats
+      const k = bulbKey(layout.items[own], own);
       const hex = ITEM_COLORS[k.color]?.hex || '#F9B949';
       const mat = new THREE.MeshPhysicalMaterial({ color: hex, roughness: 0.15, clearcoat: 1, transmission: 0.25, thickness: 0.1, emissive: hex, emissiveIntensity: 0 });
       const socket = add(new THREE.Mesh(socketGeo, socketMat), g); socket.position.y = 0.02;

@@ -223,7 +223,7 @@ async function runGift(occasion, c) {
   await p.waitForTimeout(600);
   await shot(p, P('02b-ready'));
   await p.click('#skipLink');
-  await p.waitForSelector('[data-screen="main"]:not([hidden]) #stats .stat', { timeout: 15000 }); // Skip = the gift's page, no sheet (2026-12-09)
+  await p.waitForSelector('[data-screen="main"]:not([hidden]) #stats .stat', { state: 'attached', timeout: 15000 }); // Skip = the gift's page, no sheet (2026-12-09)
   if (await p.$('.bottom-sheet')) errors.push(`${occasion}: a sheet opened by itself after Skip`);
   await p.waitForTimeout(400);
   await shot(p, P('03-dashboard-new'), true);

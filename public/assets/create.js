@@ -1,7 +1,7 @@
 import { $, $$, h, api, icon, showScreen, addStars, toast, openSheet, closeSheet, paintSave } from './common.js';
 import { NAME_FONTS, DEFAULT_FONT, BACKDROPS } from './stage.js';
 import { TUNES, playTune } from './music.js';
-import { OCCASIONS, GIFT_INFO, GIFT_KEYS, TEMPLATES, theme as themeOf, normalize, createScene, applyTheme as applyThemeOf } from './themes.js';
+import { OCCASIONS, GIFT_INFO, GIFT_KEYS, TEMPLATES, usualStyle, theme as themeOf, normalize, createScene, applyTheme as applyThemeOf } from './themes.js';
 import { me, forgetMe, loginBox } from './auth.js';
 import { LOCALES, detectLocal, localKey } from './local.js';
 import { isTreat } from './bouquet.js';
@@ -26,7 +26,7 @@ const start = (() => {
   // only an occasion: its first suggested gift (wedding → lanterns, lebaran → ketupat lanterns)
   const family = GIFT_INFO[gift] || occ === 'tumpeng' || ['tumpeng', 'angpao', 'imlek', 'river'].includes(style) ? n.family : o.suggest[0];
   const shapes = theme(n.occasion, 'classic', family).decorate.shapes;
-  const shape = family === n.family && shapes[n.shape] ? n.shape : o.prefer?.[family] || 'classic';
+  const shape = style && family === n.family && shapes[n.shape] ? n.shape : usualStyle(n.occasion, family);
   return { occasion: n.occasion, family, shape, giftPicked: Boolean(GIFT_INFO[gift]) };
 })();
 const state = {
@@ -85,7 +85,7 @@ $$('[data-back]').forEach((b) => b.addEventListener('click', () => history.back(
 const sampleName = () => t.recipientPlaceholder.replace(/^e\.g\.\s*/, '');
 const recipientOr = () => $('#recipient').value.trim() || sampleName();
 const candlesFor = (family) => (family === 'cake' ? 6 : 8);
-const styleFor = (family) => (family === state.family ? state.shape : OCCASIONS[state.occasion].prefer?.[family] || 'classic');
+const styleFor = (family) => (family === state.family ? state.shape : usualStyle(state.occasion, family));
 // A gift drawn with its own defaults for this occasion (the carousel's neighbours, the peeks in Customize).
 function miniScene(host, family, shape, rec) {
   const kt = theme(state.occasion, shape, family);
@@ -172,7 +172,7 @@ function setOccasion(key) {
   state.occasion = key;
   const o = OCCASIONS[key];
   // until the person picks a gift, an occasion brings its usual one; a picked gift stays, whatever the occasion
-  if (!state.giftPicked && !state.locked && !firstOccasion) { state.family = o.suggest[0]; state.shape = o.prefer?.[state.family] || 'classic'; }
+  if (!state.giftPicked && !state.locked && !firstOccasion) { state.family = o.suggest[0]; state.shape = usualStyle(state.occasion, state.family); }
   $$('#occasions .occ').forEach((c) => { c.classList.toggle('on', c.dataset.v === key); c.setAttribute('aria-checked', String(c.dataset.v === key)); });
   // The row stays where it is (2026-12-04: it used to jump to centre the tapped tile, so the tile slid away under the
   // finger); it only slides, gently, when the picked tile is partly hidden at an edge.

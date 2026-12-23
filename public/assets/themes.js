@@ -636,6 +636,10 @@ export const giftTheme = (gift) => theme(gift?.occasion, gift?.cake?.shape, gift
 // Quick starts on home: a gift and an occasion already picked, each fully dressed with our own options (2026-12-04:
 // a three-tier cake with sprinkles and an age topper, not a plain one). `style` is the gift's style; `look` the rest of
 // its design (keys of that scene's lists). Home draws it; /new?tpl=<id> starts from it. Everything stays changeable.
+// The style a gift starts with: the occasion's own, else the gift's (the tree is slim, 2026-12-23), else classic.
+const GIFT_STYLE = { tree: 'slim' };
+export const usualStyle = (occasion, family) => OCCASIONS[occasion]?.prefer?.[family] || GIFT_STYLE[family] || 'classic';
+
 export const TEMPLATES = [
   { id: 'birthday', occasion: 'birthday', gift: 'cake', style: 'tower', label: 'Birthday cake',
     look: { flavor: 'strawberry', accent: 'white', pattern: 'sprinkles', topper: 'age', age: 17 } },

@@ -21,8 +21,8 @@ export const SWATCH = (f) => ({ background: f.tree, boxShadow: `inset 0 -10px 0 
 
 // The tree (gift.cake.shape): half its width at the bottom, its tiers of branches, the scallops per tier.
 export const SHAPES = {
+  slim: { label: 'Slim', hw: 100, tiers: 4, bumps: 4 }, // the first one shown (GIFT_STYLE in themes.js)
   classic: { label: 'Classic', hw: 128, tiers: 3, bumps: 5 },
-  slim: { label: 'Slim', hw: 100, tiers: 4, bumps: 4 },
   plump: { label: 'Plump', hw: 150, tiers: 3, bumps: 6 },
   cone: { label: 'Cone', hw: 120, tiers: 1, bumps: 9 }
 };
@@ -50,6 +50,10 @@ export const TOPPERS = {
 
 const W = 390, H = 340, CX = 195, TOP = 50, BASE = 258, POT = 266, FLOOR = 320;
 const MAX = 40, MIN_SOCKETS = 12;
+// The string is never half empty (2026-12-23, asked by Revallo): with fewer voices than sockets, the bulbs after the
+// voices repeat them in turn (`.echo`): one voice fills the whole tree and a new pick changes it all; the second friend
+// gets every other bulb. An echo lights with its voice and plays it. No voice yet: empty sockets.
+export const bulbOwner = (i, n) => (n > 0 ? i % n : i);
 const OL = '#5B3A29'; // the brown sticker outline (gifts.css --ol)
 const f1 = (v) => v.toFixed(1);
 const SHAPE_KEYS = Object.keys(BULB_SHAPES), COLOR_KEYS = Object.keys(ITEM_COLORS);
@@ -224,6 +228,8 @@ export function createXmasTree(host, opts = {}) {
   const st = itemStates(bulbs, glow);
   const stickers = createStickers(stage);
   let lastLayout = null;
+  // a voice's bulb and its echoes
+  const sameVoice = (i) => bulbs.filter((_, k) => k === i || (lastLayout?.n > 0 && k >= lastLayout.n && bulbOwner(k, lastLayout.n) === i));
 
   const api = {
     wrap, stage, candles: bulbs, toStage, size, stickers, ...st, setBackdrop,
@@ -246,39 +252,42 @@ export function createXmasTree(host, opts = {}) {
     setName(text) { words.textContent = text || ''; wordsFont.setSize((text || '').length > 14 ? 16 : 20); },
     setFont: wordsFont.setFont,
     setNames() {},
+    light(i, on = true) { sameVoice(i).forEach((el) => st.light(bulbs.indexOf(el), on)); },
     setItemStyle(i, item) {
-      const el = bulbs[i];
-      if (!el || el.classList.contains('spot')) return;
+      if (!bulbs[i] || bulbs[i].classList.contains('spot')) return;
       const k = bulbKey(item, i);
-      el.innerHTML = bulbSvg(k.type); // static markup
-      el.style.setProperty('--c', ITEM_COLORS[k.color].hex);
+      for (const el of sameVoice(i)) {
+        el.innerHTML = bulbSvg(k.type); // static markup
+        el.style.setProperty('--c', ITEM_COLORS[k.color].hex);
+      }
       if (lastLayout) (lastLayout.o.items ||= [])[i] = k;
     },
-    // Hang `n` bulbs (+ empty sockets up to `spots`) on the string. Returns the bulb elements in message order.
+    // Hang `n` bulbs (+ their echoes, or empty sockets while there is no voice) on the string. Returns the bulb elements in message order.
     setCandles(n, o = {}) {
       const { spots = n, items, names, onTap } = o;
       lastLayout = { n, o: { ...o, items: items ? [...items] : undefined } };
       layer.textContent = '';
       bulbs.length = 0;
-      // at least 12 sockets, so a tree with a few voices still has its whole string (empty sockets after the bulbs)
+      // at least 12 sockets, so a tree with a few voices still has its whole string
       const total = Math.min(Math.max(n, spots, MIN_SOCKETS), MAX);
       const sh = shape();
       wire = total ? swags(sh, swagCount(sh, total)).map((s) => `<path d="${swagPath(s)}" fill="none" stroke="#24301F" stroke-width="2.2" stroke-linecap="round"/>`).join('') : '';
       draw();
       const els = [];
       for (const p of bulbSpots(total, shapeKey)) {
-        const isSpot = p.i >= n;
+        const isSpot = n < 1, echo = !isSpot && p.i >= n, voice = bulbOwner(p.i, n);
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'bulb' + (isSpot ? ' spot' : '');
-        btn.tabIndex = isSpot || !onTap ? -1 : 0;
-        if (!isSpot) btn.setAttribute('aria-label', names?.[p.i] ? `Play ${names[p.i]}'s message` : `Light ${p.i + 1}`);
+        btn.className = 'bulb' + (isSpot ? ' spot' : echo ? ' echo' : '');
+        btn.tabIndex = isSpot || echo || !onTap ? -1 : 0;
+        if (echo) btn.setAttribute('aria-hidden', 'true'); // the same voice again: said once
+        else if (!isSpot) btn.setAttribute('aria-label', names?.[p.i] ? `Play ${names[p.i]}'s message` : `Light ${p.i + 1}`);
         // the socket sits on the string; the glass hangs under it, tilted a little one way or the other
         Object.assign(btn.style, { left: `${f1(p.x - p.size / 2)}px`, top: `${f1(p.y - p.size * 0.12)}px`, width: `${p.size}px`, height: `${p.size}px` });
         btn.style.setProperty('--tilt', `${(p.i % 2 ? 1 : -1) * (10 + (p.i * 7) % 14)}deg`);
         btn.style.setProperty('--i', p.i);
         if (isSpot) btn.innerHTML = '<i class="b-socket"></i>';
-        if (onTap && !isSpot) btn.addEventListener('click', () => onTap(p.i));
+        if (onTap && !isSpot) btn.addEventListener('click', () => onTap(voice));
         layer.append(btn);
         els[p.i] = btn;
       }
@@ -290,7 +299,7 @@ export function createXmasTree(host, opts = {}) {
     // Finale: the star lights, a twinkle chases up the string, and it snows.
     finaleStart() { stage.classList.add('starlit'); },
     finaleOrder(n) { return Array.from({ length: Math.min(n, MAX) }, (_, i) => i); },
-    finaleOut(i) { st.out(i, true); },
+    finaleOut(i) { sameVoice(i).forEach((el) => st.out(bulbs.indexOf(el), true)); },
     setBend() {},
     setDim(level) { body.style.filter = stickers.layer.style.filter = level ? `saturate(${1 - 0.4 * level}) brightness(${1 - 0.4 * level})` : 'none'; },
     reset() { stage.classList.remove('starlit'); bulbs.forEach((c) => c.classList.remove('out')); api.lightAll(); }

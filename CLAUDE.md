@@ -120,7 +120,8 @@ Older designed screens: `design/screens/*.jpg` (the journey still holds; the loo
   of lights wound round it (swags across the front, `bulbSpots(n, shape)`: evenly along the string, index 0 at the bottom, 22-40 px, up to 40).
   Every voice is a bulb the friend picks: shape (`BULB_SHAPES` round/drop/star/heart) + colour (`ITEM_COLORS`), saved as `item {type, color}`.
   The opening lights them up the string; finale "Light the star" (`finaleStart` = `.starlit`: the star shines, a twinkle chases up, snow).
-  Decorate: tree `SHAPES` classic/slim/plump/cone, colour `FLAVORS`, skirt `ACCENTS`, unlit decorations `PATTERNS`, `TOPPERS` (star by default).
+  **The string is always full (2026-12-23, asked by Revallo):** with fewer voices than sockets, the bulbs after the voices repeat them in turn (`.echo`, `bulbOwner()`): one voice fills the tree and a new pick changes every bulb, the second friend gets every other one; an echo lights with its voice and plays it; empty sockets only while there is no voice.
+  A new tree starts **slim** (`usualStyle()` in `themes.js`: the occasion's `prefer`, else the gift's `GIFT_STYLE`, else classic; old gifts keep theirs). Decorate: tree `SHAPES` slim/classic/plump/cone, colour `FLAVORS`, skirt `ACCENTS`, unlit decorations `PATTERNS`, `TOPPERS` (star by default).
   Tests: `tests/tree-data.mjs` (node), `tests/tree-scene.mjs` (layout 1-40 on every shape), e2e case `tree`.
 - Fireworks (`fireworks.js`, 2026-12-04, asked for New Year; New Year suggests it first): the gift paints its own night sky (rounded, like the river; no Backdrop tool) over
   a ground (`ACCENTS` city/harbour/hills/beach, silhouettes with warm windows). Every voice is a firework the friend picks: burst (`FIREWORK_TYPES` in

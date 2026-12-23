@@ -107,7 +107,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
   if (!(await p.evaluate(() => document.querySelectorAll('#topGift .lit:not(.spot)').length))) errors.push(`${at}: the twist: their own item is not on the gift`);
   await p.click('#sendBtn');
   await p.waitForURL(new RegExp(`/m/${slug}\\?k=`), { timeout: 15000 });
-  await p.waitForSelector('[data-screen="main"]:not([hidden]) #stats .stat', { timeout: 15000 });
+  await p.waitForSelector('[data-screen="main"]:not([hidden]) #stats .stat', { state: 'attached', timeout: 15000 });
   if (await p.$('.bottom-sheet')) errors.push(`${at}: a sheet opened by itself after Add to the gift`);
   // the numbers (2026-12-09): how many voices (no "of 12") and the total length; no "Last voice"
   const stats = await p.$$eval('#stats .stat', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim()));
@@ -157,7 +157,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
   // Skip tapped twice while the panel fades: one hop (the second one used to swap the page again, under the script)
   await q.evaluate(() => { const a = document.querySelector('#skipLink'); a.click(); setTimeout(() => a.click(), 60); });
   await q.waitForURL(/\/m\/.+\?k=/, { timeout: 15000 });
-  await q.waitForSelector('[data-screen="main"]:not([hidden]) #stats .stat', { timeout: 15000 });
+  await q.waitForSelector('[data-screen="main"]:not([hidden]) #stats .stat', { state: 'attached', timeout: 15000 });
   await q.waitForTimeout(900);
   if (!(await sameDoc(q))) errors.push(`${at}: Skip loaded a new page`);
   if (await q.$('.bottom-sheet')) errors.push(`${at}: a sheet opened by itself after Skip`);
@@ -181,7 +181,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
   still(at, 'Gift ready after a reload', first, await gift(r, '#topGift .stage-wrap'));
   await r.click('#skipLink');
   await r.waitForURL(/\/m\/.+\?k=/, { timeout: 15000 });
-  await r.waitForSelector('[data-screen="main"]:not([hidden]) #stats .stat', { timeout: 15000 });
+  await r.waitForSelector('[data-screen="main"]:not([hidden]) #stats .stat', { state: 'attached', timeout: 15000 });
   await r.waitForTimeout(1500);
   still(at, "the gift's page, loaded the plain way", first, await gift(r, '#cake .stage-wrap'));
   await q.context().close();

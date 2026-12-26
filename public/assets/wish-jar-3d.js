@@ -1,8 +1,8 @@
 // The wish jar in real 3D (2026-12-26): a thick glass jar on a wooden plate, a cork, a satin ribbon with a paper tag, a
 // wire of tiny lights inside and the folded wishes (star, heart, crane, scroll). The wishes lie where wish-jar.js
-// settles them (wishSpots), so both drawings agree. Finale: the cork pops off, warm light comes out and every wish
-// flies through the mouth into a wide arch round the jar.
-import { FLAVORS, ACCENTS, PATTERNS, TOPPERS, SHAPES, profile, jarHeight, wishSpots, wishKey, wishOwner } from './wish-jar.js';
+// settles them (wishSpots), so both drawings agree. For the recipient the cork pops off, the jar
+// steps back and every friend's wish flies through the mouth to its place over it (freeSpots); the finale is the way back.
+import { FLAVORS, ACCENTS, PATTERNS, TOPPERS, SHAPES, profile, jarHeight, wishSpots, freeSpots, OPEN_SCALE, wishKey, wishOwner } from './wish-jar.js';
 import { ITEM_COLORS } from './item-options.js';
 import { NAME_FONTS, seeded } from './stage.js';
 
@@ -38,7 +38,7 @@ export function model({ THREE, root, opts, tex, redraw }) {
     const rnd = seeded(11);
     for (let i = 0; i < 90; i++) { const y = rnd() * 512; g.strokeStyle = `rgba(${rnd() > 0.5 ? '110,62,28' : '222,164,104'},${0.1 + rnd() * 0.22})`; g.lineWidth = 1 + rnd() * 5; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(150, y + rnd() * 26 - 13, 340, y + rnd() * 26 - 13, 512, y); g.stroke(); }
   })) });
-  const world = new THREE.Group(); root.add(world); // steps back a little when the wishes fly, so they all fit
+  const world = new THREE.Group(); root.add(world); // steps back when the wishes are out, so they all fit over it
   const plate = add(new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [1.24, 0], [1.31, 0.03], [1.33, 0.07], [1.3, 0.11], [1.22, 0.125], [0, 0.125]].map(([x, y]) => new THREE.Vector2(x, y)), 72), wood), world);
   plate.castShadow = true;
 
@@ -217,15 +217,15 @@ export function model({ THREE, root, opts, tex, redraw }) {
   function buildWishes() {
     wishes.clear();
     const total = Math.min(MAX, Math.max(layout.n, layout.spots, MIN)), n = layout.n;
+    const outs = freeSpots(n);
     list = wishSpots(total, st.shape).map((p, i) => {
       const m = new THREE.MeshPhysicalMaterial({ roughness: 0.5, clearcoat: 0.25, side: THREE.DoubleSide, emissiveIntensity: 0 });
       const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
       g.position.set(p.x, p.y, p.z); body.rotation.set(((i * 5) % 7) * 0.07 - 0.2, ((i * 3) % 7) * 0.12 - 0.36, p.a);
       const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); gl.scale.setScalar(p.s * 4.4); gl.position.z = -0.05; g.add(gl);
       wishes.add(g);
-      // the arch it flies to in the finale: two rows, from side to side
-      const row = i % 2, u = (((i * (total % 7 ? 7 : 11)) % total) + 0.5) / total, a = Math.PI * (1.1 - 1.2 * u), R = row ? 1.86 : 1.5;
-      const w = { g, body, m, glow: gl, base: new THREE.Color(), home: V(p.x, p.y, p.z), s: p.s, a: p.a, fly: V(Math.cos(a) * R, 1.42 + Math.sin(a) * (row ? 1.42 : 1.12), row ? -0.1 : 0.25), size: 0, lift: 0, lit: false, out: false, outT: 0, wait: n ? Math.floor(i / n) * 0.09 : 0, active: false, lvl: 0, i };
+      const f = outs[i]; // its place outside, in the units of the small jar
+      const w = { g, body, m, glow: gl, base: new THREE.Color(), home: V(p.x, p.y, p.z), s: p.s, a: p.a, turn: ((i * 3) % 7) * 0.12 - 0.36, fly: f && V(f.x / OPEN_SCALE, f.y / OPEN_SCALE - Y0, 0.3), flyS: f && f.s / OPEN_SCALE, size: 0, lift: 0, lit: false, out: false, flyT: 0, active: false, lvl: 0, i };
       dress(w, layout.items[wishOwner(i, n)], wishOwner(i, n));
       return w;
     });
@@ -273,8 +273,7 @@ export function model({ THREE, root, opts, tex, redraw }) {
       states.forEach((s, i) => {
         const w = list[i]; if (!w) return;
         w.g.visible = !s.hidden;
-        if (s.out && !w.out) w.outT = -w.wait;
-        w.lit = s.lit && !s.spot; w.out = s.out; w.active = s.active; w.lvl = i === talk ? lvl : 0;
+        w.lit = s.lit && !s.spot; w.out = !s.el?.classList.contains('free') || s.out; w.active = s.active; w.lvl = i === talk ? lvl : 0;
         w.m.color.copy(w.base).multiplyScalar(w.lit ? 1 : 0.4);
         w.m.emissive.copy(w.base); w.m.emissiveIntensity = w.lit ? (w.active ? 0.6 : 0.2) + w.lvl * 0.5 : 0;
         w.m.transparent = s.spot; w.m.opacity = s.spot ? 0.28 : 1;
@@ -289,37 +288,39 @@ export function model({ THREE, root, opts, tex, redraw }) {
       if (still) me.tick(0, 10); // gl.js never ticks then: everything goes straight to where it ends
     },
     event(name) {
-      if (name === 'finaleStart') { opened = true; openT = 0; }
-      if (name === 'reset') { opened = false; openT = 0; cork.position.copy(corkHome); cork.rotation.set(0, 0, 0); world.scale.setScalar(1); beam.material.opacity = 0; for (const w of list) { w.out = false; w.g.position.copy(w.home); } }
+      if (name === 'openUp') opened = true;
+      if (name === 'closeUp') opened = false;
     },
     tick(t, dt) {
-      let moving = litN > 0 && (opened || list.some((w) => w.active)); // the gold dust drifts while a wish speaks
+      let moving = litN > 0 && (opened || openT > 0 || list.some((w) => w.active)); // the gold dust drifts while a wish speaks
       if (moving) moveDust(t);
-      if (opened) {
-        if (openT < 1) {
-          openT = Math.min(1, openT + dt / 1.15);
+      if (opened || openT > 0) {
+        if (openT !== (opened ? 1 : 0)) {
+          openT = opened ? Math.min(1, openT + dt / 1.15) : Math.max(0, openT - dt / 0.9);
           const x = openT, up = Math.sin(Math.min(1, x * 1.05) * Math.PI) * 1.05;
           // up, over and down beside the plate, leaning on it
           cork.position.set(1.52 * x, corkHome.y + (0.36 - corkHome.y) * x ** 1.6 + up, 0.75 * x);
           cork.rotation.set(0.5 * x, 0, -1.45 * x - Math.sin(x * Math.PI) * 1.4);
           moving = true;
         }
-        world.scale.setScalar(1 - 0.17 * (1 - (1 - openT) ** 3));
+        world.scale.setScalar(1 - (1 - OPEN_SCALE) * openT * openT * (3 - 2 * openT));
         beam.material.opacity = Math.min(1, openT * 2) * (0.75 + Math.sin(t * 2) * 0.08);
       }
       for (const w of list) {
-        const want = (w.active ? 1.3 : 1) * (1 + w.lvl * 0.25) * (w.lit ? 1 : 0.94) * (w.out ? 1.12 : 1) * w.s * w.fit;
+        const want = (w.active ? 1.3 : 1) * (1 + w.lvl * 0.25) * (w.lit ? 1 : 0.94) * (w.fly ? w.s + (w.flyS - w.s) * w.flyT : w.s) * w.fit;
         w.size = w.size ? w.size + (want - w.size) * Math.min(1, dt * 11) : want;
         if (Math.abs(want - w.size) > 0.002) moving = true;
         w.body.scale.setScalar(w.size);
         w.lift += ((w.active ? 0.24 : 0) - w.lift) * Math.min(1, dt * 9);
-        if (w.out) {
-          w.outT = Math.min(1, w.outT + dt / 1.5);
-          const x = Math.max(0, w.outT);
+        const goal = w.fly && !w.out ? 1 : 0;
+        if (w.flyT || goal) {
+          w.flyT = goal ? Math.min(1, w.flyT + dt / 1.3) : Math.max(0, w.flyT - dt / 1);
+          const x = w.flyT;
           if (x < 0.42) { const q = (x / 0.42) ** 1.4; w.g.position.set(w.home.x * (1 - q), w.home.y + (H + 0.12 - w.home.y) * q, w.home.z * (1 - q)); }
-          else { const q = 1 - (1 - (x - 0.42) / 0.58) ** 3; w.g.position.set(w.fly.x * q, H + 0.12 + (w.fly.y - H - 0.12) * q + Math.sin(q * Math.PI) * 0.35, w.fly.z * q); }
+          else { const q = 1 - (1 - (x - 0.42) / 0.58) ** 3; w.g.position.set(w.fly.x * q, H + 0.12 + (w.fly.y - H - 0.12) * q + Math.sin(q * Math.PI) * 0.35, w.fly.z * q + w.lift); }
           w.g.position.y += x * Math.sin(t * 1.3 + w.i) * 0.035;
-          w.body.rotation.y = -0.2 + x * Math.sin(t * 0.8 + w.i * 1.7) * 0.5;
+          w.body.rotation.y = w.turn * (1 - x) + x * Math.sin(t * 0.8 + w.i * 1.7) * 0.35;
+          w.body.rotation.z = w.a * (1 - x * 0.7);
           moving = true;
         } else w.g.position.set(w.home.x, w.home.y, w.home.z + w.lift);
       }

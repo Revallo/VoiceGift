@@ -1,4 +1,4 @@
-// The wish jar (2026-12-26): how the wishes lie in it, its echoes, its finale, and the same in 3D and with reduced motion.
+// The wish jar (2026-12-26): how the wishes lie in it, its echoes, how it opens for the recipient (one wish to tap per friend) and closes, and the same in 3D and with reduced motion.
 // Local only:  DEV_LOGIN=1 npm run dev   then   BASE=http://localhost:3000 node tests/jar-scene.mjs
 // Prints "ERRORS none" when everything passed. Screenshot: tests/screenshots/jar-scene.png
 import assert from 'node:assert/strict';
@@ -29,7 +29,7 @@ const open = async (query, reducedMotion) => {
 const flat = async () => {
   const page = await open('?gl=0', 'no-preference');
   errors.push(...await page.evaluate(async () => {
-    const { wishSpots, profile, jarHeight, SHAPES, createWishJar } = await import('/assets/wish-jar.js');
+    const { wishSpots, freeSpots, OPEN_SCALE, profile, jarHeight, SHAPES, createWishJar } = await import('/assets/wish-jar.js');
     const out = [], check = (ok, msg) => { if (!ok && out.length < 25) out.push(msg); };
     for (const shape of Object.keys(SHAPES)) for (const n of [1, 2, 7, 14, 15, 20, 24, 30, 35, 40]) {
       const s = wishSpots(n, shape), pts = profile(shape);
@@ -41,6 +41,16 @@ const flat = async () => {
         check(p.s * 216 >= 22, `${shape}/${n}: wish ${p.i} is only ${(p.s * 216).toFixed(0)} px`);
       }
       for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) check(Math.hypot(s[a].x - s[b].x, s[a].y - s[b].y) >= s[a].s * 1.1, `${shape}/${n}: wishes ${a} and ${b} hide each other`);
+    }
+    // out of the jar: on the picture, over the small jar, none on top of another
+    for (let n = 1; n <= 16; n++) {
+      const f = freeSpots(n);
+      check(f.length === n, `free/${n}: ${f.length} places`);
+      for (const [i, p] of f.entries()) {
+        check(Math.abs(p.x) + p.s < 1.75 && p.y + p.s < 3.05, `free/${n}: wish ${i} is off the picture`);
+        check(p.s * 216 >= 40, `free/${n}: wish ${i} is only ${(p.s * 216).toFixed(0)} px`);
+        for (let b = i + 1; b < n; b++) check(Math.hypot(p.x - f[b].x, p.y - f[b].y) >= p.s * 1.7, `free/${n}: wishes ${i} and ${b} hide each other`);
+      }
     }
     const g = document.querySelector('#g');
     const add = (o) => { const d = document.createElement('div'); g.append(d); return createWishJar(d, o); };
@@ -58,7 +68,9 @@ const flat = async () => {
     check(tapped === 0, 'an echo does not play its voice');
     one.setShape('pear');
     check(one.litCount() === one.candles.length && [...looks()].length === 1, 'another jar loses the lit wishes or the pick');
-    one.finaleStart(); one.finaleOut(0);
+    one.openUp();
+    check(one.candles.filter((el) => el.classList.contains('free')).length === 1 && one.candles[0].classList.contains('free'), 'open: not exactly the one voice is out of the jar');
+    one.finaleOut(0);
     check(one.candles.every((el) => el.classList.contains('out')), 'the finale leaves echoes behind');
     one.reset();
     check(!one.candles.some((el) => el.classList.contains('out')), 'reset');
@@ -78,22 +90,30 @@ const solid = async () => {
     const { createScene } = await import('/assets/themes.js');
     const out = [], host = document.createElement('div'); document.querySelector('#g').append(host);
     const sc = createScene(host, { occasion: 'newyear', recipient: 'Dimas', cake: { family: 'jar', name: 'Happy New Year' } }, {});
-    sc.setCandles(8, {}); sc.lightAll();
+    const taps = []; sc.setCandles(20, { onTap: (i) => taps.push(i) }); sc.lightAll();
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     for (let i = 0; i < 80 && !host.querySelector('.gl-on'); i++) await wait(250);
     if (!host.querySelector('.gl-on')) return ['the 3D jar did not come up'];
     await wait(600);
-    const at = () => sc.candles.slice(0, 8).map((e) => [parseFloat(e.style.left), parseFloat(e.style.top)]);
+    const at = () => sc.candles.slice(0, 16).map((e) => [parseFloat(e.style.left), parseFloat(e.style.top)]);
     const a = at();
     if (a.some(([x, y]) => x < 60 || x > 320 || y < 60 || y > 300)) out.push(`3D: a wish is outside the jar: ${JSON.stringify(a)}`);
-    sc.finaleStart(); sc.finaleOrder(8).forEach((i) => sc.finaleOut(i));
+    sc.openUp();
     await wait(1500);
     const b = at();
     if (!b.every(([x, y], i) => Math.hypot(x - a[i][0], y - a[i][1]) > 20)) out.push('3D: a wish did not fly out with reduced motion');
-    if (b.some(([x, y]) => x < -5 || x > 375 || y < -5 || y > 320)) out.push(`3D: a wish flew off the picture: ${JSON.stringify(b)}`);
+    // a tap in the middle of each friend's wish (16) or little star (4 more) plays that friend
+    sc.candles.forEach((el, i) => { const r = el.getBoundingClientRect(); document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('button')?.click(); if (taps.at(-1) !== i || taps.length !== i + 1) { out.push(`3D: tapping voice ${i} plays ${taps[i]}`); taps.length = i; taps.push(i); } });
+    if (sc.candles.length !== 20) out.push(`3D: ${sc.candles.length} items for 20 voices`);
+    window.closeJar = async () => {
+      sc.finaleOrder(20).forEach((i) => sc.finaleOut(i));
+      await wait(2600);
+      return at().every(([x, y], i) => Math.hypot(x - a[i][0], y - a[i][1]) < 4) ? [] : ['3D: the finale does not put the wishes back in the jar'];
+    };
     return out;
   }));
   await page.screenshot({ path: 'tests/screenshots/jar-scene-3d.png' });
+  errors.push(...await page.evaluate(() => window.closeJar()));
 };
 try { await Promise.all([flat(), solid()]); } finally { await browser.close(); }
 console.log('ERRORS', errors.length ? errors : 'none');

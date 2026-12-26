@@ -530,7 +530,8 @@ const GIFTS = {
   }),
 
   // A wish jar (2026-12-26, asked for New Year, fine for any occasion): every voice is a folded paper wish the friend
-  // picks (fold + colour). The opening lights them from the bottom up; the finale pops the cork and they fly out.
+  // picks (fold + colour). For the recipient the jar opens and every wish flies out into a heart,
+  // one to tap per friend; the finale puts them back and closes the jar.
   jar: (w) => ({
     scene: 'wishjar', item: 'wish', items: 'wishes', itemsOn: 'glowing',
     pickLabel: 'Your wish',
@@ -541,16 +542,16 @@ const GIFTS = {
     doneCount: (n) => `${count(n, 'wish', 'wishes')} · yours is the one circled`,
     reveal: { readyTitle: 'A jar full of wishes,\njust for you.', readySub: `Every wish in the jar is a ${w.one}’s, in their own voice.`,
       libraryTitle: 'The people behind the wishes', idleTitle: 'There’s a voice in every wish.', idleSub: 'Tap a wish or a name below. Their words will appear here.' },
-    lightingTitle: `Your ${w.many}’ wishes are waking up…`,
+    lightingTitle: `Your ${w.many}’ wishes are flying out…`,
     lightingSub: `Every wish is one ${w.one}.`,
     gaveLine: (n) => `${count(n, 'person', 'people')} made a wish for you.`,
-    progress: (i, n) => (i === n ? `All ${n} ${n === 1 ? 'wish is' : 'wishes are'} glowing` : `${i} of ${n} wishes glowing`),
+    progress: (i, n) => (i === n ? `All ${n} ${n === 1 ? 'wish is' : 'wishes are'} out` : `${i} of ${n} wishes out`),
     tapHint: `Every wish is a ${w.one}. Tap one to hear them.`,
     idleTitle: 'Tap a wish to hear who made it',
-    allHeard: 'You heard everyone. Now open the jar.',
-    finaleBtn: 'Open the jar', finaleTitle: 'Open the jar!',
-    finaleSub: (n) => (n === 1 ? 'One wish, set free for you.' : `All ${n} wishes, set free.`),
-    finaleAction: 'Tap to open', finaleHint: 'And let the wishes fly.'
+    allHeard: 'You heard everyone. Now keep the wishes safe.',
+    finaleBtn: 'Close the jar', finaleTitle: 'Keep them safe!',
+    finaleSub: (n) => (n === 1 ? 'Your wish, back in the jar.' : `All ${n} wishes, back in the jar.`),
+    finaleAction: 'Tap to close', finaleHint: 'They stay yours.'
   })
 };
 
@@ -692,7 +693,7 @@ const SCENES = { wishjar: createWishJar, fireworks: createFireworks, xmastree: c
 
 // How many items a gift shows before it is "full" (2026-12-04, picked so each still looks good on a phone). Every voice
 // after that is a little star round the gift (stars.js), still tapped to play. Keyed by gift (family).
-export const ITEM_CAP = { cake: 12, tumpeng: 24, bouquet: 20, lanterns: 24, angpao: 20, river: 24, giftbox: 30, tree: 30, fireworks: 24, jar: 30 };
+export const ITEM_CAP = { cake: 12, tumpeng: 24, bouquet: 20, lanterns: 24, angpao: 20, river: 24, giftbox: 30, tree: 30, fireworks: 24, jar: 16 };
 export const itemCap = (gift) => ITEM_CAP[giftTheme(gift).family] || 20;
 
 export function createScene(host, gift, opts = {}) {

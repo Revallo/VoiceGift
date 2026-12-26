@@ -27,7 +27,7 @@
 
 const SETTERS = ['setFlavor', 'setShape', 'setAccent', 'setPattern', 'setTopper', 'setLocal', 'setName', 'setFont', 'setGreens', 'setNames',
   'setItemStyle', 'setCandleStyle', 'setFlowerStyle', 'setLanternStyle', 'setDishStyle', 'setBackdrop'];
-const EVENTS = ['finaleStart', 'finaleCut', 'setBend', 'reset', 'constellation'];
+const EVENTS = ['openUp', 'closeUp', 'finaleStart', 'finaleCut', 'setBend', 'reset', 'constellation'];
 
 let threeP = null;
 export const loadThree = () => (threeP ||= import('/assets/vendor/three.module.min.js'));

@@ -1,6 +1,8 @@
 // Wish jar (2026-12-26, asked by Revallo for New Year, fine for any occasion): a glass jar full of folded paper wishes.
 // Every voice is one wish the friend picks (message.item = { type: fold, color }). The opening lights them one by one from
-// the bottom of the jar up; the finale "Open the jar": the cork pops (finaleStart) and every wish flies out (finaleOut).
+// the bottom of the jar up. For the recipient the jar opens first (openUp, 2026-12-26, asked by Revallo): the cork pops, the
+// jar steps back and each friend's wish flies out as it lights, into a heart over the jar (freeSpots), one to tap per friend.
+// The finale "Close the jar": they fly back in (finaleOut) and the cork goes on again (closeUp).
 // Drawn in a fixed 390×340 stage, same API as the other scenes. The text on the paper tag is gift.cake.name.
 import { WISH_TYPES, ITEM_COLORS } from './item-options.js';
 import { div, seeded, createStage, createStickers, createTopper, itemStates, nameText } from './stage.js';
@@ -114,6 +116,28 @@ export function wishSpots(n, key = 'classic') {
   return out;
 }
 
+// ----- where the wishes hang once they are out: a heart over the small jar; up to five: a row -----
+// { x, y, s } in the same units as the jar (y from the floor), s = half the wish's width.
+export const OPEN_SCALE = 0.5; // the jar while it is open
+export function freeSpots(n) {
+  if (n < 6) {
+    const s = [0, 0.48, 0.38, 0.36, 0.31, 0.27][n], gap = s * 2.25, mid = (n - 1) / 2;
+    return Array.from({ length: n }, (_, i) => ({ x: (i - mid) * gap, y: 2.02 - 0.09 * (i - mid) ** 2, s }));
+  }
+  const line = [];
+  for (let i = 0; i <= 400; i++) {
+    const t = (i / 400) * Math.PI * 2; // from the dip at the top, round and back
+    line.push([(16 * Math.sin(t) ** 3 * 1.34) / 16, 2.1 + ((13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.76) / 16]);
+  }
+  // as far from the one before as from the one after (straight across, so none crowd at the dip and the tip)
+  const at = (u) => { const k = ((u % 400) + 400) % 400, a = Math.floor(k), q = k - a; return [line[a][0] + (line[a + 1][0] - line[a][0]) * q, line[a][1] + (line[a + 1][1] - line[a][1]) * q]; };
+  const u = Array.from({ length: n }, (_, i) => (i / n) * 400), gap = (a, b) => Math.hypot(at(a)[0] - at(b)[0], at(a)[1] - at(b)[1]);
+  for (let r = 0; r < 600; r++) for (let i = 1; i < n; i++) u[i] += (gap(u[i], u[i + 1] ?? 400) - gap(u[i], u[i - 1])) * 12;
+  let near = 9;
+  for (let a = 0; a < n; a++) for (let b = 0; b < a; b++) near = Math.min(near, gap(u[a], u[b]));
+  return u.map((k) => { const [x, y] = at(k); return { x, y, s: Math.min(0.27, near * 0.56) }; });
+}
+
 // ----- one folded wish in a 40×40 box (static markup). Its colour is --c -----
 const FOLDS = {
   luckystar: '<path class="w-base" d="M20 3.5Q22.5 3.5 24 8L26 13 32 13.5Q37 14 36.5 16.5 36 18.5 33 20.5L28.5 24 30.5 30Q32 35 30 36.2 28 37 24.5 34.5L20 31.5 15.5 34.5Q12 37 10 36.2 8 35 9.5 30L11.5 24 7 20.5Q4 18.5 3.5 16.5 3 14 8 13.5L14 13 16 8Q17.5 3.5 20 3.5Z"/><path class="w-light" d="M20 21L20 4.5Q22 5 23.5 9L25.5 13.5ZM20 21L4.5 17Q5 14.5 9 14.5L14.5 14ZM20 21L10.5 35Q9.5 33.5 10.5 30L12.5 24.5Z"/><path class="w-dark" d="M20 21L25.5 13.5 32 14.5Q35.5 15 35.5 17ZM20 21L27.5 24.5 29.5 30.5Q30.5 34 29.5 35ZM20 21L20 31 15.5 33.5Q12.5 35.5 11 35Z"/>',
@@ -190,6 +214,10 @@ export function createWishJar(host, opts = {}) {
   const st = itemStates(wishes, glow);
   const stickers = createStickers(stage);
   let last = null;
+  // out of the jar: every friend's own wish; the echoes stay inside
+  let closing = 0;
+  const isOpen = () => stage.classList.contains('opened');
+  const free = (i) => { if (isOpen() && last && i < last.n) wishes[i]?.classList.add('free'); };
   // a voice's wish and its echoes
   const sameVoice = (i) => wishes.filter((_, k) => k === i || (last?.n > 0 && k >= last.n && wishOwner(k, last.n) === i));
 
@@ -215,7 +243,8 @@ export function createWishJar(host, opts = {}) {
     setName(text) { title = text || ''; words.textContent = title; draw(); wordsFont.setSize(title.length > 14 ? 16 : 20); },
     setFont: wordsFont.setFont,
     setNames() {},
-    light(i, on = true) { sameVoice(i).forEach((el) => st.light(wishes.indexOf(el), on)); },
+    light(i, on = true) { sameVoice(i).forEach((el) => st.light(wishes.indexOf(el), on)); if (on) free(i); },
+    lightAll(on = true) { st.lightAll(on); if (on) wishes.forEach((_, i) => free(i)); },
     setItemStyle(i, item) {
       if (!wishes[i] || wishes[i].classList.contains('spot')) return;
       const k = wishKey(item, i);
@@ -231,7 +260,7 @@ export function createWishJar(host, opts = {}) {
       last = { n, o: { ...o, items: items ? [...items] : undefined } };
       layer.textContent = '';
       wishes.length = 0;
-      const els = [];
+      const els = [], out = freeSpots(Math.min(n, MAX));
       for (const p of wishSpots(Math.min(Math.max(n, spots, MIN_WISHES), MAX), shapeKey)) {
         const isSpot = n < 1, echo = !isSpot && p.i >= n, voice = wishOwner(p.i, n), px = p.s * 2.16 * K;
         const btn = document.createElement('button');
@@ -243,10 +272,15 @@ export function createWishJar(host, opts = {}) {
         Object.assign(btn.style, { left: `${f1(CX + p.x * K - px / 2)}px`, top: `${f1(FLOOR - p.y * K - px / 2)}px`, width: `${f1(px)}px`, height: `${f1(px)}px` });
         btn.style.setProperty('--tilt', `${Math.round(p.a * 40)}deg`);
         btn.style.setProperty('--i', p.i);
-        // where it flies in the finale: a wide arch over the jar
-        const u = ((p.i * 7) % 24) / 23, a = Math.PI * (1.04 - 1.08 * u);
-        btn.style.setProperty('--fx', `${f1(Math.cos(a) * (p.i % 2 ? 165 : 138) - p.x * K)}px`);
-        btn.style.setProperty('--fy', `${f1(170 - Math.sin(a) * (p.i % 2 ? 150 : 118) - (FLOOR - p.y * K))}px`);
+        // its place in the small open jar, and out of it (gifts.css)
+        btn.style.setProperty('--jx', `${f1(p.x * K * (OPEN_SCALE - 1))}px`);
+        btn.style.setProperty('--jy', `${f1(p.y * K * (1 - OPEN_SCALE))}px`);
+        const f = out[p.i];
+        if (f) {
+          btn.style.setProperty('--fx', `${f1((f.x - p.x) * K)}px`);
+          btn.style.setProperty('--fy', `${f1((p.y - f.y) * K)}px`);
+          btn.style.setProperty('--fs', (f.s / p.s).toFixed(2));
+        }
         if (onTap && !isSpot) btn.addEventListener('click', () => onTap(voice));
         layer.append(btn);
         els[p.i] = btn;
@@ -256,13 +290,15 @@ export function createWishJar(host, opts = {}) {
       st.updateGlow();
       return els;
     },
-    // Finale: the cork pops, then the wishes fly out, the top ones first.
-    finaleStart() { stage.classList.add('opened'); },
+    // The recipient's jar: the cork off, then every wish that is lit (or lights later) flies out.
+    openUp() { clearTimeout(closing); stage.classList.add('opened'); wishes.forEach((el, i) => el.classList.contains('lit') && free(i)); },
+    closeUp() { stage.classList.remove('opened'); wishes.forEach((el) => el.classList.remove('free')); },
+    // Finale: the wishes fly back in, the last ones first; when all are home the cork goes on.
     finaleOrder(n) { return Array.from({ length: Math.min(n, MAX) }, (_, i) => i).reverse(); },
-    finaleOut(i) { sameVoice(i).forEach((el) => st.out(wishes.indexOf(el), true)); },
+    finaleOut(i) { sameVoice(i).forEach((el) => st.out(wishes.indexOf(el), true)); if (isOpen() && wishes.every((el) => !el.classList.contains('free') || el.classList.contains('out'))) { clearTimeout(closing); closing = setTimeout(() => api.closeUp(), 1000); } },
     setBend() {},
     setDim(level) { for (const el of [body, front, words, stickers.layer]) el.style.filter = level ? `saturate(${1 - 0.4 * level}) brightness(${1 - 0.4 * level})` : 'none'; },
-    reset() { stage.classList.remove('opened'); wishes.forEach((c) => c.classList.remove('out')); api.lightAll(); }
+    reset() { clearTimeout(closing); wishes.forEach((c) => c.classList.remove('out')); api.lightAll(); }
   };
 
   flavor = FLAVORS[opts.flavor] || FLAVORS.clear;

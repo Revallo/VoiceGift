@@ -309,6 +309,8 @@ function startLighting() {
   setBottom(h('div', { class: 'row', style: { justifyContent: 'center', flexWrap: 'wrap', gap: '7px' } }, n <= 40 ? dots : []), count);
   // Each item lights with a chime and the friend's name. No voices yet: they play when the recipient taps an item.
   let at = 300 + countdown;
+  // the wish jar: the cork pops first, then each wish flies out as it lights
+  if (scene.openUp) { later(() => { scene.openUp(); noise(0.12, 900, 0.5, 200); buzz(20); }, at); at += 900; }
   messages.forEach((m, i) => {
     at += i === 0 ? 300 : Math.max(170, 700 * Math.pow(0.86, i));
     later(() => {
@@ -354,6 +356,7 @@ function nameRise(i, sender) {
 // ---------- listen ----------
 function enterScene() {
   setPhase('cake');
+  scene.openUp?.();
   scene.lightAll();
   scene.setBend(0);
   updateHeader();

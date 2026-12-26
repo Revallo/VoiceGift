@@ -55,22 +55,51 @@ try {
     check(Math.abs(await p.$eval('#howSec', (e) => e.getBoundingClientRect().top)) <= 2, `the guest hint does not bring How it works up (${await p.$eval('#howSec', (e) => e.getBoundingClientRect().top)})`);
     await c.close();
   }
-  // Christmas (season.js, 2026-12-23): on by the date alone, the dressed box, the link and the first card
+  // New Year (season.js, 2026-12-26): on by the date alone; the banner over a guest's home, the header under it, gone after login
   {
     const { season } = await import('../public/assets/season.js');
-    for (const [d, want] of [['2026-11-30', null], ['2026-12-01', 'christmas'], ['2026-12-26', 'christmas'], ['2026-12-27', null], ['2027-01-02', null]]) check(season(new Date(`${d}T12:00`), '') === want, `season on ${d}: ${season(new Date(`${d}T12:00`), '')}`);
-    for (const [w, ht] of [[390, 844], [360, 640], [1280, 800]]) {
-      const { c, p } = await open(w, ht);
-      await home(p, 'christmas');
-      await p.waitForSelector('.hero-gift.hg-3d', { timeout: 20000 }).catch(() => errors.push(`christmas ${w}: the box is not dressed`));
-      check((await p.$$eval('.flip-card', (x) => x.map((e) => e.dataset.tpl).join())) === 'christmas,birthday,graduation,wedding,lebaran,imlek', `christmas ${w}: cards`);
-      check(await p.$$eval('.flip-label', (ls) => ls.every((l) => l.scrollWidth <= l.clientWidth)), `christmas ${w}: a card's name is cut off`);
-      check((await p.$eval('#heroSec', (e) => e.offsetHeight)) <= ht + 1, `christmas ${w}: the hero is taller than the screen (${await p.$eval('#heroSec', (e) => e.offsetHeight)})`);
-      check((await sideways(p)) <= 0, `christmas ${w}: scrolls sideways`);
-      await p.click('#heroSeason');
-      check(norm(await p.textContent('.login-why', { timeout: 8000 }).catch(() => '')) === 'log in to make your christmas tree.', `christmas ${w}: the link does not ask to log in`);
-      await c.close();
-    }
+    for (const [d, want] of [['2026-12-25', null], ['2026-12-26', 'newyear'], ['2026-12-31', 'newyear'], ['2027-01-02', 'newyear'], ['2027-01-03', null], ['2027-07-01', null]]) check(season(new Date(`${d}T12:00`), '') === want, `season on ${d}: ${season(new Date(`${d}T12:00`), '')}`);
+  }
+  await Promise.all([[390, 844], [360, 640], [1280, 800]].map(async ([w, ht]) => {
+    const { c, p } = await open(w, ht);
+    await home(p, 'newyear');
+    await p.waitForSelector('.ny-banner', { timeout: 10000 }).catch(() => errors.push(`newyear ${w}: no banner`));
+    await p.waitForTimeout(500);
+    const box = (sel) => p.$eval(sel, (e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height }; });
+    const [ban, bar, hero, hint, words, count] = await Promise.all(['.ny-banner', '.home-bar', '#heroSec', '#scrollHint', '.ny-words', '.ny-count'].map(box));
+    check(ban.top >= 0 && ban.top < 20, `newyear ${w}: the banner is not at the top (${ban.top}); the page starts scrolled?`);
+    check(bar.top >= ban.bottom, `newyear ${w}: the header covers the banner (${bar.top} vs ${ban.bottom})`);
+    check(hero.bottom <= ht + 1, `newyear ${w}: banner and hero are taller than the screen (${hero.bottom})`);
+    check(hint.bottom <= ht, `newyear ${w}: the scroll hint is below the first screen`);
+    check(w < 500 ? words.bottom <= count.top : words.right < count.left, `newyear ${w}: the words and the countdown touch`);
+    check(words.right <= ban.right && count.bottom <= ban.bottom, `newyear ${w}: something sticks out of the banner`);
+    check(/^\d\d$/.test(await p.$eval('.ny-sec .ny-tile .u b', (e) => e.textContent)), `newyear ${w}: the countdown shows no number`);
+    check((await sideways(p)) <= 0, `newyear ${w}: scrolls sideways`);
+    check((await p.$$('.flip-card')).length === 5 && !(await p.$('[data-tpl="christmas"]')), `newyear ${w}: the Christmas card is still there`);
+    await p.click('.ny-banner', { position: { x: 30, y: 20 } });
+    check(norm(await p.textContent('.login-why', { timeout: 8000 }).catch(() => '')) === 'log in to make your wish jar.', `newyear ${w}: the banner does not ask to log in`);
+    await p.keyboard.press('Escape');
+    await p.waitForTimeout(400);
+    await p.evaluate(() => document.querySelector('#howSec').scrollIntoView({ behavior: 'instant' }));
+    await p.waitForTimeout(300);
+    const after = await box('.home-bar');
+    check(after.top >= 0 && after.top < 24 && (await p.$eval('.home-bar', (e) => getComputedStyle(e).position)) === 'fixed', `newyear ${w}: the header is not fixed after the banner (${after.top})`);
+    await c.close();
+  }));
+  // midnight turns the words; an account sees no banner
+  {
+    const { c, p } = await open(390, 844);
+    await p.clock.install({ time: new Date(2026, 11, 31, 23, 59, 50) });
+    await p.goto(`${BASE}/`);
+    await p.waitForSelector('.ny-banner', { timeout: 15000 });
+    await p.clock.runFor(15000);
+    check((await p.textContent('.ny-words strong')) === 'Happy New Year 2027', `newyear: after midnight it says ${await p.textContent('.ny-words strong')}`);
+    await c.close();
+    const l = await open(390, 844, { user: 'Rev Tester' });
+    await home(l.p, 'newyear');
+    await l.p.waitForTimeout(800);
+    check(!(await l.p.$('.ny-banner')) && (await l.p.$eval('#heroSec', (e) => e.getBoundingClientRect().top)) === 0, 'newyear: a logged-in home has the banner');
+    await l.c.close();
   }
   // guest, laptop
   {

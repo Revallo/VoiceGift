@@ -53,6 +53,8 @@ export const BULB_SHAPES = { round: { label: 'Round' }, drop: { label: 'Drop' },
 // The firework a friend launches over the New Year sky (message.item = { type, color }, 2026-12-04): a burst shape from
 // here and a colour from ITEM_COLORS. Drawings in fireworks.js. Keys differ from every other item list (cleanItem tells them apart).
 export const FIREWORK_TYPES = { peony: { label: 'Peony' }, willow: { label: 'Willow' }, ring: { label: 'Ring' }, palm: { label: 'Palm' }, glitter: { label: 'Glitter' }, love: { label: 'Heart' } };
+// The folded wish a friend drops into the wish jar (message.item = { type, color }, 2026-12-26). Drawings in wish-jar.js.
+export const WISH_TYPES = { luckystar: { label: 'Star' }, foldheart: { label: 'Heart' }, crane: { label: 'Crane' }, scroll: { label: 'Scroll' } };
 export const KRATHONG_TYPES = {
   marigold: { label: 'Marigold', tint: '#F59A1E' }, lotus: { label: 'Lotus', tint: '#F38BB0' },
   orchid: { label: 'Orchid', tint: '#B47AE0' }, jasmine: { label: 'Jasmine', tint: '#F4EEDC' },

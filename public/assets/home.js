@@ -14,6 +14,7 @@ import { drawCards, startFlips } from './home-cards.js';
 const GUEST_NAME = 'Dimas';
 let user = await me();
 let stopFlips = () => {};
+let banner = null; // the New Year banner, for guests
 
 $('#openIco').innerHTML = icon.gift(20); // static icon markup
 $('.chip-ico').innerHTML = icon.user(16);
@@ -37,6 +38,7 @@ function drawQuick(name) {
 async function renderAuth(u) {
   user = u;
   document.body.dataset.auth = u ? 'in' : 'out';
+  if (u && banner) { banner.remove(); banner = null; document.body.classList.remove('has-ny', 'ny-past'); }
   $('#makeGift').toggleAttribute('data-login', !u);
   if (u) {
     avatar($('.chip-ava'), u);
@@ -115,12 +117,21 @@ function placeAccents() {
 }
 
 showScreen('home');
-const hero = heroGift3d($('#heroGift'));
-// Christmas (season.js): the box wears a hat, lights and snow, and a link goes straight to a tree
-if (season() === 'christmas') {
-  $('#heroSeason').hidden = false;
-  $('#heroSeason').addEventListener('click', (e) => { e.preventDefault(); go(e.currentTarget.getAttribute('href'), { why: 'Log in to make your Christmas tree.' }); });
-  import('./hero-season.js').then((m) => m.dressForChristmas(hero, $('#heroSec'))).catch(() => {}); // the plain box stays
+heroGift3d($('#heroGift'));
+// New Year (season.js): the banner over a guest's home goes straight to a wish jar; logging in takes it away
+if (!user && season() === 'newyear') {
+  import('./newyear-banner.js').then(({ newYearBanner }) => {
+    if (user) return; // logged in meanwhile
+    banner = newYearBanner({ href: '/new?occasion=newyear&gift=jar', onOpen: (href) => go(href, { why: 'Log in to make your wish jar.' }) });
+    $('#siteBar').before(banner.el);
+    document.body.classList.add('has-ny');
+    // the header stands under the banner, and is fixed again once that has scrolled away
+    const past = () => document.body.classList.toggle('ny-past', scrollY >= banner?.el.offsetTop + banner?.el.offsetHeight);
+    past();
+    addEventListener('scroll', past, { passive: true });
+    addEventListener('resize', past);
+    placeAccents();
+  }).catch(() => {}); // the usual home
 }
 renderAuth(user); // not waited for: the buttons below work at once, the lists fill in as they arrive
 addEventListener('resize', placeAccents);

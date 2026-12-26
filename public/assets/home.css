@@ -363,18 +363,6 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 .hero-sample:hover { color: var(--paper); }
 .hero-sample:hover i { background: var(--orange); color: var(--ink); box-shadow: none; }
 @media (max-width: 899px) { .hero-sample { align-self: center; } }
-.hero-links { order: 6; display: flex; flex-wrap: wrap; column-gap: var(--s5); }
-@media (max-width: 899px) { .hero-links { justify-content: center; column-gap: var(--s4); } }
-#heroSeason { color: var(--paper); }
-#heroSeason[hidden] { display: none; }
-#heroSeason svg { margin: 0; }
-/* a phone: both links on one line, so the hero stays one screen */
-@media (max-width: 899px) {
-  #heroSeason:not([hidden]) i { display: none; }
-  #heroSeason:not([hidden]) ~ .hero-sample { gap: 6px; }
-  .hero-links:has(#heroSeason:not([hidden])) { flex-wrap: nowrap; white-space: nowrap; }
-}
-@media (max-width: 380px) { .hero-links:has(#heroSeason:not([hidden])) .hero-sample { font-size: 12px; } }
 /* A draft (2026-12-10): a gift still being made, kept in this browser. Same row, the word "Draft", an × to delete it. */
 .draft-item { position: relative; min-width: 0; }
 .draft-item .mine-card { height: 100%; padding-right: 52px; }
@@ -389,15 +377,63 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 .mine-go { color: var(--mute); display: grid; place-items: center; }
 .mine-text small.good { color: var(--orange); }
 
-/* ---------- the box at Christmas (2026-12-23, hero-season.js): drawn in .hg-gl over the CSS box, which stays (hidden)
-   as the measure for what flies out ---------- */
-.hg-gl { position: absolute; left: 50%; top: -130px; width: 480px; height: 560px; margin-left: -240px; pointer-events: none; opacity: 0; transition: opacity 0.35s ease; }
-.hg-3d .hg-gl { opacity: 1; }
-.hg-3d .hg-rig { opacity: 0; }
-@media (max-width: 899px) { .hg-3d .hg-rig { top: 254px; scale: 0.8; } } /* the hat stays under the bar when the lid jumps up */
-.hero-snow { position: absolute; inset: 0; overflow: hidden; }
-.hero-snow > i { position: absolute; top: -12px; border-radius: 50%; background: #fff; animation: hero-snow linear infinite, hero-snow-sway ease-in-out infinite alternate; }
-html[data-mode="light"] .hero-snow > i { background: #A9C0CC; }
-@keyframes hero-snow { to { top: 102%; } }
-@keyframes hero-snow-sway { from { transform: translateX(calc(-1 * var(--dx))); } to { transform: translateX(var(--dx)); } }
-@media (prefers-reduced-motion: reduce) { .hero-snow { display: none; } }
+/* ---------- the New Year banner (newyear-banner.js, 2026-12-26): over a guest's home, the header under it ----------
+   While it is on screen the header stands under it (absolute); once it has scrolled away the header is fixed again
+   (.ny-past, home.js). The hero gives up the banner's height, so the first screen is still one screen. */
+.ny-banner { position: relative; z-index: 41; display: block; box-sizing: border-box; height: var(--ny-h); margin: var(--ny-gap) var(--ny-gap) 0; border-radius: 14px; overflow: hidden; scroll-snap-align: start; scroll-margin-top: var(--ny-gap);
+  color: #fff; text-decoration: none; background: linear-gradient(#0B0A24, #1C1550 50%, #4A2470 82%, #8A3A6E); }
+.ny-banner:hover { opacity: 1; }
+.ny-banner:focus-visible { outline: 2.5px solid var(--orange); outline-offset: 2px; }
+.home-page { --ny-h: 132px; --ny-gap: 12px; --ny-all: calc(var(--ny-h) + var(--ny-gap)); }
+.home-page.has-ny .home-hero { min-height: calc(100svh - var(--ny-all)); scroll-snap-align: none; }
+.home-page.has-ny:not(.ny-past) .home-bar { position: absolute; top: calc(var(--ny-all) + var(--bar-top)); }
+.home-page.has-ny:not(.ny-past) .home-bar::before { opacity: 0; }
+.ny-banner canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.6s ease; }
+.ny-banner.ready canvas { opacity: 1; }
+.ny-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11, 8, 34, 0.72), rgba(11, 8, 34, 0.35) 32%, rgba(11, 8, 34, 0) 46%); }
+.ny-words { position: absolute; left: 26px; top: 50%; translate: 0 -50%; }
+.ny-words strong { display: block; font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 20px; line-height: 1.1; text-transform: uppercase; white-space: nowrap; }
+.ny-words span { display: block; margin-top: 7px; font: 500 14px/1.35 var(--body); color: #E6E0FF; }
+.ny-count { position: absolute; right: 24px; top: 50%; translate: 0 -50%; display: flex; gap: 8px; text-align: center; }
+.ny-banner.started .ny-count { visibility: hidden; }
+.ny-count small { display: block; margin-top: 7px; font: 600 11px var(--body); text-shadow: 0 1px 2px #0B0822, 0 0 6px #0B0822, 0 0 6px #0B0822; }
+.ny-tile { --t: 56px; position: relative; width: 52px; height: var(--t); perspective: 220px; font: 900 27px/var(--t) var(--display); font-stretch: 125%; font-variant-numeric: tabular-nums; border-radius: 9px;
+  box-shadow: 0 2px 0 #120E33, 0 4px 0 #0D0A26, 0 9px 14px rgba(5, 3, 20, 0.6); }
+.ny-tile i { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; font-style: normal; backface-visibility: hidden; }
+.ny-tile b { display: block; font: inherit; }
+.ny-tile .u { top: 0; border-radius: 9px 9px 0 0; background: linear-gradient(#4B3F94, #372C74); transform-origin: 50% 100%; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+.ny-tile .l { bottom: 0; border-radius: 0 0 9px 9px; background: linear-gradient(#2A215D, #3A2F7A); transform-origin: 50% 0; }
+.ny-tile .l b { margin-top: calc(var(--t) / -2); }
+.ny-tile::after { content: ''; position: absolute; z-index: 4; left: 0; right: 0; top: 50%; height: 1px; background: rgba(10, 7, 32, 0.6); }
+.ny-tile .ny-fall { z-index: 2; animation: ny-fall 0.28s ease-in both; }
+.ny-tile .ny-land { z-index: 3; animation: ny-land 0.28s 0.28s ease-out both; }
+@keyframes ny-fall { to { transform: rotateX(-90deg); } }
+@keyframes ny-land { from { transform: rotateX(90deg); } to { transform: none; } }
+@media (max-width: 899px) { .home-page { --ny-h: 158px; --ny-gap: 8px; } }
+@media (max-width: 515px) {
+  .ny-words { left: 16px; top: 16px; translate: none; }
+  .ny-words strong { font-size: 14px; }
+  .ny-words span { font-size: 12.5px; margin-top: 4px; }
+  .ny-count { left: 16px; right: auto; top: auto; bottom: 12px; translate: none; gap: 6px; }
+  .ny-count .ny-sec { display: none; }
+  .ny-tile { --t: 42px; width: 42px; font-size: 20px; }
+  .ny-count small { margin-top: 5px; font-size: 10px; }
+  .ny-shade { background: linear-gradient(90deg, rgba(11, 8, 34, 0.7), rgba(11, 8, 34, 0.35) 50%, rgba(11, 8, 34, 0) 70%); }
+}
+/* a phone: a smaller box in the hero, so banner + hero are still one screen */
+@media (max-width: 899px) {
+  .has-ny .hero-art .hero-gift-host { zoom: 0.6; }
+  .has-ny .home-hero { padding-bottom: calc(var(--s7) + var(--s4)); }
+}
+@media (max-width: 899px) and (max-height: 700px) {
+  .home-page { --ny-h: 108px; }
+  .ny-words { top: 9px; } .ny-count { bottom: 7px; } .ny-tile { --t: 28px; width: 32px; font-size: 15px; border-radius: 7px; } .ny-count small { margin-top: 4px; }
+  .has-ny .hero-art .hero-gift-host { zoom: 0.4; }
+  .has-ny .home-hero .eyebrow { margin: var(--s2) 0; }
+  .has-ny .home-hero .lead { margin-top: var(--s2); font-size: 15px; }
+  .has-ny .hero-sample { margin-top: var(--s2); }
+}
+@media (prefers-reduced-motion: reduce) { .ny-tile .ny-fall { display: none; } .ny-tile .ny-land { animation: none; } }
+/* a narrow phone: "Log in" stays on one line */
+#loginChip { white-space: nowrap; } #loginChip .chip-ico { flex: none; }
+@media (max-width: 380px) { .home-bar { gap: var(--s1); } }

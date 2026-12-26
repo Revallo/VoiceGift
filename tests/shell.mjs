@@ -24,7 +24,7 @@ const { slug, manageKey, openKey } = made;
 assert(slug && manageKey && openKey, 'could not make the test gift: ' + JSON.stringify(made));
 
 const PAGES = [
-  { name: 'home', url: '/', who: 'guest' },
+  { name: 'home', url: '/?season=off', who: 'guest' },
   { name: 'login', url: '/login', who: 'guest' },
   { name: 'admin', url: '/admin/asr', who: 'guest' },
   { name: 'new', url: '/new', who: 'organizer' },

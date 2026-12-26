@@ -26,7 +26,7 @@ import { storageKind, putJSON, putObject, getJSON, listPaths, deleteObject, addV
 import { createGift, saveGift, loadGift, analyzeWav, deleteGift, familyOf, rid } from '../lib/gifts.js';
 import { addGift, forgetGift } from '../lib/accounts.js';
 import { evenWords } from '../lib/asr.js';
-import { ENVELOPE_TYPES, KRATHONG_TYPES, BULB_SHAPES, FIREWORK_TYPES } from '../public/assets/item-options.js';
+import { ENVELOPE_TYPES, KRATHONG_TYPES, BULB_SHAPES, FIREWORK_TYPES, WISH_TYPES } from '../public/assets/item-options.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -64,6 +64,7 @@ const voices = (n = 0) => `${n} voice${n === 1 ? '' : 's'}`;
 // The look a friend would pick after recording, as on the sample gift (lib/demo.js).
 function looks(family, i) {
   const item = family === 'tree' ? { type: pick(Object.keys(BULB_SHAPES), i), color: pick(COLORS, i) }
+    : family === 'jar' ? { type: pick(Object.keys(WISH_TYPES), i), color: pick(COLORS, i) }
     : family === 'fireworks' ? { type: pick(Object.keys(FIREWORK_TYPES), i), color: pick(COLORS, i) }
     : { type: pick(Object.keys(family === 'river' ? KRATHONG_TYPES : ENVELOPE_TYPES), i) };
   return {

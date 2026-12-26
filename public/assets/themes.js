@@ -1,6 +1,6 @@
 // What a gift says and how it looks, from two free choices:
 //  - the GIFT (gift.cake.family): the drawing and how it opens — cake, tumpeng, bouquet, lanterns, angpao tree, river lights, gift box,
-//    Christmas tree, fireworks.
+//    Christmas tree, fireworks, wish jar.
 //    gift.cake.shape is that gift's style (a key of its scene's SHAPES: drip cake, tall cone, flower box, ketupat…).
 //  - the OCCASION (gift.occasion): the words — greeting, inscription, sample wish, stickers, page colour. Adding one = one
 //    object in OCCASIONS, no drawing. "Other" (custom) builds its words from the title the organizer typed (gift.customTitle).
@@ -16,6 +16,7 @@ import { attach3d } from './gl.js';
 import { createXmasTree, FLAVORS as TREE_COLORS, SHAPES as TREE_SHAPES, SWATCH as TREE_SWATCH, ACCENTS as TREE_SKIRTS, PATTERNS as TREE_DECOR, TOPPERS as XMAS_TOPS } from './xmas-tree.js';
 import { createGiftBox, FLAVORS as PAPERS, SHAPES as BOX_SHAPES, SWATCH as PAPER_SWATCH, ACCENTS as BOX_RIBBONS, PATTERNS as BOX_PATTERNS, TOPPERS as BOX_TOPPERS } from './gift-box.js';
 import { createFireworks, FLAVORS as FW_SKIES, SHAPES as FW_SHOWS, SWATCH as FW_SWATCH, ACCENTS as FW_GROUNDS, PATTERNS as FW_SKY_MARKS, TOPPERS as FW_TOPS } from './fireworks.js';
+import { createWishJar, FLAVORS as JAR_GLASS, SHAPES as JAR_SHAPES, SWATCH as JAR_SWATCH, ACCENTS as JAR_RIBBONS, PATTERNS as JAR_PRINTS, TOPPERS as JAR_TOPS } from './wish-jar.js';
 import { createKrathong, FLAVORS as NIGHTS, SHAPES as FLOATS, SWATCH as NIGHT_SWATCH, ACCENTS as BANKS, PATTERNS as SKIES, TOPPERS as SKY_MARKS } from './krathong.js';
 
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -241,7 +242,7 @@ export const OCCASIONS = {
   },
 
   newyear: {
-    key: 'newyear', label: 'New Year', bg: '#F7F6FC', emoji: '🎆', suggest: ['fireworks', 'lanterns', 'cake'], sample: 'Selamat tahun baru! Semoga tahun ini lebih baik buat kamu.',
+    key: 'newyear', label: 'New Year', bg: '#F7F6FC', emoji: '🎆', suggest: ['jar', 'fireworks', 'lanterns', 'cake'], sample: 'Selamat tahun baru! Semoga tahun ini lebih baik buat kamu.',
     who: { one: 'friend', many: 'friends' },
     callName: firstName, people: (n) => count(n, 'person', 'people'),
     recipientLabel: 'Their name', recipientPlaceholder: 'e.g. Dimas',
@@ -319,7 +320,8 @@ export const GIFT_INFO = {
   river: { label: 'River lights', emoji: '🪷', icon: 'sparkle' },
   giftbox: { label: 'Gift box', emoji: '🎁', icon: 'gift' },
   tree: { label: 'Christmas tree', emoji: '🎄', icon: 'tree' },
-  fireworks: { label: 'Fireworks', emoji: '🎆', icon: 'firework' }
+  fireworks: { label: 'Fireworks', emoji: '🎆', icon: 'firework' },
+  jar: { label: 'Wish jar', emoji: '🫙', icon: 'jar' }
 };
 export const GIFT_KEYS = Object.keys(GIFT_INFO);
 
@@ -525,6 +527,30 @@ const GIFTS = {
     finaleBtn: 'Light up the sky', finaleTitle: 'Light up the sky!',
     finaleSub: (n) => (n === 1 ? 'One last burst, just for you.' : `All ${n} fireworks, all at once.`),
     finaleAction: 'Tap to launch', finaleHint: 'Every wish bursts at once.'
+  }),
+
+  // A wish jar (2026-12-26, asked for New Year, fine for any occasion): every voice is a folded paper wish the friend
+  // picks (fold + colour). The opening lights them from the bottom up; the finale pops the cork and they fly out.
+  jar: (w) => ({
+    scene: 'wishjar', item: 'wish', items: 'wishes', itemsOn: 'glowing',
+    pickLabel: 'Your wish',
+    decorate: { shapeLabel: 'Jar', shapes: JAR_SHAPES, swatchLabel: 'Glass', swatches: JAR_GLASS, swatch: JAR_SWATCH, flavor: 'clear', accentLabel: 'Ribbon', accents: JAR_RIBBONS, patternLabel: 'On the glass', patterns: JAR_PRINTS, topperLabel: 'On top', toppers: JAR_TOPS, topper: 'star', noLocal: true,
+      stickers: ['⭐', '✨', '💌', '🎉', '💛', '🌙', '🍀', '🎊'] },
+    countLine: (n) => (n ? `${count(n, `${w.one} has`, `${w.many} have`)} added a wish` : 'Be the first to add a wish'),
+    doneTitle: 'Your wish is in the jar',
+    doneCount: (n) => `${count(n, 'wish', 'wishes')} · yours is the one circled`,
+    reveal: { readyTitle: 'A jar full of wishes,\njust for you.', readySub: `Every wish in the jar is a ${w.one}’s, in their own voice.`,
+      libraryTitle: 'The people behind the wishes', idleTitle: 'There’s a voice in every wish.', idleSub: 'Tap a wish or a name below. Their words will appear here.' },
+    lightingTitle: `Your ${w.many}’ wishes are waking up…`,
+    lightingSub: `Every wish is one ${w.one}.`,
+    gaveLine: (n) => `${count(n, 'person', 'people')} made a wish for you.`,
+    progress: (i, n) => (i === n ? `All ${n} ${n === 1 ? 'wish is' : 'wishes are'} glowing` : `${i} of ${n} wishes glowing`),
+    tapHint: `Every wish is a ${w.one}. Tap one to hear them.`,
+    idleTitle: 'Tap a wish to hear who made it',
+    allHeard: 'You heard everyone. Now open the jar.',
+    finaleBtn: 'Open the jar', finaleTitle: 'Open the jar!',
+    finaleSub: (n) => (n === 1 ? 'One wish, set free for you.' : `All ${n} wishes, set free.`),
+    finaleAction: 'Tap to open', finaleHint: 'And let the wishes fly.'
   })
 };
 
@@ -641,9 +667,6 @@ const GIFT_STYLE = { tree: 'slim' };
 export const usualStyle = (occasion, family) => OCCASIONS[occasion]?.prefer?.[family] || GIFT_STYLE[family] || 'classic';
 
 export const TEMPLATES = [
-  // `season`: only on the home while that season is on (season.js), and first
-  { id: 'christmas', season: 'christmas', occasion: 'christmas', gift: 'tree', style: 'slim', label: 'Christmas tree',
-    look: { flavor: 'pine', accent: 'red', pattern: 'plain', topper: 'star' } },
   { id: 'birthday', occasion: 'birthday', gift: 'cake', style: 'tower', label: 'Birthday cake',
     look: { flavor: 'strawberry', accent: 'white', pattern: 'sprinkles', topper: 'age', age: 17 } },
   { id: 'graduation', occasion: 'graduation', gift: 'bouquet', style: 'box', label: 'Graduation bouquet',
@@ -659,17 +682,17 @@ export const TEMPLATES = [
 // The real 3D look of each gift (gl.js, 2026-12-03): loaded only when a gift is shown, drawn over the 2D scene's logic.
 // A missing model file or no WebGL simply leaves the 2D scene. Only the models listed in MODELS_READY are switched on
 // (the live site stays 2D until a model is finished and checked): add a gift's scene key there when its model is done.
-const MODELS_READY = ['cake', 'bouquet', 'lanterns', 'xmastree', 'giftbox', 'tumpeng', 'lixi', 'krathong'];
+const MODELS_READY = ['cake', 'bouquet', 'lanterns', 'xmastree', 'giftbox', 'tumpeng', 'lixi', 'krathong', 'wishjar'];
 const MODELS = {
   cake: () => import('./cake-3d.js'), tumpeng: () => import('./tumpeng-3d.js'), bouquet: () => import('./bouquet-3d.js'),
   lanterns: () => import('./lanterns-3d.js'), lixi: () => import('./lixi-3d.js'), krathong: () => import('./krathong-3d.js'),
-  giftbox: () => import('./gift-box-3d.js'), xmastree: () => import('./xmas-tree-3d.js')
+  giftbox: () => import('./gift-box-3d.js'), xmastree: () => import('./xmas-tree-3d.js'), wishjar: () => import('./wish-jar-3d.js')
 };
-const SCENES = { fireworks: createFireworks, xmastree: createXmasTree, giftbox: createGiftBox, cake: createCake, tumpeng: createTumpeng, bouquet: createBouquet, lanterns: createLanterns, lixi: createLixi, krathong: createKrathong };
+const SCENES = { wishjar: createWishJar, fireworks: createFireworks, xmastree: createXmasTree, giftbox: createGiftBox, cake: createCake, tumpeng: createTumpeng, bouquet: createBouquet, lanterns: createLanterns, lixi: createLixi, krathong: createKrathong };
 
 // How many items a gift shows before it is "full" (2026-12-04, picked so each still looks good on a phone). Every voice
 // after that is a little star round the gift (stars.js), still tapped to play. Keyed by gift (family).
-export const ITEM_CAP = { cake: 12, tumpeng: 24, bouquet: 20, lanterns: 24, angpao: 20, river: 24, giftbox: 30, tree: 30, fireworks: 24 };
+export const ITEM_CAP = { cake: 12, tumpeng: 24, bouquet: 20, lanterns: 24, angpao: 20, river: 24, giftbox: 30, tree: 30, fireworks: 24, jar: 30 };
 export const itemCap = (gift) => ITEM_CAP[giftTheme(gift).family] || 20;
 
 export function createScene(host, gift, opts = {}) {

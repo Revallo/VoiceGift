@@ -118,6 +118,8 @@ const CASES = {
   teacher: { occasion: 'teacher', gift: 'bouquet', style: 'classic', recipient: 'Bu Sari', swatch: 2, friends: [['Rafi', 'Terima kasih, Bu Sari, sudah sabar mengajar kami.'], ['Tika', 'Selamat Hari Guru, Bu!']] },
   newyear: { occasion: 'newyear', gift: 'lanterns', style: 'classic', recipient: 'Dimas', swatch: 2, friends: [['Budi', 'Selamat tahun baru, Dimas, sukses terus!'], ['Ayu', 'Happy New Year, semoga makin bahagia!']] },
   fireworks: { occasion: 'newyear', gift: 'fireworks', style: 'heart', recipient: 'Dimas', swatch: 3, friends: [['Budi', 'Selamat tahun baru, Dimas, sukses terus!'], ['Ayu', 'Happy New Year, semoga makin bahagia!']] },
+  // added 2026-12-26: the wish jar (every voice a folded wish)
+  jar: { occasion: 'newyear', gift: 'jar', style: 'round', recipient: 'Dimas', swatch: 2, friends: [['Budi', 'Selamat tahun baru, Dimas, sukses terus!'], ['Ayu', 'Happy New Year, semoga makin bahagia!']] },
   wedding: { occasion: 'wedding', gift: 'lanterns', style: 'heart', recipient: 'Rina & Bayu', swatch: 6, extraGuests: 24, friends: [['Ibu Wati', 'Rina, anak Ibu, selamat menempuh hidup baru.'], ['Pak Joko', 'Selamat ya Bayu dan Rina, langgeng terus.']] }
 };
 
@@ -144,7 +146,7 @@ async function runGift(occasion, c) {
   await p.fill('#organizer', 'Sari');
   // the gifts: a carousel of all eight live gifts (the Christmas tree since 2026-12-03) for every occasion (its usual ones first); the one in the middle is the gift
   await p.waitForTimeout(300);
-  if ((await p.$$('#kinds .kind')).length !== 9) errors.push(`${occasion}: the carousel does not show all nine gifts (fireworks since 2026-12-04)`);
+  if ((await p.$$('#kinds .kind')).length !== 10) errors.push(`${occasion}: the carousel does not show all ten gifts (the wish jar since 2026-12-26)`);
   const lastKind = await p.$eval('#kinds', (b) => b.lastElementChild.dataset.v);
   // a plain tap (Playwright's click would first scroll the gift into the middle, and a tap on the gift in the middle opens Customize)
   const tapKind = (k) => p.$eval(`#kinds [data-v="${k}"]`, (el) => el.click());

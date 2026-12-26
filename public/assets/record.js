@@ -4,11 +4,12 @@ import { startRecording, micSupported, micErrorHelp, micDenied, micNeedsReload, 
 import { requireLogin } from './auth.js';
 import { moodsFor, playVoice, moodShow } from './voicefx.js';
 import { CANDLES, FLAMES, FLAME_SHAPES, miniCandle, styleCandle } from './cake.js';
-import { ITEM_COLORS, FLOWER_TYPES, SNACK_TYPES, ENVELOPE_TYPES, KRATHONG_TYPES, BULB_SHAPES, FIREWORK_TYPES } from './item-options.js';
+import { ITEM_COLORS, FLOWER_TYPES, SNACK_TYPES, ENVELOPE_TYPES, KRATHONG_TYPES, BULB_SHAPES, FIREWORK_TYPES, WISH_TYPES } from './item-options.js';
 import { envelopeKey, miniEnvelope } from './lixi.js';
 import { krathongKey, miniKrathong } from './krathong.js';
 import { bulbKey, miniBulb } from './xmas-tree.js';
 import { fireworkKey, miniFirework } from './fireworks.js';
+import { wishKey, miniWish } from './wish-jar.js';
 import { DISHES, dishKey, miniDish } from './tumpeng.js';
 import { miniFlower, SHAPES as WRAP_SHAPES } from './bouquet.js';
 import { snacksFor, snackKey, miniSnack } from './local.js';
@@ -52,7 +53,9 @@ const ITEM_PICKS = {
   // Christmas tree: the bulb's shape here, its colour in a second row (message.item = { type, color })
   xmastree: { types: BULB_SHAPES, key: (_, i) => bulbKey({}, i).type, mini: (k) => miniBulb({ type: k, color: itemStyle.color }, 40), colored: true },
   // Fireworks: the burst here, its colour in a second row (message.item = { type, color })
-  fireworks: { types: FIREWORK_TYPES, key: (_, i) => fireworkKey({}, i).type, mini: (k) => miniFirework({ type: k, color: itemStyle.color }, 44), colored: true }
+  fireworks: { types: FIREWORK_TYPES, key: (_, i) => fireworkKey({}, i).type, mini: (k) => miniFirework({ type: k, color: itemStyle.color }, 44), colored: true },
+  // Wish jar: how the wish is folded, its colour in a second row
+  wishjar: { types: WISH_TYPES, key: (_, i) => wishKey({}, i).type, mini: (k) => miniWish({ type: k, color: itemStyle.color }, 40), colored: true }
 };
 const itemPick = () => ITEM_PICKS[t?.scene];
 
@@ -205,7 +208,7 @@ async function load() {
   if (treat() === 'snack') flowerStyle.snack = snackKey('', count, gift.cake?.local);
   lanternStyle = { color: defaultColor };
   dishStyle = { type: dishKey('', count) };
-  if (itemPick()) itemStyle = t.scene === 'xmastree' ? bulbKey({}, count) : t.scene === 'fireworks' ? fireworkKey({}, count) : { type: itemPick().key('', count) };
+  if (itemPick()) itemStyle = t.scene === 'xmastree' ? bulbKey({}, count) : t.scene === 'fireworks' ? fireworkKey({}, count) : t.scene === 'wishjar' ? wishKey({}, count) : { type: itemPick().key('', count) };
   first = t.callName(gift.recipient);
   document.title = t.inviteTitle(first);
   // the capsule says the occasion, the eyebrow who it's for, the title what to do (each once)
@@ -896,7 +899,7 @@ const igniteMini = (b) => { const c = b.querySelector('.candle'); if (c) styleCa
 function buildTwist() {
   // the second tab is this gift's own item: a candle, a flower, a dish, an envelope…
   let item = isCake() ? ['candle', 'Candle'] : t.scene === 'tumpeng' ? ['bowl', 'Dish'] : t.scene === 'lanterns' ? ['lantern', 'Lantern']
-    : t.scene === 'lixi' ? ['envelope', 'Envelope'] : t.scene === 'krathong' ? ['flower', 'Light'] : t.scene === 'xmastree' ? ['tree', 'Bulb'] : t.scene === 'fireworks' ? ['firework', 'Firework']
+    : t.scene === 'lixi' ? ['envelope', 'Envelope'] : t.scene === 'krathong' ? ['flower', 'Light'] : t.scene === 'xmastree' ? ['tree', 'Bulb'] : t.scene === 'fireworks' ? ['firework', 'Firework'] : t.scene === 'wishjar' ? ['jar', 'Wish']
     : t.scene === 'bouquet' && treat() === 'snack' ? ['gift', 'Snack'] : t.scene === 'bouquet' && !treat() ? ['flower', 'Flower'] : null;
   // the gift is full (2026-12-04): this voice is a little star round it, so there is no candle / flower… to pick
   const full = count >= itemCap(gift);
@@ -926,7 +929,7 @@ function buildTwist() {
   if (itemPick()) {
     $('#itemPickLabel').textContent = t.pickLabel;
     const p = itemPick();
-    const tree = Boolean(p.colored); // a shape and a colour (the tree's bulb, a firework)
+    const tree = Boolean(p.colored); // a shape and a colour (the tree's bulb, a firework, a wish)
     const shapeRow = () => pickRow($('#itemRow'), Object.entries(p.types).map(([k, v]) => [k, (b) => b.append(p.mini(k), h('span', {}, v.label))]), (k) => k === itemStyle.type, (k) => {
       itemStyle = tree ? { ...itemStyle, type: k } : { type: k }; seenScene.setItemStyle(count, itemStyle); seenScene.light(count); seenScene.setActive(count); $('#seenAvatar').style.background = itemColor();
     });

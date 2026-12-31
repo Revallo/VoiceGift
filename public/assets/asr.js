@@ -30,10 +30,10 @@ const when = (iso) => { const d = new Date(iso); return Number.isNaN(+d) ? Strin
 function render(d) {
   const t = d.twm;
   const provider = box('Recognition',
-    h('p', { class: 'small', style: { margin: 0 } }, dot(d.provider === 'twm'),
+    h('p', { class: 'small', style: { margin: 0 } }, dot(d.provider !== 'mock'),
       d.provider === 'twm' ? `Taiwan Mobile ASR (${t.host}${t.model ? `, model ${t.model}` : ''})`
         : d.provider === 'mock' ? 'Mock (no ASR set). Set TWM_ASR_USER + TWM_ASR_PASSWORD on Vercel.'
-          : `${d.provider} (TWM not set: TWM_ASR_USER + TWM_ASR_PASSWORD)`));
+          : d.provider.startsWith('groq') ? `Groq (${d.provider.slice(5)}). TWM is off.` : `${d.provider} (TWM is not set up)`));
 
   const parts = [provider];
   if (d.region) parts.push(timingBox(d.region));
@@ -56,8 +56,8 @@ function render(d) {
   // Our side: the latest recordings, whichever ASR read them (so a voice that never reached TWM still shows, with why)
   parts.push(box('Latest recordings (Voice Gift)', d.recent?.length
     ? h('div', { class: 'rows' }, d.recent.map((x) => h('div', { class: 'rowx small' },
-      h('div', {}, dot(x.provider === 'twm' && x.taskId && !x.error),
-        `${x.provider === 'twm' ? 'Taiwan Mobile ASR' : x.provider || '?'}${x.taskId ? ` · TWM #${x.taskId}` : ' · no TWM task'}${x.provider === 'twm' ? (x.live ? ' · live' : ' · upload') : ''}`,
+      h('div', {}, dot(!x.error && (x.provider !== 'twm' || Boolean(x.taskId))),
+        `${x.provider === 'twm' ? 'Taiwan Mobile ASR' : x.provider || '?'}${x.taskId ? ` · TWM #${x.taskId}` : x.provider === 'twm' ? ' · no TWM task' : ''}${x.provider === 'twm' ? (x.live ? ' · live' : ' · upload') : ''}`,
         h('div', { class: 'muted' }, `${when(x.at)} · ${x.kind} · ${x.error ? x.error : `${x.words} words`}${x.note ? ` · ${x.note}` : ''}`)))))
     : h('p', { class: 'small muted' }, 'No recordings yet.')));
 

@@ -6,6 +6,7 @@ import { me, logOut, openLoginSheet } from './auth.js';
 import { renderGifts, renderThanks, renderInbox } from './mine.js';
 import { firstName } from './themes.js';
 import { heroGift3d } from './hero-gift.js';
+import { heroSample } from './hero-sample.js';
 import { howItWorks } from './home-how.js';
 import { addFriend } from './friends.js';
 import { season } from './season.js';
@@ -24,6 +25,7 @@ $('#howBars').append(...Array.from({ length: 96 }, (_, i) => h('i', { style: { h
 // Go somewhere that needs an account: logged in → go now; a guest → the pop-up first, then on.
 function go(href, { why } = {}) {
   if (user) { location.href = href; return; }
+  heard.stop();
   openLoginSheet({ why, onDone: () => { location.href = href; } });
 }
 
@@ -117,7 +119,9 @@ function placeAccents() {
 }
 
 showScreen('home');
-heroGift3d($('#heroGift'));
+// a tap on the box or on "Hear a sample" plays the sample gift right here
+const box = heroGift3d($('#heroGift'), { onTap: () => heard.toggle() });
+const heard = heroSample({ box });
 // New Year (season.js): the banner over a guest's home goes straight to a wish jar; logging in takes it away
 if (!user && season() === 'newyear') {
   import('./newyear-banner.js').then(({ newYearBanner }) => {
@@ -139,7 +143,7 @@ if (!user && location.hash === '#gifts') {
   openLoginSheet({ why: 'Log in to see your gifts.', onDone: async (u) => { await renderAuth(u); $('#giftsSec').scrollIntoView({ block: 'start' }); } });
 }
 
-$('#loginChip').addEventListener('click', () => openLoginSheet({ onDone: (u) => renderAuth(u) }));
+$('#loginChip').addEventListener('click', () => { heard.stop(); openLoginSheet({ onDone: (u) => renderAuth(u) }); });
 for (const id of ['#makeGift', '#footMake']) $(id).addEventListener('click', (e) => { e.preventDefault(); go('/new', { why: 'Log in to make your gift.' }); });
 // Add a friend from the header (2026-12-05): the icon left of the profile opens a box to its left; Enter (or the
 // button again) adds them. Empty + the button, Escape or a tap elsewhere closes it. What was typed is never changed.

@@ -21,7 +21,6 @@ const searchParams = new URLSearchParams(location.search);
 const openKey = searchParams.get('k') || '';
 // /r/sample (2026-12-05): home's "Hear a sample". Demo recordings only, so no account, key or PIN, and nobody to thank.
 const sample = slug === 'sample';
-if (sample) { try { localStorage.setItem('vg-seen-sample', '1'); } catch { /* private mode */ } } // the home doesn't send them here again
 let verifiedAnswer = '';
 const NOTES = [392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760];
 const el = { eyebrow: $('#eyebrow'), title: $('#title'), sub: $('#sub'), panel: $('#panel'), bottom: $('#bottom') };

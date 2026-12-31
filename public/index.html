@@ -43,6 +43,7 @@
 <link rel="modulepreload" href="/assets/auth.js">
 <link rel="modulepreload" href="/assets/mine.js">
 <link rel="modulepreload" href="/assets/hero-gift.js">
+<link rel="modulepreload" href="/assets/hero-sample.js">
 <link rel="modulepreload" href="/assets/home-how.js">
 <link rel="modulepreload" href="/assets/friends.js">
 <link rel="modulepreload" href="/assets/home-cards.js">
@@ -50,24 +51,6 @@
 // The account is asked for now, while the modules load (auth.js takes this answer: one round trip less before the page shows).
 window.vgAccount = fetch('/api/account', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error('account'))));
 window.vgAccount.catch(() => {});
-// The first visit opens the sample gift (2026-12-31, asked by Revallo): someone who never logged in here hears what this is
-// before the home explains it. Once per browser (`vg-seen-sample`, also set by /r/sample itself and by being logged in); the
-// sample's arrow leads back here. Never for search engines and link previews (they need the home), nor automated browsers.
-(() => {
-  const KEY = 'vg-seen-sample', root = document.documentElement;
-  if (location.pathname !== '/' || location.hash || /[?&]season=/.test(location.search)) return;
-  if (navigator.webdriver || /bot|crawl|spider|slurp|preview|facebookexternalhit|lighthouse/i.test(navigator.userAgent)) return;
-  try { if (localStorage.getItem(KEY)) return; } catch { return; } // nothing can be remembered: it would come every time
-  root.classList.add('to-sample'); // the loader stays (home.css), so the home doesn't flash by
-  const shown = document.prerendering ? new Promise((r) => document.addEventListener('prerenderingchange', r, { once: true })) : null;
-  const parsed = new Promise((r) => (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r, { once: true }) : r())); // visit.js has counted where they came from
-  window.vgAccount.then(async ({ user }) => {
-    if (user) { root.classList.remove('to-sample'); localStorage.setItem(KEY, '1'); return; }
-    await shown; await parsed;
-    localStorage.setItem(KEY, '1');
-    location.replace('/r/sample' + location.search);
-  }).catch(() => root.classList.remove('to-sample'));
-})();
 // Files are served from the browser's cache and refreshed in the background (vercel.json). Right after a deploy one
 // page can get old and new files mixed; if that breaks a module, load once more (by then the cache is fresh).
 addEventListener('error', (e) => {
@@ -119,13 +102,15 @@ addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vg-re
       <div class="part-inner hero-grid">
         <div class="hero-text">
           <p class="eyebrow" id="heroEyebrow">Birthdays · <span class="wide-only">Graduations · </span>Weddings · Lebaran</p>
+          <p class="eyebrow hero-who" id="heroWho"></p>
           <h1><span>The gift</span> <span>your closest</span> <span>one <em>can hear</em></span></h1>
-          <p class="lead">Friends record in secret. One link opens every voice.</p>
+          <p class="lead" id="heroLead">Friends record in secret. One link opens every voice.</p>
+          <p class="lead hero-says" id="heroSays"></p>
           <div class="home-actions">
             <a class="btn" href="/new" id="makeGift"><span>Make a gift</span><i class="mk-arrow" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></a>
             <button type="button" class="btn ghost" id="openToggle" aria-haspopup="dialog"><i id="openIco"></i><span>Open a gift</span></button>
           </div>
-          <a class="hero-sample" href="/r/sample" id="heroSample"><i aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.500 3.640A1 1 0 0 0 7 4.5z"/></svg></i><span>Hear a sample gift</span></a>
+          <a class="hero-sample" href="/r/sample" id="heroSample"><i aria-hidden="true"><b></b><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.500 3.640A1 1 0 0 0 7 4.5z"/></svg></i><span>Hear a sample</span></a>
         </div>
         <div class="hero-art"><div class="hero-gift-host" id="heroGift"></div></div>
       </div>

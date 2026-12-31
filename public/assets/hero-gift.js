@@ -19,12 +19,13 @@ const el = (cls, parent) => {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const rand = (a, b) => a + Math.random() * (b - a);
 
-export function heroGift3d(host) {
+// onTap: a tap (or Enter) on the box, beside its opening: the home plays the sample (hero-sample.js).
+export function heroGift3d(host, { onTap } = {}) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stage = el('hero-gift');
   stage.tabIndex = 0;
   stage.setAttribute('role', 'button');
-  stage.setAttribute('aria-label', 'Open the gift');
+  stage.setAttribute('aria-label', onTap ? 'Hear a sample gift' : 'Open the gift');
   const floor = el('hg-floor', stage);
   const rig = el('hg-rig', stage);
   const gift = el('hg-gift', rig);
@@ -39,8 +40,10 @@ export function heroGift3d(host) {
   el('hg-bow', lid).innerHTML = BOW(true); // static markup
   el('hg-bow hg-b2', lid).innerHTML = BOW(false);
   const fx = el('hg-fx', stage);
-  el('hg-hint', stage).textContent = 'Tap the gift · drag to turn it';
+  el('hg-hint', stage).textContent = onTap ? 'Tap to hear a sample' : 'Tap the gift · drag to turn it';
   host.replaceChildren(stage);
+
+  const tap = () => { if (onTap) onTap(); else open(); };
 
   // ---- sway + drag ----
   let dragX = 0, dragY = 0, drag = null, moved = 0, raf = 0, running = false;
@@ -69,11 +72,11 @@ export function heroGift3d(host) {
     dragX = Math.max(-70, Math.min(70, drag.dx + dx * 0.45));
     dragY = Math.max(-14, Math.min(22, drag.dy - dy * 0.15));
   });
-  stage.addEventListener('pointerup', () => { if (drag && moved < 8) open(); drag = null; });
+  stage.addEventListener('pointerup', () => { if (drag && moved < 8) tap(); drag = null; });
   stage.addEventListener('pointercancel', () => { drag = null; });
   stage.addEventListener('lostpointercapture', () => { drag = null; });
   stage.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(); }
   });
 
   // ---- the opening ----

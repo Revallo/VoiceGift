@@ -356,12 +356,26 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 @media (prefers-reduced-motion: reduce) { :is(#makeGift, #footMake) .mk-arrow svg { animation: none !important; } }
 
 /* "Hear a sample gift" under the hero's buttons (2026-12-05): /r/sample opens with no account (demo recordings only) */
-.hero-sample { order: 6; align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; margin-top: var(--s4); color: var(--mute);
+.hero-sample { order: 6; align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; margin-top: var(--s4); color: var(--paper);
   font-size: var(--t-small); font-weight: 600; text-decoration: none; transition: color 0.2s; }
-.hero-sample i { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: var(--orange); box-shadow: inset 0 0 0 1.5px var(--ring); transition: box-shadow 0.2s, background-color 0.2s, color 0.2s; }
+.hero-sample i { position: relative; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--orange); color: #0B0A09; }
 .hero-sample svg { margin-left: 1px; }
-.hero-sample:hover { color: var(--paper); }
-.hero-sample:hover i { background: var(--orange); color: var(--ink); box-shadow: none; }
+.hero-sample:hover { color: var(--orange); }
+/* heard on the home itself (hero-sample.js, 2026-12-31): the sample's cake in the box's place, who speaks where the
+   eyebrow is and their words where the sentence is, so nothing moves; the round icon turns into a stop square */
+.hero-sample b { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--orange); animation: hs-ring 2.4s ease-out infinite; }
+@keyframes hs-ring { 0% { transform: none; opacity: 0.9; } 70%, 100% { transform: scale(1.6); opacity: 0; } }
+.playing .hero-sample b, .playing .hero-sample svg { display: none; }
+.playing .hero-sample i::after { content: ''; width: 11px; height: 11px; border-radius: 2px; background: currentColor; }
+.hero-sample span { min-width: 7.4em; }
+.home-hero:not(.playing) :is(.hero-who, .hero-says), .home-hero.playing :is(#heroEyebrow, #heroLead) { display: none; }
+.home-hero .hero-says { color: var(--mute); }
+.hero-says .said { color: var(--paper); }
+.hero-cake { position: absolute; left: 50%; bottom: 0; translate: -50% 0; animation: hs-cake 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.hero-cake .stage-wrap { border: 0; }
+@keyframes hs-cake { from { opacity: 0; transform: translateY(18px) scale(0.7); } }
+.has-cake .hero-gift-host { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .hero-sample b, .hero-cake { animation: none; } .hero-sample b { opacity: 0; } }
 @media (max-width: 899px) { .hero-sample { align-self: center; } }
 /* A draft (2026-12-10): a gift still being made, kept in this browser. Same row, the word "Draft", an × to delete it. */
 .draft-item { position: relative; min-width: 0; }
@@ -437,7 +451,3 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 /* a narrow phone: "Log in" stays on one line */
 #loginChip { white-space: nowrap; } #loginChip .chip-ico { flex: none; }
 @media (max-width: 380px) { .home-bar { gap: var(--s1); } }
-
-/* A first visit is on its way to the sample gift (index.html): the loader stays, the home is not shown. */
-html.to-sample [data-screen="home"] { display: none !important; }
-html.to-sample [data-screen="loading"] { display: block !important; }

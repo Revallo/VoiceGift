@@ -50,6 +50,24 @@
 // The account is asked for now, while the modules load (auth.js takes this answer: one round trip less before the page shows).
 window.vgAccount = fetch('/api/account', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error('account'))));
 window.vgAccount.catch(() => {});
+// The first visit opens the sample gift (2026-12-31, asked by Revallo): someone who never logged in here hears what this is
+// before the home explains it. Once per browser (`vg-seen-sample`, also set by /r/sample itself and by being logged in); the
+// sample's arrow leads back here. Never for search engines and link previews (they need the home), nor automated browsers.
+(() => {
+  const KEY = 'vg-seen-sample', root = document.documentElement;
+  if (location.pathname !== '/' || location.hash || /[?&]season=/.test(location.search)) return;
+  if (navigator.webdriver || /bot|crawl|spider|slurp|preview|facebookexternalhit|lighthouse/i.test(navigator.userAgent)) return;
+  try { if (localStorage.getItem(KEY)) return; } catch { return; } // nothing can be remembered: it would come every time
+  root.classList.add('to-sample'); // the loader stays (home.css), so the home doesn't flash by
+  const shown = document.prerendering ? new Promise((r) => document.addEventListener('prerenderingchange', r, { once: true })) : null;
+  const parsed = new Promise((r) => (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r, { once: true }) : r())); // visit.js has counted where they came from
+  window.vgAccount.then(async ({ user }) => {
+    if (user) { root.classList.remove('to-sample'); localStorage.setItem(KEY, '1'); return; }
+    await shown; await parsed;
+    localStorage.setItem(KEY, '1');
+    location.replace('/r/sample' + location.search);
+  }).catch(() => root.classList.remove('to-sample'));
+})();
 // Files are served from the browser's cache and refreshed in the background (vercel.json). Right after a deploy one
 // page can get old and new files mixed; if that breaks a module, load once more (by then the cache is fresh).
 addEventListener('error', (e) => {

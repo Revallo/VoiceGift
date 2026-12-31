@@ -1,5 +1,12 @@
 {
   "_about": "Demo voices for showing the app without real people (the dashboard’s \"Add 10 demo voices\"). Audio made once with TTS. Messages added from these are stored with demo: true and left out of the ASR export.",
+  "sample": [
+    {"name": "Penagih Utang", "mood": "normal", "lines": [[0, 0.75, "WOYYY!"], [0.75, 2.35, "BAYAR UTANGMUUU!"]]},
+    {"name": "Budi", "mood": "helium", "lines": [[0, 1.3, "Happy birthday!"], [1.6, 4.3, "Semoga cepet dapet pacar,"], [4.55, 6, "jangan ganggu gua mulu!"]]},
+    {"name": "Kurir", "mood": "dangdut", "lines": [[0, 0.9, "PAKEEET!"], [1.3, 3.1, "Atas nama yang makin tua!"], [3.45, 4.45, "COD ya, Kak!"]]},
+    {"name": "Operator", "mood": "sad", "lines": [[0, 1.4, "Nomor yang Anda tuju..."], [1.75, 2.6, "sudah tua."], [3.05, 4.55, "Silakan coba lagi tahun depan."]]},
+    {"name": "Mama", "mood": "normal", "lines": [[0, 3.3, "Selamat ulang tahun, Sayang. Semoga sehat sela..."], [3.5, 5.6, "ITU GALON KENAPA BELUM DIANGKAT?!"]]}
+  ],
   "birthday": [
     {
       "name": "Mama",

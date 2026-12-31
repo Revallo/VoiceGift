@@ -437,3 +437,7 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 /* a narrow phone: "Log in" stays on one line */
 #loginChip { white-space: nowrap; } #loginChip .chip-ico { flex: none; }
 @media (max-width: 380px) { .home-bar { gap: var(--s1); } }
+
+/* A first visit is on its way to the sample gift (index.html): the loader stays, the home is not shown. */
+html.to-sample [data-screen="home"] { display: none !important; }
+html.to-sample [data-screen="loading"] { display: block !important; }

@@ -1,7 +1,8 @@
 // The home hero's 3D gift (2026-12-03): a black box with an orange ribbon, built from CSS 3D faces (look.css "Hero gift").
 // It floats and sways; every few seconds (and on a tap, Enter or Space) the lid jumps up and voices come out:
 // a V of light, sound-wave rings, sparks and voice bubbles. Visual only, no sound. Drag to turn it.
-// heroGift3d(host) → { open, stop }. The loop pauses while the tab is hidden or the hero is off screen.
+// heroGift3d(host) → { open, hold, mouth, stop }: hold() opens it and keeps it open and still (the sample's cake comes out of it),
+// mouth() = where its opening is on screen. The loop pauses while the tab is hidden or the hero is off screen.
 
 const BOW = (tails) => `<svg viewBox="0 0 100 64" aria-hidden="true"><g fill="currentColor" stroke="rgba(0,0,0,.2)" stroke-width="2" stroke-linejoin="round">
 <path d="M50 52C34 18 2 16 6 38c3 17 30 18 44 14z"/><path d="M50 52C66 18 98 16 94 38c-3 17-30 18-44 14z"/>
@@ -80,13 +81,14 @@ export function heroGift3d(host, { onTap } = {}) {
   });
 
   // ---- the opening ----
-  let busy = false, idleTimer = 0;
+  let busy = false, idleTimer = 0, held = false;
   const scheduleIdle = () => {
     clearTimeout(idleTimer);
     if (running && !still) idleTimer = setTimeout(open, rand(5200, 7600));
   };
   async function open() {
     stage.classList.add('hg-done');
+    if (held) return;
     if (busy) { emit(2, false); return; }
     busy = true;
     clearTimeout(idleTimer);
@@ -96,13 +98,25 @@ export function heroGift3d(host, { onTap } = {}) {
     rig.classList.add('hg-open');
     floor.style.setProperty('--warm', '1');
     await wait(220);
-    emit(4, true);
+    emit(held ? 0 : 4, true);
     await wait(2700);
+    if (held) return;
     rig.classList.remove('hg-open');
     floor.style.setProperty('--warm', '0');
     await wait(480);
     busy = false;
     scheduleIdle();
+  }
+
+  function hold() {
+    if (held) return;
+    if (!busy) open();
+    held = true;
+    clearTimeout(idleTimer);
+    rig.classList.add('hg-open');
+    floor.style.setProperty('--warm', '1');
+    drag = null;
+    cancelAnimationFrame(raf);
   }
 
   // where the box's mouth is on screen right now, in stage coordinates
@@ -163,7 +177,7 @@ export function heroGift3d(host, { onTap } = {}) {
 
   // ---- run only while it can be seen ----
   const start = () => {
-    if (running) return;
+    if (running || held) return;
     running = true;
     raf = requestAnimationFrame(frame);
     scheduleIdle();
@@ -188,5 +202,5 @@ export function heroGift3d(host, { onTap } = {}) {
     io?.disconnect();
     document.removeEventListener('visibilitychange', sync);
   };
-  return { open, stop };
+  return { open, hold, mouth: () => mouth.getBoundingClientRect(), stop };
 }

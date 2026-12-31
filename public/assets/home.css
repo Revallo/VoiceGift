@@ -371,11 +371,20 @@ body.home-page[data-auth="out"] .in-only, body.home-page[data-auth="in"] .out-on
 .home-hero:not(.playing) :is(.hero-who, .hero-says), .home-hero.playing :is(#heroEyebrow, #heroLead) { display: none; }
 .home-hero .hero-says { color: var(--mute); }
 .hero-says .said { color: var(--paper); }
-.hero-cake { position: absolute; left: 50%; bottom: 0; translate: -50% 0; animation: hs-cake 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.hero-cake { position: absolute; left: 50%; bottom: 0; margin-left: 0; translate: -50% 0; transform-origin: 50% 100%; }
 .hero-cake .stage-wrap { border: 0; }
-@keyframes hs-cake { from { opacity: 0; transform: translateY(18px) scale(0.7); } }
+.home-hero .hero-gift-host { transform-origin: 50% 80%; }
+/* "Click here" on the box: a finger-tap ring and a small label that nudges; taps go through it to the box */
+.hero-nudge { position: absolute; left: 50%; top: 62%; z-index: 3; pointer-events: none; display: grid; justify-items: center; translate: -50% -50%; }
+.hero-nudge i { width: 22px; height: 22px; border-radius: 50%; background: #F4EFE8; box-shadow: 0 0 0 5px rgba(244, 239, 232, 0.3); animation: hn-tap 1.5s ease-in-out infinite; }
+.hero-nudge i::after { content: ''; position: absolute; left: 50%; top: 11px; width: 22px; height: 22px; margin: -11px; border-radius: 50%; border: 2px solid #F4EFE8; box-sizing: border-box; animation: hn-ring 1.5s ease-out infinite; }
+.hero-nudge b { margin-top: 12px; padding: 7px 12px; border-radius: 10px; background: #F4EFE8; color: #0B0A09; font: 700 14px/1.1 var(--body); white-space: nowrap; animation: hn-bob 1.5s ease-in-out infinite; }
+@keyframes hn-tap { 0%, 100% { transform: scale(1); } 45% { transform: scale(0.72); } }
+@keyframes hn-ring { 0%, 40% { transform: scale(0.8); opacity: 0; } 45% { opacity: 1; } 100% { transform: scale(3.2); opacity: 0; } }
+@keyframes hn-bob { 0%, 100% { transform: none; } 45% { transform: translateY(-5px); } }
+.has-cake .hero-nudge { display: none; }
 .has-cake .hero-gift-host { visibility: hidden; }
-@media (prefers-reduced-motion: reduce) { .hero-sample b, .hero-cake { animation: none; } .hero-sample b { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hero-sample b, .hero-nudge :is(i, b), .hero-nudge i::after { animation: none; } .hero-sample b { opacity: 0; } }
 @media (max-width: 899px) { .hero-sample { align-self: center; } }
 /* A draft (2026-12-10): a gift still being made, kept in this browser. Same row, the word "Draft", an × to delete it. */
 .draft-item { position: relative; min-width: 0; }

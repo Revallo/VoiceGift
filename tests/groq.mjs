@@ -23,7 +23,9 @@ check(sent.body.get('language') === 'id' && sent.body.get('model') === 'whisper-
 check(r.text === 'Halo, Dimas!' && r.words.map((w) => `${w.w}@${w.start}`).join(' ') === 'Halo,@0.1 Dimas!@0.5', 'words keep their commas and their times');
 check(!r.taskId, 'no TWM task');
 answer = () => new Response('{"error":"rate limit"}', { status: 429 });
-check(await say().then(() => false, (e) => /429/.test(e.message)), 'free tier used up → an error api/message.js catches (the voice is kept, the box is empty)');
+check(await say().then(() => false, (e) => /429/.test(e.message)), 'both models used up → an error api/message.js catches (the voice is kept, the box is empty)');
+answer = () => (sent.body.get('model') === 'whisper-large-v3' ? new Response('{}', { status: 429 }) : Response.json({ text: 'Halo', words: [] }));
+check((await say()).text === 'Halo' && sent.body.get('model') === 'whisper-large-v3-turbo', 'the first model used up → the turbo one writes the words');
 sent = null;
 check((await syncCorrection({ asrProvider: 'groq:whisper-large-v3' }, 'Halo')) === null && !sent, 'a Groq voice\'s correction goes nowhere');
 console.log('ERRORS', errors.length ? errors : 'none');

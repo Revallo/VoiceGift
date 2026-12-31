@@ -7,7 +7,7 @@ import path from 'node:path';
 if (!process.env.GROQ_API_KEY) { console.log('GROQ_API_KEY is not in .env yet.'); process.exit(1); }
 process.env.ASR_PROVIDER = 'groq';
 const { transcribe } = await import('../lib/asr.js');
-const { twmConfigured, twmTranscribe } = await import('../lib/twm-asr.js');
+const { twmTranscribe } = await import('../lib/twm-asr.js');
 const dir = process.argv[2] || 'demo';
 const json = JSON.parse(await fs.readFile(path.join(dir, 'voices.json'), 'utf8'));
 const list = Array.isArray(json) ? json : ['sample', 'birthday'].flatMap((k) => json[k].map((v, i) => ({
@@ -31,7 +31,7 @@ for (const v of list) { // one at a time: TWM refuses several streams at once
   const wav = await fs.readFile(path.join(dir, v.file));
   const [g, t] = await Promise.all([
     one('groq', v.text, async () => (await transcribe({ wav, durationSec: (wav.length - 44) / 32000, lang: 'id' })).text),
-    twmConfigured() ? one('twm', v.text, async () => (await twmTranscribe(wav, 'compare', 'id')).text) : 'not set up'
+    process.env.TWM_ASR_USER ? one('twm', v.text, async () => (await twmTranscribe(wav, 'compare', 'id')).text) : 'not set up'
   ]);
   console.log(`\n${v.file}\n  said  ${v.text}\n  Groq  ${g}\n  TWM   ${t}`);
 }

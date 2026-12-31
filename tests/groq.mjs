@@ -27,6 +27,7 @@ check(await say().then(() => false, (e) => /429/.test(e.message)), 'both models 
 answer = () => (sent.body.get('model') === 'whisper-large-v3' ? new Response('{}', { status: 429 }) : Response.json({ text: 'Halo', words: [] }));
 check((await say()).text === 'Halo' && sent.body.get('model') === 'whisper-large-v3-turbo', 'the first model used up → the turbo one writes the words');
 sent = null;
+check((await syncCorrection({ asrProvider: 'twm', asrTaskId: '12', asrSync: null }, 'Halo')) === null && !sent, 'an older TWM voice: its correction stays with us too');
 check((await syncCorrection({ asrProvider: 'groq:whisper-large-v3' }, 'Halo')) === null && !sent, 'a Groq voice\'s correction goes nowhere');
 console.log('ERRORS', errors.length ? errors : 'none');
 process.exit(errors.length ? 1 : 0);

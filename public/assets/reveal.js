@@ -957,7 +957,7 @@ function openThanks(thankBtn) {
     st.for = [...st.sel];
     if (!st.for.length) return listStep();
     st.langEl = langField(); // the language they will speak (any of TWM's, 2026-12-08)
-    const consent = h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: d.consent }), h('span', {}, 'Save my voice & caption for this thank-you and to improve speech recognition.'));
+    const consent = h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: d.consent }), h('span', {}, 'Save my voice & caption for this thank-you and to improve our speech partner’s speech recognition.'));
     const mic = h('button', { type: 'button', class: 'mic-big', id: 'thanksMic', 'aria-label': 'Start recording', html: icon.mic(44) });
     mic.onclick = () => begin(consent.querySelector('input'));
     render(forLine(), st.langEl, consent, mic, h('p', { class: 'center small muted', style: { margin: '0' } }, `Tap to record · up to ${clock(MAX_RECORDING_SEC)}`), back());

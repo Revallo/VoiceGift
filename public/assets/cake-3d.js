@@ -226,7 +226,7 @@ export function model({ THREE, root, opts, tex, redraw }) {
     const count = st.pattern === 'sprinkles' ? 70 : 26;
     for (let i = 0; i < count; i++) {
       let a = (rnd() * 2 - 1) * 1.5;
-      if (Math.abs(a) < 0.55 && rnd() < 0.85) a = Math.sign(a || 1) * (0.55 + rnd() * 0.9); // keep the middle (the name) clear
+      if (Math.abs(a) < 0.55) a = Math.sign(a || 1) * (0.55 + rnd() * 0.9); // keep the middle (the name) clear
       const c = st.pattern === 'hearts' ? '#E8456B' : st.pattern === 'stars' ? '#F2C14E' : SPRINKLES[i % SPRINKLES.length];
       const m = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.35, clearcoat: 0.6 }));
       const yy = y0 + rnd() * h;
